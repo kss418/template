@@ -107,9 +107,6 @@ public:
             return {owner, nxt ? nxt : -1};
         }
 
-        template<same_as<char> C>
-        state go(C c) const{ return go((int)Alphabet::encode((unsigned char)c)); } // O(1)
-
         template<class F>
         void it_child(const F& f) const{ // O(Alphabet::size)
             if(idx < 0 || idx >= (int)owner->adj.size()) return;
@@ -497,9 +494,6 @@ public:
         ll terminal_count() const{ return owner->terminal_count[idx]; } // O(1)
         ll match_count() const{ return owner->cnt[idx]; } // O(1)
         state go(int c) const{ return {owner, owner->adj[idx][c]}; } // O(1)
-        template<same_as<char> C>
-        state go(C c) const{ return go((int)Alphabet::encode((unsigned char)c)); } // O(1)
-
         int max_match_len() const{ // O(1)
             return owner->end[idx] ? owner->dep[idx] : (owner->dict[idx] ? owner->dep[owner->dict[idx]] : 0);
         }
