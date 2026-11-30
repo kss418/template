@@ -2,6 +2,7 @@
   "action": {
     "prefix": ">>action",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Segtree.md#action-policy",
       "struct action{",
       "    struct node {",
       "        ll v; int sz;",

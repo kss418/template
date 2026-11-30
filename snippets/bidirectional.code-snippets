@@ -2,6 +2,7 @@
   "bidirectional": {
     "prefix": ">>bidirectional",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Segtree.md#bidirectional-monoid",
       "template <class P>",
       "class bidirectional{",
       "public:",

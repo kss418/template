@@ -2,6 +2,7 @@
 "seg": {
   "prefix": ">>seg",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#monoid-policy",
     "struct monoid{",
     "    struct node {",
     "        ll v;",

@@ -2,6 +2,7 @@
 "prop": {
   "prefix": ">>prop",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#action-policy",
     "struct action{",
     "    struct node {",
     "        ll v; int sz;",
@@ -25,6 +26,7 @@
     "    static void compose(lazy& s, const lazy& p){ s.v += p.v; }",
     "};",
     "",
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#lazy-segment-tree",
     "template <class policy = action>",
     "class _prop {",
     "    bool base;",

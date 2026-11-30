@@ -12,6 +12,7 @@
     "    };",
     "};",
     "",
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#merge-sort-tree",
     "template <class policy = mt_policy>",
     "class _mt{",
     "    bool base;",

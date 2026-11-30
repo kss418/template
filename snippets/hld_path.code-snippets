@@ -5,6 +5,7 @@
       "template<class P>",
       "concept is_action = requires(P s, int l, int r, const typename P::lazy& z){ s.update(l, r, z); };",
       "",
+      "// https://github.com/kss418/template/blob/master/docs/Segtree.md#heavy-light-path-operations",
       "template<class backend>",
       "class _hld_path : public _hld {",
       "public:",
