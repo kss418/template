@@ -49,7 +49,7 @@ assert(uf.count() == 3 && uf.size(0) == 1);
 
 ## UF Policy
 
-`uf_policy`는 `_uf_value`의 기본 정책이다. 기본 `node`는 빈 타입이다. 집합에 값을 붙이려면 세 멤버를 정의한 정책을 넘긴다. [소스](../DSU.cpp#L67) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
+`uf_policy`는 `_uf_value`의 기본 합계 정책이다. `node::sum`은 `ll`이며, 각 원소에서 `0`으로 시작해 집합을 합칠 때 더한다. 사용자 정의 정책은 아래 세 멤버를 제공한다. [소스](../DSU.cpp#L67) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
 
 | 멤버 | 계약 |
 | --- | --- |
@@ -62,14 +62,17 @@ assert(uf.count() == 3 && uf.size(0) == 1);
 ### 사용 예시
 
 ```cpp
-class sum_policy{
+class minmax_policy{
 public:
     class node{
     public:
-        ll sum;
+        ll mn, mx;
     };
-    static node leaf(){ return {0}; }
-    static void merge(node& a, node& b){ a.sum += b.sum; }
+    static node leaf(){ return {0, 0}; }
+    static void merge(node& a, node& b){
+        a.mn = min(a.mn, b.mn);
+        a.mx = max(a.mx, b.mx);
+    }
 };
 ```
 
@@ -98,21 +101,23 @@ public:
 ### 사용 예시
 
 ```cpp
-_uf_value<sum_policy> uf(4);
-const sum_policy::node values[]{{0}, {2}, {3}, {5}, {7}};
+_uf_value<minmax_policy> uf(4);
+const minmax_policy::node values[]{{0, 0}, {2, 2}, {3, 3}, {5, 5}, {7, 7}};
 uf.make(values); // 1~4번 원소에 2, 3, 5, 7을 넣는다.
 
 uf.merge(2, 3);
 uf.merge(1, 2); // 크기가 큰 2번 집합이 대표를 유지한다.
-assert(uf.find(1) == 2 && uf.get(1).sum == 10);
+auto merged = uf.get(1);
+assert(uf.find(1) == 2 && merged.mn == 2 && merged.mx == 5);
 
-uf.set(3, {20}); // 1, 2, 3이 속한 집합의 값 전체를 바꾼다.
-assert(uf.get(1).sum == 20);
+uf.set(3, {10, 20}); // 집합 전체의 최솟값과 최댓값을 교체한다.
+auto updated = uf.get(1);
+assert(updated.mn == 10 && updated.mx == 20);
 
-vector<pair<int, ll>> components;
-uf.it_component([&](int r, sum_policy::node& value){
-    components.emplace_back(r, value.sum);
-}); // {{2, 20}, {4, 7}}
+vector<tuple<int, ll, ll>> components;
+uf.it_component([&](int r, minmax_policy::node& value){
+    components.emplace_back(r, value.mn, value.mx);
+}); // {{2, 10, 20}, {4, 7, 7}}
 ```
 
 ## WUF
