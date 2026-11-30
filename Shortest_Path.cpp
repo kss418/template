@@ -9,6 +9,7 @@ using pll = pair<ll, ll>; using tll = tuple<ll, ll, ll>;
 constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
+// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#dijkstra
 template<class Dist = ll, class Cost = Dist>
 class _dij{
 private:
@@ -113,6 +114,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#floyd-warshall
 template<class Dist = ll, class Cost = Dist>
 class _floyd{
 private:
@@ -182,6 +184,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#spfa
 template<class Dist = ll, class Cost = Dist>
 class _spfa{
 private:
