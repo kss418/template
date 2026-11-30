@@ -32,7 +32,7 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 
 ## Lucas
 
-`_lucas`는 소수 `mod`에 대해 `n`이 `mod` 이상인 조합도 계산한다. 전처리 공간은 `O(mod)`이고, 조합·순열 결과는 `[0, mod)`의 `int`다. 스니펫은 `>>dynamic_mint` 다음에 `>>lucas`를 넣는다. [소스](../Combinatorics.cpp#L51) · [VS Code 스니펫 `>>lucas`](../snippets/lucas.code-snippets)
+`_lucas`는 소수 `mod`로 조합과 순열을 계산한다. `n`과 `r`은 `ll`이고 전처리 공간은 `O(mod)`라 `n`이 크고 `mod`가 작을 때 쓰기 좋다. 조회 결과는 `[0, mod)`의 `int`다. 스니펫은 `>>dynamic_mint` 다음에 `>>lucas`를 넣는다. [소스](../Combinatorics.cpp#L51) · [VS Code 스니펫 `>>lucas`](../snippets/lucas.code-snippets)
 
 ### Lucas API
 
@@ -44,7 +44,7 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 | `get_mod()` | 현재 모듈러를 반환한다. 전처리 전에는 `0`이다. | `O(1)` |
 | `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(1 + log_mod(n + 1))` |
 | `perm(ll n, ll r)` | 순열 `nPr`을 반환한다. 음수 인자, `r > n` 또는 `r > n % mod`이면 `0`이다. | `O(1)` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(1 + log_mod(n + r + 1))` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(1 + log_mod(n + r + 1))` |
 
 ### 사용 예시
 
@@ -52,6 +52,7 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 _lucas table(7); // 소수 7로 전처리
 assert(table.comb(10, 3) == 1); // 120 mod 7
 assert(table.comb(1'000'000'000'000LL, 1) == 1); // n mod 7
+assert(table.perm(10, 3) == 6); // 10 * 9 * 8 mod 7
 assert(table.perm(10, 4) == 0); // 10 * 9 * 8 * 7에는 7이 포함된다.
 assert(table.multicomb(4, 3) == 6); // C(6, 3) mod 7
 
