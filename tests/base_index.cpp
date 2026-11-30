@@ -437,7 +437,7 @@ void check_uf_value_api(bool base){
     uf values(0,base);const auto& read=values;
     for(int length:{8,3,0,1,6}){
         vector<node> input;for(int i=0;i<length;i++)input.push_back({100+i*13});
-        values.make(span<const node>(input));int count=max(0,length-int(base));
+        values.make(input,base);int count=max(0,length-int(base));
         CHECK(values.count()==count);
         vector<vector<int>> singletons;for(int i=base;i<length;i++)singletons.push_back({i});
         CHECK(values.groups()==singletons);
@@ -459,22 +459,24 @@ void check_uf_value_api(bool base){
             CHECK(values.size(base)==count);
         }
     }
-    vector<node> reset{{900},{11},{13},{17}};values.make(span<const node>(reset));
+    vector<node> reset{{900},{11},{13},{17}};values.make(reset,base);
     CHECK(values.count()==4-int(base));for(int i=base;i<4;i++)CHECK(values.get(i).v==reset[i].v);
-    values.clear(1,!base);values.make(span<const node>(reset));
+    values.make(reset,!base);
     CHECK(values.count()==4-int(!base));for(int i=!base;i<4;i++)CHECK(values.get(i).v==reset[i].v);
+    values.make(reset,0);CHECK(values.count()==4);CHECK(values.get(0).v==900);
+    values.make(reset);CHECK(values.count()==3);CHECK((values.groups()==vector<vector<int>>{{1},{2},{3}}));
     values.clear(base+2,base);auto& previous=values.get(base);
     values.merge(base+1,base+2);values.merge(base+1,base);
     CHECK(previous.v==7);CHECK(values.get(base).v==21);previous.v=99;CHECK(values.get(base).v==21);
     values.set(base,{31});CHECK(values.get(base+1).v==31);CHECK(values.size(base)==3);
-    auto copied=values;values.make(span<const node>(reset));CHECK(copied.get(base).v==31);
-    sets::_uf_value<uf_consuming_policy> consuming(0,base);consuming.make(span<const node>(reset));
+    auto copied=values;values.make(reset,base);CHECK(copied.get(base).v==31);
+    sets::_uf_value<uf_consuming_policy> consuming(0,base);consuming.make(reset,base);
     long long sum=0;for(int i=base;i<4;i++)sum+=reset[i].v;
     for(int i=base+1;i<4;i++)CHECK(consuming.merge(base,i));
     CHECK(consuming.get(3).v==sum);CHECK(!consuming.merge(base,3));CHECK(consuming.get(base).v==sum);
     consuming.it_component([&](int root,node& value){CHECK(root==base);CHECK(value.v==sum);value.v=42;});
     CHECK(consuming.get(3).v==42);
-    uf alias(0,0);alias.set(0,{81});alias.make(span<const node>(&alias.get(0),1));CHECK(alias.get(0).v==81);
+    uf alias(0,0);alias.set(0,{81});alias.make(span<const node>(&alias.get(0),1),0);CHECK(alias.get(0).v==81);
 }
 
 void check_weighted_uf(bool base){

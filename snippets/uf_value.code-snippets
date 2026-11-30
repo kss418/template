@@ -16,16 +16,16 @@
       "public:",
       "    using node = typename policy::node;",
       "private:",
-      "    bool base; vector<node> arr;",
+      "    vector<node> arr;",
       "    node leaf() const{ return policy::leaf(); }",
       "public:",
-      "    _uf_value(int n = 0, bool base = 1) : _uf(n, base), base(base), arr(n + 1, leaf()){} // O(n)",
+      "    _uf_value(int n = 0, bool base = 1) : _uf(n, base), arr(n + 1, leaf()){} // O(n)",
       "    void clear(int n, bool base = 1){ // O(n)",
-      "        _uf::clear(n, base); this->base = base;",
+      "        _uf::clear(n, base);",
       "        arr.assign(n + 1, leaf());",
       "    }",
       "",
-      "    void make(span<const node> v){ // O(n)",
+      "    void make(span<const node> v, bool base = 1){ // O(n)",
       "        vector<node> tmp(v.size(), leaf());",
       "        for(int i = base;i < (int)v.size();i++) tmp[i] = v[i];",
       "        _uf::clear(v.empty() ? base - 1 : (int)v.size() - 1, base);",
@@ -47,6 +47,6 @@
       "    }",
       "};"
     ],
-    "description": "Component aggregates; requires >>uf. make(v) resets unions using stored base and external indices. set(x,v) replaces the component aggregate. get(x) returns node&: re-fetch after merge; clear/make invalidate references. it_component(f) passes (root,value), with mutable node&. policy::merge(a,b) keeps the result in a and may consume b."
+    "description": "Component aggregates. Requires >>uf. make(v, base = 1) resets unions and sets values by external index. set(x,v) replaces the component aggregate. get(x) returns node&. Re-fetch after a change of root. clear and make invalidate references. it_component(f) passes (root, value) with mutable node&. policy::merge(a,b) keeps the result in a and may consume b."
   }
 }
