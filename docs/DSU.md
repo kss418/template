@@ -19,6 +19,7 @@
 | `count()` | 현재 집합 수를 반환한다. | `O(1)` |
 | `root(int x)` | `x` 자체가 현재 집합의 대표면 `true`를 반환한다. | `O(1)` |
 | `it_root(const F& f)` | 대표 번호의 오름차순으로 `f(int r)`을 호출한다. | `O(n)` + 콜백 비용 |
+| `it_group(int x, const F& f)` | `x`가 속한 집합의 원소를 오름차순으로 방문하며 `f(int v)`를 호출한다. 순회 중에는 집합을 합치거나 초기화하지 않는다. | `O(n)` + 콜백 비용 |
 | `groups()` | 모든 집합을 `vector<vector<int>>`로 반환한다. 집합은 대표 번호 순이고, 집합 안의 원소도 오름차순이다. | `O(n)` |
 
 ### 사용 예시
@@ -36,6 +37,10 @@ vector<int> roots;
 uf.it_root([&](int r){ roots.push_back(r); }); // {1, 4}
 auto groups = uf.groups();                   // {{1, 2, 3}, {4}}
 
+vector<int> members;
+uf.it_group(2, [&](int v){ members.push_back(v); });
+assert((members == vector<int>{1, 2, 3})); // 2가 속한 집합
+
 uf.clear(2, 0); // 0~2번으로 초기화
 assert(uf.count() == 3 && uf.size(0) == 1);
 ```
@@ -44,7 +49,7 @@ assert(uf.count() == 3 && uf.size(0) == 1);
 
 ## UF Policy
 
-`uf_policy`는 `_uf_value`의 기본 정책이다. 기본 `node`는 빈 타입이다. 집합에 값을 붙이려면 세 멤버를 정의한 정책을 넘긴다. [소스](../DSU.cpp#L61) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
+`uf_policy`는 `_uf_value`의 기본 정책이다. 기본 `node`는 빈 타입이다. 집합에 값을 붙이려면 세 멤버를 정의한 정책을 넘긴다. [소스](../DSU.cpp#L67) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
 
 | 멤버 | 계약 |
 | --- | --- |
@@ -72,11 +77,11 @@ public:
 
 ## UF Value
 
-`_uf_value<policy>`는 집합마다 [`policy::node`](#uf-policy) 값을 하나씩 관리한다. 스니펫은 `>>uf` 다음에 `>>uf_value`를 넣는다. [소스](../DSU.cpp#L70) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
+`_uf_value<policy>`는 집합마다 [`policy::node`](#uf-policy) 값을 하나씩 관리한다. 스니펫은 `>>uf` 다음에 `>>uf_value`를 넣는다. [소스](../DSU.cpp#L76) · [VS Code 스니펫 `>>uf_value`](../snippets/uf_value.code-snippets)
 
 ### UF Value API
 
-원소 범위는 `_uf`와 같은 `[base, n]`이다. `_uf`의 `find()`, `same()`, `size()`, `count()`, `root()`, `it_root()`, `groups()`도 사용할 수 있다. 집합과 값을 함께 갱신하려면 `_uf_value`의 `merge()`와 `clear()`를 호출한다. 공간은 `O(n + 1)`이고, 표의 시간은 `leaf()`와 `node` 복사가 `O(1)`일 때 기준이다.
+원소 범위는 `_uf`와 같은 `[base, n]`이다. `_uf`의 `find()`, `same()`, `size()`, `count()`, `root()`, `it_root()`, `it_group()`, `groups()`도 사용할 수 있다. 집합과 값을 함께 갱신하려면 `_uf_value`의 `merge()`와 `clear()`를 호출한다. 공간은 `O(n + 1)`이고, 표의 시간은 `leaf()`와 `node` 복사가 `O(1)`일 때 기준이다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -112,7 +117,7 @@ uf.it_component([&](int r, sum_policy::node& value){
 
 ## WUF
 
-`_wuf`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L107) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
+`_wuf`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L113) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
 
 ### WUF API
 
@@ -164,7 +169,7 @@ assert(uf.same(1, 4) && uf.diff(1, 4).inconsistent());
 
 ## UF Set
 
-`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L178) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
+`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L184) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
 
 ### UF Set API
 

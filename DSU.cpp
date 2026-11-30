@@ -45,6 +45,12 @@ public:
         for(int i = base;i <= n;i++) if(root(i)) f(i);
     }
 
+    template<class F>
+    void it_group(int x, const F& f){ // O(n)
+        int r = find(x);
+        for(int i = base;i <= n;i++) if(find(i) == r) f(i);
+    }
+
     vector<vector<int>> groups(){ // O(n)
         vector<int> id(n + 1, -1);
         vector<vector<int>> ret; ret.reserve(cc);
