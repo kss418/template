@@ -101,9 +101,9 @@ public:
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
 
-        state go(int c) const{ // O(1)
+        state go(unsigned char c) const{ // O(1)
             if(idx < 0 || idx >= (int)owner->adj.size()) return {owner, -1};
-            int nxt = owner->adj[idx][c];
+            int nxt = owner->adj[idx][Alphabet::encode(c)];
             return {owner, nxt ? nxt : -1};
         }
 
@@ -493,7 +493,7 @@ public:
         int id() const{ return idx; } // O(1)
         ll terminal_count() const{ return owner->terminal_count[idx]; } // O(1)
         ll match_count() const{ return owner->cnt[idx]; } // O(1)
-        state go(int c) const{ return {owner, owner->adj[idx][c]}; } // O(1)
+        state go(unsigned char c) const{ return {owner, owner->adj[idx][Alphabet::encode(c)]}; } // O(1)
         int max_match_len() const{ // O(1)
             return owner->end[idx] ? owner->dep[idx] : (owner->dict[idx] ? owner->dep[owner->dict[idx]] : 0);
         }
@@ -601,7 +601,7 @@ public:
     void it_state(span<const int> v, const F& f) const{ // O(|v|)
         auto cur = root();
         for(auto& c : v){
-            cur = cur.go(c); f(cur);
+            cur = {this, adj[cur.id()][c]}; f(cur);
         }
     }
 };
