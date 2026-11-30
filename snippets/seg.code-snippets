@@ -16,6 +16,7 @@
     "    }",
     "};",
     "",
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#segment-tree",
     "template <class policy = monoid>",
     "class _seg {",
     "    bool base;",
@@ -96,6 +97,6 @@
     "    int min_left(int r, const F& f) const{  return bisect(r, 0, f); } // O(log n)",
     "};"
   ],
-  "description": "seg"
+  "description": "Segment tree for point assignment, inclusive range queries and boundary search. Includes the default sum monoid."
 }
 }
