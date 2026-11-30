@@ -2,6 +2,7 @@
 "pr": {
   "prefix": ">>pr",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#pollard-rho",
     "class _pr{",
     "private:",
     "    using u128 = __uint128_t;",

@@ -2,6 +2,7 @@
   "es_segment": {
     "prefix": ">>es_segment",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#segmented-sieve",
       "template <size_t n>",
       "class _es_segment : public _es<n>{",
       "private:",

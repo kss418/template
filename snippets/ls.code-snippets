@@ -2,6 +2,7 @@
 "ls": {
   "prefix": ">>ls",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#linear-sieve",
     "class _ls{",
     "private:",
     "    vector <int> lp, prime, vphi, vmu;",

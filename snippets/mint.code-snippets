@@ -2,6 +2,7 @@
 "mint": {
   "prefix": ">>mint",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#modint",
     "template <u64 mod> requires (mod > 0)",
     "class _mint{",
     "private:",

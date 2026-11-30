@@ -2,6 +2,7 @@
 	"dlog": {
   "prefix": ">>dlog",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#discrete-logarithm",
     "class _dlog{",
     "public:",
     "    map<ll, ll> num; vector <ll> prime;",
