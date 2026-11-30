@@ -10,6 +10,7 @@ constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
 // LCA
+// https://github.com/kss418/template/blob/master/docs/Graph.md#lca
 class _lca{
 protected:
     bool base;

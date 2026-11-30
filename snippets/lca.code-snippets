@@ -2,6 +2,7 @@
 "lca": {
   "prefix": ">>lca",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#lca",
     "class _lca{",
     "protected:",
     "    bool base;",
@@ -112,6 +113,6 @@
     "    }",
     "};"
   ],
-  "description": "Binary-lifting LCA for forests on vertices [base,n]. build(root=-1) processes the chosen root first, then unvisited vertices in increasing order; omitted roots retain the previous ordering. addsol stores only the given arc, so traversal must start at a root that can reach its tree. Roots have parent -1 and depth 0. ret/dist/jump return -1 across components. subtree_range(v) is an inclusive interval in it(f,false) order, indexed from base; subtree_size(v) counts v and its descendants. is_ancestor(a,b) includes a==b and is false across components. ret(a,b,root) computes the LCA under a temporary root without rebuilding, returning -1 unless all three vertices share a component. it(f,rev=true) visits reverse DFS order by default; rev=false visits forward DFS order."
+  "description": "Binary-lifting LCA for forests on vertices [base,n]. build(root=-1) processes the specified root first, then starts each remaining traversal at the smallest unvisited vertex. addsol stores only the given arc, so traversal must start at a root that can reach its tree. Roots have parent -1 and depth 0. ret/dist/jump return -1 across components. subtree_range(v) is an inclusive interval in it(f,false) order, indexed from base; subtree_size(v) counts v and its descendants. is_ancestor(a,b) includes a==b and is false across components. ret(a,b,root) computes the LCA under a temporary root without rebuilding, returning -1 unless all three vertices share a component. it(f,rev=true) visits reverse DFS order by default; rev=false visits forward DFS order."
 }
 }
