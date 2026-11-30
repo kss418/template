@@ -365,6 +365,13 @@ void check_uf_split(bool base){
     CHECK((ordered.groups()==vector<vector<int>>{{base+1},{base+2},{base,base+3,base+4}}));
     vector<int> ordered_roots;as_const(ordered).it_root([&](int root){ordered_roots.push_back(root);});
     CHECK((ordered_roots==vector<int>{base+1,base+2,base+3}));
+    vector<int> members;
+    auto collect = [&](int v){ members.push_back(v); };
+    ordered.it_group(base, collect);
+    CHECK((members == vector<int>{base, base + 3, base + 4}));
+    members.clear();
+    ordered.it_group(base + 2, collect);
+    CHECK((members == vector<int>{base + 2}));
     CHECK(ordered.merge(base+1,base));CHECK(ordered.find(base+1)==base+3);CHECK(ordered.size(base)==4);
     const int n=base+8;
     sets::_uf plain(n,base);sets::_uf_value<uf_leaf_policy> values(n,base);
