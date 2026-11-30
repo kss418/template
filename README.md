@@ -65,7 +65,7 @@
   - Convex Hull Trick ([`_cht`](docs/Others.md#convex-hull-trick))
   - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
 - `Segtree.cpp`
-  - Segment Tree (`_seg`)
+  - Segment Tree ([`_seg`](docs/Segtree.md#segment-tree))
   - Lazy Propagation (`_prop`)
   - HLD / Path Operations (`_hld`, `_hld_path`)
   - Merge Sort Tree (`_mt`)

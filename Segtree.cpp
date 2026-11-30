@@ -23,6 +23,7 @@ struct monoid{
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#segment-tree
 template <class policy = monoid>
 class _seg {
     bool base;
