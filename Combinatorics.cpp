@@ -12,9 +12,8 @@ constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 // https://github.com/kss418/template/blob/master/docs/Combinatorics.md#comb
 template <u64 mod = 998244353>
 class _comb{ // mod == prime
-public:
-    using mint = _mint<mod>;
 private:
+    using mint = _mint<mod>;
     vector <mint> fac, ifac;
 public:
     _comb(int n = 0){ build(n); } // O(n + log mod)
