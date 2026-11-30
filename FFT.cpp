@@ -39,6 +39,14 @@ private:
         }
         if(inv) for(auto& i : v) i /= (ld)n;
     }
+
+    template <integral R>
+    static auto make_internal(span<const R> arr){ // O(n log n)
+        node ret(arr.size());
+        for(ll i = 0;i < (ll)arr.size();i++) ret.v[i] = (ld)arr[i];
+        transform(ret.v, 0);
+        return ret;
+    }
 public:
     class node{
         friend class _fft;
@@ -105,13 +113,5 @@ public:
 
     node carry(const node& a, ll radix = 10) const{ // O(n log n)
         return make_internal<ll>(inverse_carry(a, radix));
-    }
-private:
-    template <integral R>
-    static node make_internal(span<const R> arr){ // O(n log n)
-        node ret(arr.size());
-        for(ll i = 0;i < (ll)arr.size();i++) ret.v[i] = (ld)arr[i];
-        transform(ret.v, 0);
-        return ret;
     }
 };
