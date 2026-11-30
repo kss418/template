@@ -46,7 +46,7 @@
   - Compressed Edge List ([`_clist`](docs/Graph.md#compressed-edge-list))
 - `Hash.cpp`
   - Rolling Hash (Prefix) ([`_hash`](docs/Hash.md#hash))
-  - Deque Rolling Hash (`_deque_hash`)
+  - Deque Rolling Hash ([`_deque_hash`](docs/Hash.md#deque-hash))
 - `Number_Theory.cpp`
   - Modint (`_mint`)
   - Dynamic Modint (`_dynamic_mint`)
