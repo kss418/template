@@ -295,12 +295,12 @@ assert(five.count() == 1);
 | `build()` | 등록된 패턴으로 매칭을 준비한다. 같은 패턴 목록으로 다시 호출할 수 있다. | `O(NΣ)` |
 | `clear()` | 패턴을 모두 지운다. 이전 상태는 다시 얻어야 한다. | `O(Σ)` |
 | `root()` | `id()`가 `0`인 루트를 반환한다. | `O(1)` |
-| `get_state(s)` | `build()` 후 루트에서 `s`를 끝까지 읽은 상태를 반환한다. 빈 입력이면 루트다. | `O(L)` |
+| `get_state(s)` | `build()` 후 `s`의 끝부분과 일치하는 가장 긴 패턴 접두사의 상태를 반환한다. 일치하는 접두사가 없으면 루트다. 예를 들어 `"he"`, `"she"`를 등록하면 `"xshe"`는 `"she"`의 상태, `"x"`는 루트다. | `O(L)` |
 | `size()` | 루트를 포함한 상태 수를 반환한다. | `O(1)` |
 | `depth()` | 상태 번호로 접근하는 깊이 배열을 참조로 반환한다. | `O(1)` |
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(L)` |
-| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴의 끝 상태 번호로 조회하며, 중복 등록해도 해당 칸은 패턴 한 개의 출현 횟수다. | `O(L + N)` |
+| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(L + N)` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(L)` |
 
 ### State API
@@ -330,18 +330,17 @@ ac.build();
 assert(ac.count("she") == 2); // "she"와 "he"가 한 번씩 나온다.
 auto each = ac.count_each("she");
 assert(each[he.id()] == 1 && each[she.id()] == 1); // 패턴별 출현 횟수
+
+auto sh = ac.get_state("sh");
+assert(ac.count_each("shxsh")[sh.id()] == 2); // 패턴 접두사의 출현 횟수
 ```
 
 ### 위치별 매칭
-
-`get_state("she")`로 마지막 글자를 읽은 상태를 얻는다. 그 위치에서는 두 패턴이 함께 끝난다.
 
 ```text
 s h e  ← "she" 끝
   h e  ← "he"도 같은 자리에서 끝
 ```
-
-이 상태의 `terminal_count()`는 직접 등록된 `"she"`만 세고, `match_count()`는 같은 자리에서 끝나는 `"he"`도 센다. 위 예제에 이어, `it_match()`로 각 패턴의 끝 상태를 받을 수 있다.
 
 ```cpp
 auto last = ac.get_state("she"); // 마지막 e를 읽은 상태
@@ -351,13 +350,21 @@ assert(last.match_count() == 2);    // "she"와 "he"
 std::vector<int> ids;
 last.it_match([&](auto matched){ ids.push_back(matched.id()); });
 assert((ids == std::vector<int>{she.id(), he.id()})); // 긴 패턴부터
-
-std::vector<int> lengths;
-last.it_match_lens([&](int len){ lengths.push_back(len); });
-assert((lengths == std::vector<int>{3, 2}));
 ```
 
-`"he"`를 한 번 더 등록하고 `build()`하면 `"she"`에서 `count()`와 마지막 상태의 `match_count()`는 `3`이 된다. `count_each()`의 `"he"` 출현 횟수는 여전히 `1`이며, `it_match()`는 `"he"`를 한 번 방문한다.
+같은 `ac`에서 텍스트 전체의 매칭 범위를 0 기반 구간 `[l, r]`로 구한다.
+
+```cpp
+std::vector<std::pair<int, int>> ranges;
+int r = 0;
+ac.it_state("xshe", [&](auto st){
+    st.it_match_lens([&](int len){ ranges.push_back({r - len + 1, r}); });
+    ++r;
+});
+assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", "he"
+```
+
+`"he"`를 한 번 더 등록하고 `build()`하면 `"she"`의 마지막 위치에서 `match_count()`는 `3`이고 `count_each("she")[he.id()]`는 `1`이다.
 
 ## Sparse Aho-Corasick
 
