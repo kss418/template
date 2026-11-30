@@ -77,16 +77,16 @@ class _uf_value : public _uf{
 public:
     using node = typename policy::node;
 private:
-    bool base; vector<node> arr;
+    vector<node> arr;
     node leaf() const{ return policy::leaf(); }
 public:
-    _uf_value(int n = 0, bool base = 1) : _uf(n, base), base(base), arr(n + 1, leaf()){} // O(n)
+    _uf_value(int n = 0, bool base = 1) : _uf(n, base), arr(n + 1, leaf()){} // O(n)
     void clear(int n, bool base = 1){ // O(n)
-        _uf::clear(n, base); this->base = base;
+        _uf::clear(n, base);
         arr.assign(n + 1, leaf());
     }
 
-    void make(span<const node> v){ // O(n)
+    void make(span<const node> v, bool base = 1){ // O(n)
         vector<node> tmp(v.size(), leaf());
         for(int i = base;i < (int)v.size();i++) tmp[i] = v[i];
         _uf::clear(v.empty() ? base - 1 : (int)v.size() - 1, base);
