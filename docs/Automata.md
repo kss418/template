@@ -197,6 +197,16 @@ assert(trie.rank("A") == 1); // -5로 시작하는 수열이 앞선다.
 assert(trie.kth(1) == word);
 ```
 
+`T = std::string`이면 문자열 하나가 라벨 하나다.
+
+```cpp
+_sparse_trie<std::string> trie;
+const std::vector<std::string> path{"usr", "bin"};
+trie.insert(path);
+assert(trie.root().go("usr").go("bin").end());
+assert(trie.kth(1) == path); // std::vector<std::string>으로 반환
+```
+
 ## XOR Trie
 
 `_xor_trie`는 `u64` 값을 중복 허용으로 저장하고, `x ^ y`의 최솟값·최댓값·순위·개수를 조회한다. `y`는 현재 저장된 값이다. [소스](../Automata.cpp#L325) · [VS Code 스니펫 `>>xor_trie`](../snippets/xor_trie.code-snippets)
