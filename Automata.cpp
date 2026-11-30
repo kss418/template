@@ -124,8 +124,8 @@ public:
         }
     };
 
-    _trie(){ clear(); } // O(1)
-    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(1)
+    _trie(){ clear(); } // O(Alphabet::size)
+    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(Alphabet::size)
     state root() const{ return {this, 0}; } // O(1)
 
     state get_state(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return get_state(v); } // O(|s|)
@@ -139,8 +139,8 @@ public:
     }
 
     int size() const{ return pass.empty() ? 0 : pass[0]; } // O(1)
-    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s|)
-    state insert(span<const int> v){ // O(|v|)
+    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s| * Alphabet::size) amortized
+    state insert(span<const int> v){ // O(|v| * Alphabet::size) amortized
         int cur = 0; pass[cur]++;
         for(auto &c : v){
             if(!adj[cur][c]) adj[cur][c] = new_node();
@@ -205,7 +205,7 @@ private:
         return (int)adj.size() - 1;
     }
 
-    int child(int idx, const T& c) const{ // O(log(degree + 1))
+    int child(int idx, const T& c) const{ // O(log degree)
         auto it = adj[idx].find(c);
         return it == adj[idx].end() ? 0 : it->second;
     }
@@ -230,7 +230,7 @@ public:
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
 
-        state go(const T& c) const{ // O(log(degree + 1))
+        state go(const T& c) const{ // O(log degree)
             if(idx < 0 || idx >= (int)owner->adj.size()) return {owner, -1};
             int nxt = owner->child(idx, c);
             return {owner, nxt ? nxt : -1};
@@ -253,11 +253,11 @@ public:
     };
 
     _sparse_trie(){ clear(); } // O(1)
-    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(nodes + edges)
+    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(N)
     state root() const{ return {this, 0}; } // O(1)
 
-    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * log(D + 1))
-    state get_state(span<const T> v) const{ // O(|v| * log(D + 1))
+    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * log D)
+    state get_state(span<const T> v) const{ // O(|v| * log D)
         int cur = 0;
         for(const auto& c : v){
             int nxt = child(cur, c);
@@ -268,8 +268,8 @@ public:
     }
 
     int size() const{ return pass[0]; } // O(1)
-    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s| * log(D + 1))
-    state insert(span<const T> v){ // O(|v| * log(D + 1))
+    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s| * log D) amortized
+    state insert(span<const T> v){ // O(|v| * log D) amortized
         int cur = 0; pass[cur]++;
         for(const auto& c : v){
             int nxt = child(cur, c);
@@ -281,8 +281,8 @@ public:
         cnt[cur]++; return {this, cur};
     }
 
-    bool erase(const string& s){ auto v = tf(s); return erase(v); } // O(|s| * log(D + 1))
-    bool erase(span<const T> v){ // O(|v| * log(D + 1))
+    bool erase(const string& s){ auto v = tf(s); return erase(v); } // O(|s| * log D)
+    bool erase(span<const T> v){ // O(|v| * log D)
         int idx = get_state(v).id();
         if(idx == -1 || !cnt[idx]) return 0;
         int cur = 0; cnt[idx]--; pass[cur]--;
@@ -396,7 +396,7 @@ public:
     void xor_all(u64 mask){ tag ^= mask; } // O(1)
 
     state root() const{ return {this, 0, m}; } // O(1)
-    state get_state(u64 x) const{ // O(max_bit)
+    state get_state(u64 x) const{ // O(B)
         x ^= tag;
         int cur = 0;
         for(int i = m;i >= 0;i--){
@@ -407,7 +407,7 @@ public:
     }
 
     int size() const { return pass.empty() ? 0 : pass[0]; } // O(1)
-    state insert(u64 x){ // O(max_bit)
+    state insert(u64 x){ // O(B) amortized
         x ^= tag;
         int cur = 0; pass[cur]++;
         for(int i = m;i >= 0;i--){
@@ -418,7 +418,7 @@ public:
         return {this, cur, -1};
     }
 
-    bool erase(u64 x){ // O(max_bit)
+    bool erase(u64 x){ // O(B)
         int state = get_state(x).id();
         if(state == -1 || !pass[state]) return 0;
         x ^= tag;
@@ -430,13 +430,13 @@ public:
         return 1;
     }
 
-    u64 max(u64 x) const{ return x ^ argmax(x); } // O(max_bit)
-    u64 argmax(u64 x) const{ return arg(x, 1); } // O(max_bit)
-    u64 min(u64 x) const{ return x ^ argmin(x); } // O(max_bit)
-    u64 argmin(u64 x) const{ return arg(x, 0); } // O(max_bit)
+    u64 max(u64 x) const{ return x ^ argmax(x); } // O(B)
+    u64 argmax(u64 x) const{ return arg(x, 1); } // O(B)
+    u64 min(u64 x) const{ return x ^ argmin(x); } // O(B)
+    u64 argmin(u64 x) const{ return arg(x, 0); } // O(B)
 
-    u64 kth(u64 x, int k) const{ return x ^ argkth(x, k); } // O(max_bit + 1)
-    u64 argkth(u64 x, int k) const{ // O(max_bit + 1)
+    u64 kth(u64 x, int k) const{ return x ^ argkth(x, k); } // O(B)
+    u64 argkth(u64 x, int k) const{ // O(B)
         x ^= tag;
         int cur = 0; u64 ret = 0;
         for(int i = m;i >= 0;i--){
@@ -448,9 +448,9 @@ public:
         return ret ^ tag;
     }
 
-    int greater(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? 0 : size() - less(x, k + 1); } // O(max_bit)
-    int equal(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? size() - less(x, k) : less(x, k + 1) - less(x, k); } // O(max_bit)
-    int less(u64 x, u64 k) const{ // O(max_bit)
+    int greater(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? 0 : size() - less(x, k + 1); } // O(B)
+    int equal(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? size() - less(x, k) : less(x, k + 1) - less(x, k); } // O(B)
+    int less(u64 x, u64 k) const{ // O(B)
         x ^= tag;
         if(m < 63){
             u64 high_x = x >> (m + 1), high_k = k >> (m + 1);
@@ -519,8 +519,8 @@ public:
         }
     };
 
-    _ac(){ clear(); } // O(1)
-    void clear(){ // O(1)
+    _ac(){ clear(); } // O(Alphabet::size)
+    void clear(){ // O(Alphabet::size)
         order.clear(); adj.clear(); end.clear(); dep.clear();
         f.clear(); cnt.clear(); terminal_count.clear(); dict.clear(); new_node();
     }
@@ -535,8 +535,8 @@ public:
     const vector<int>& depth() const{ return dep; }
     const vector<bool>& terminal() const{ return end; }
     int size() const{ return (int)adj.size(); } // O(1)
-    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s|)
-    state insert(span<const int> v){ // O(|v|)
+    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s| * Alphabet::size) amortized
+    state insert(span<const int> v){ // O(|v| * Alphabet::size) amortized
         int cur = 0;
         for(auto &c : v){
             int nxt = adj[cur][c];
@@ -654,7 +654,7 @@ public:
         int id() const{ return idx; } // O(1)
         ll terminal_count() const{ return owner->terminal_count[idx]; } // O(1)
         ll match_count() const{ return owner->cnt[idx]; } // O(1)
-        state go(const T& c) const{
+        state go(const T& c) const{ // O(H * D) worst case
             int cur = idx, nxt = owner->child(cur, c);
             while(cur && !nxt) cur = owner->f[cur], nxt = owner->child(cur, c);
             return {owner, nxt};
@@ -685,7 +685,7 @@ public:
     };
 
     _sparse_ac(){ clear(); } // O(1)
-    void clear(){ // O(1)
+    void clear(){ // O(N)
         order.clear(); end.clear(); dep.clear();
         f.clear(); dict.clear(); cnt.clear(); terminal_count.clear();
         to.clear(); next.clear(); ch.clear(); head.clear();
@@ -694,8 +694,8 @@ public:
     }
 
     state root() const{ return {this, 0}; } // O(1)
-    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * (D + 1))
-    state get_state(span<const T> v) const{ // O(|v| * (D + 1))
+    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * D)
+    state get_state(span<const T> v) const{ // O(|v| * D)
         auto ret = root();
         it_state(v, [&](const state& st){ ret = st; });
         return ret;
@@ -703,8 +703,8 @@ public:
     const vector<int>& depth() const{ return dep; } // O(1)
     const vector<bool>& terminal() const{ return end; } // O(1)
     int size() const{ return (int)head.size(); } // O(1)
-    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s|)
-    state insert(span<const T> v){ // O(|v|)
+    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s| * D) amortized
+    state insert(span<const T> v){ // O(|v| * D) amortized
         int cur = 0;
         for(auto &c : v){
             int nxt = child(cur, c);
@@ -717,7 +717,7 @@ public:
         end[cur] = 1; terminal_count[cur]++; return {this, cur};
     }
     
-    void build(){ 
+    void build(){ // O(N * H * D) worst case
         cnt = terminal_count; fill(all(f), 0); fill(all(dict), 0);
         order.assign(1, 0);
         for(int e = head[0]; e > 0; e = next[e]){
@@ -737,8 +737,8 @@ public:
         }
     }
 
-    vector<ll> count_each(const string& s) const{ auto v = tf(s); return count_each(v); } // O(scan + max_node)
-    vector<ll> count_each(span<const T> v) const{ // O(scan + max_node)
+    vector<ll> count_each(const string& s) const{ auto v = tf(s); return count_each(v); } // O(N + |s| * D)
+    vector<ll> count_each(span<const T> v) const{ // O(N + |v| * D)
         vector<ll> ret(size(), 0);
         it_state(v, [&](const state& st){ ret[st.id()]++; });
         for(int i = (int)order.size() - 1;i > 0;i--){
@@ -747,17 +747,17 @@ public:
         return ret;
     }
 
-    ll count(const string& s) const{ auto v = tf(s); return count(v); } // O(|s|)
-    ll count(span<const T> v) const{ // O(|v|)
+    ll count(const string& s) const{ auto v = tf(s); return count(v); } // O(|s| * D)
+    ll count(span<const T> v) const{ // O(|v| * D)
         ll ret = 0;
         it_state(v, [&](const state& st){ ret += st.match_count(); });
         return ret;
     }
 
     template <class F>
-    void it_state(const string& s, const F& f) const{ auto v = tf(s); it_state(v, f); } // O(|s|)
+    void it_state(const string& s, const F& f) const{ auto v = tf(s); it_state(v, f); } // O(|s| * D)
     template <class F>
-    void it_state(span<const T> v, const F& f) const{ // O(|v|)
+    void it_state(span<const T> v, const F& f) const{ // O(|v| * D)
         auto cur = root();
         for(auto& c : v){
             cur = cur.go(c); f(cur);

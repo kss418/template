@@ -42,9 +42,9 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 | `_lucas(int mod)` | 생성과 함께 `build(mod)`를 호출한다. | `O(mod)` |
 | `build(int mod)` | 소수 `mod >= 2`를 받아 다시 전처리한다. | `O(mod)` |
 | `get_mod()` | 현재 모듈러를 반환한다. 전처리 전에는 `0`이다. | `O(1)` |
-| `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(1 + log_mod(n + 1))` |
+| `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(log_mod(n))` |
 | `perm(ll n, ll r)` | 순열 `nPr`을 반환한다. 음수 인자, `r > n` 또는 `r > n % mod`이면 `0`이다. | `O(1)` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(1 + log_mod(n + r + 1))` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(log_mod(n + r))` |
 
 ### 사용 예시
 
@@ -68,16 +68,16 @@ assert(table.comb(10, 3) == 0);
 
 ### Comb CRT API
 
-`k`는 등록한 인수 수다. 전처리 크기는 등록한 `p^e`의 합 `S`로 정해지며, 공간은 `O(1 + S)`다. 인수를 등록하거나 지운 뒤에는 `build()`를 호출하고 조회한다.
+`k`는 등록한 인수 수다. 전처리 크기는 등록한 `p^e`의 합 `S`로 정해지며, 공간은 `O(S)`다. 인수를 등록하거나 지운 뒤에는 `build()`를 호출하고 조회한다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `add(int p, int e)` | 소수 `p`의 거듭제곱 `p^e`를 등록한다. `e <= 0`이면 건너뛴다. | `O(1)` amortized |
-| `build()` | 등록한 인수로 재계산한다. 각 `p^e < INT_MAX`이고 `M <= LLONG_MAX`여야 한다. | `O(1 + S)` |
-| `comb(ll n, ll r)` | 조합 `nCr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(1 + k(log(n + 2) + log M))` |
-| `perm(ll n, ll r)` | 순열 `nPr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(1 + k(log(n + 2) + log M))` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수의 나머지를 담은 `result`를 반환한다. 음수 인자면 나머지는 `0`이고, `n == 0`이면 `r == 0`일 때만 `1 mod M`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(1 + k(log(n + r + 2) + log M))` |
-| `clear()` | 등록한 인수와 테이블을 모두 지운다. | `O(1 + S)` |
+| `build()` | 등록한 인수로 재계산한다. 각 `p^e < INT_MAX`이고 `M <= LLONG_MAX`여야 한다. | `O(S)` |
+| `comb(ll n, ll r)` | 조합 `nCr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(k(log n + log M))` |
+| `perm(ll n, ll r)` | 순열 `nPr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(k(log n + log M))` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수의 나머지를 담은 `result`를 반환한다. 음수 인자면 나머지는 `0`이고, `n == 0`이면 `r == 0`일 때만 `1 mod M`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(k(log(n + r) + log M))` |
+| `clear()` | 등록한 인수와 테이블을 모두 지운다. | `O(S)` |
 
 ### Result API
 
