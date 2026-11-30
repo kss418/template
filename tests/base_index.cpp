@@ -433,7 +433,7 @@ void check_uf_split(bool base){
 }
 void check_uf_value_api(bool base){
     using uf=sets::_uf_value<uf_leaf_policy>;
-    using node=uf::node;
+    using node=uf_leaf_policy::node;
     uf values(0,base);const auto& read=values;
     for(int length:{8,3,0,1,6}){
         vector<node> input;for(int i=0;i<length;i++)input.push_back({100+i*13});

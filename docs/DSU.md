@@ -118,7 +118,7 @@ uf.it_component([&](int r, minmax_policy::node& value){
 
 ## WUF
 
-`_wuf`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L113) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
+`_wuf`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L112) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
 
 ### WUF API
 
@@ -170,7 +170,7 @@ assert(uf.same(1, 4) && uf.diff(1, 4).inconsistent());
 
 ## UF Set
 
-`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L184) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
+`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L183) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
 
 ### UF Set API
 
