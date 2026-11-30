@@ -83,6 +83,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Hash.md#deque-hash
 template <int mod1 = 1000000007, int mod2 = 1000000009>
 class _deque_hash{ // 0-based index
 private:
