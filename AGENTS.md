@@ -43,7 +43,7 @@
   PST의 null root와 Fenwick 초기 상태는 id다. Lazy 항등 판정은 `tag == lz_id()`를 사용한다.
 - 비가환 경로 집계는 경로 순서와 정·역방향을 보존한다. 간선 모드는 자식 정점 칸에 값을 저장한다.
 - `_pst_diff`는 가환 group을 요구한다. 경계 탐색은 `f(id)=true`와 해당 원소·차이 배열에서의 단조성이 필요하다.
-- Trie·dense AC는 정책의 `size`를 직접 사용한다. 문자열과 `go()`에 넘긴 `char`는 encode하고, 정수 span/go는 라벨을 그대로 사용한다.
+- Trie·dense AC는 정책의 `size`를 직접 사용한다. 문자열만 encode하고, 정수 span/go는 라벨을 그대로 사용한다.
   기본은 소문자(sparse AC는 바이트), alnum 순서는 `0-9/A-Z/a-z`다. Automata.cpp에 assert를 추가하지 않는다.
 
 ## 검증
