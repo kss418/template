@@ -27,6 +27,6 @@
     "    }",
     "}"
   ],
-  "description": "bs"
+  "description": "Integer binary search. max_right returns the last true index and min_left returns the first true index in an inclusive range."
 }
 }

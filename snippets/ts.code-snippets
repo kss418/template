@@ -31,6 +31,6 @@
     "    }",
     "}"
   ],
-  "description": "ts"
+  "description": "Integer ternary search. max and min return the optimal function value on an inclusive interval. Requires INF and MINF."
 }
 }
