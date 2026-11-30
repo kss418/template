@@ -2,6 +2,7 @@
   "dijkstra": {
     "prefix": ">>dij",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#dijkstra",
       "template<class Dist = ll, class Cost = Dist>",
       "class _dij{",
       "private:",

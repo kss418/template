@@ -2,6 +2,7 @@
   "spfa": {
     "prefix": ">>spfa",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#spfa",
       "template<class Dist = ll, class Cost = Dist>",
       "class _spfa{",
       "private:",

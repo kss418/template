@@ -2,6 +2,7 @@
   "floyd": {
     "prefix": ">>floyd",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#floyd-warshall",
       "template<class Dist = ll, class Cost = Dist>",
       "class _floyd{",
       "private:",
