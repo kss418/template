@@ -29,9 +29,6 @@
 
 ```cpp
 using A = alphabet::alnum;
-static_assert(A::encode('A') == 10);
-static_assert(A::decode(61) == 'z');
-
 auto labels = alphabet::tf<A>("0Az"); // 문자별 라벨 {0, 10, 61}
 
 std::string word;
@@ -69,26 +66,26 @@ static_assert(dna_alphabet::decode(2) == 'G');
 
 `_trie<Alphabet>`은 문자열을 중복 허용으로 저장한다. `_trie<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L81) · [VS Code 스니펫 `>>trie`](../snippets/trie.code-snippets)
 
-- 문자열은 정책이 허용하는 문자만 넣는다. `span<const int>`와 `state::go(c)`는 `[0, Alphabet::size)` 라벨을 받는다.
-- 빈 문자열도 저장할 수 있다. 빈 문자열의 끝 상태는 `root()`와 같다.
-- 상태는 원본 트라이의 현재 개수를 읽는다.
-
 ### Trie API
 
-`s`는 `const std::string&` 또는 `std::span<const int>`다. `L`은 입력 또는 결과 길이, `Σ`는 `Alphabet::size`다. 사전순은 라벨의 오름차순이다.
+`s`는 `std::span<const int>` 또는 `const std::string&`다. 문자열에는 정책이 허용하는 문자를 넣는다. 정수 수열과 `go(int c)`에는 `[0, Alphabet::size)` 범위의 라벨을 넘긴다.
+
+`L`은 입력 또는 결과 길이, `Σ`는 `Alphabet::size`다. 사전순은 라벨의 오름차순이다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `insert(s)` | 한 개를 추가하고 끝 상태를 반환한다. | `O(1 + LΣ)` amortized |
 | `erase(s)` | 한 개를 지운다. 해당 문자열이 없으면 `false`다. | `O(L)` |
 | `get_state(s)` | 경로의 끝 상태를 반환한다. 경로가 없으면 무효 상태다. | `O(L)` |
-| `root()` | 루트 상태를 반환한다. 비어 있어도 `id()`는 `0`이다. | `O(1)` |
+| `root()` | 빈 문자열에 해당하는 루트 상태를 반환한다. `id()`는 `0`이다. | `O(1)` |
 | `size()` | 중복을 포함한 문자열 개수를 반환한다. | `O(1)` |
-| `rank(s)` | `s`보다 사전순으로 앞선 문자열 개수를 반환한다. | `O(LΣ)` |
+| `rank(s)` | `s`보다 사전순으로 앞선 문자열 개수를 중복까지 포함해 반환한다. | `O(LΣ)` |
 | `kth(int k)` | 중복을 포함해 `1`부터 세는 `k`번째 문자열을 `vector<int>` 라벨로 반환한다. 빈 벡터는 범위 밖의 `k` 또는 저장된 빈 문자열을 뜻한다. `1 <= k <= size()`로 구분한다. | `O(LΣ)` |
 | `clear()` | 빈 트라이로 초기화한다. 호출 후에는 상태를 다시 얻어야 한다. | `O(Σ)` |
 
 ### State API
+
+상태는 원본 트라이의 현재 개수를 읽는다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -154,7 +151,7 @@ assert(ab.valid() && !ab.end()); // 경로는 남고 문자열은 지워졌다
 | `get_state(s)` | 경로의 끝 상태를 반환한다. 경로가 없으면 무효 상태다. | `O(1 + L log(D + 2))` |
 | `root()` | 빈 수열에 해당하는 루트 상태를 반환한다. `id()`는 `0`이다. | `O(1)` |
 | `size()` | 중복을 포함한 수열 개수를 반환한다. | `O(1)` |
-| `rank(s)` | `s`보다 사전순으로 앞선 수열 개수를 반환한다. | `O(1 + L(D + 1))` |
+| `rank(s)` | `s`보다 사전순으로 앞선 수열 개수를 중복까지 포함해 반환한다. | `O(1 + L(D + 1))` |
 | `kth(int k)` | 중복을 포함해 `1`부터 세는 `k`번째 수열을 `vector<T>`로 반환한다. 빈 벡터는 범위 밖의 `k` 또는 저장된 빈 수열을 뜻한다. `1 <= k <= size()`로 구분한다. | `O(1 + L(D + 1))` |
 | `clear()` | 빈 트라이로 초기화한다. 호출 후에는 상태를 다시 얻어야 한다. | `O(N)` |
 
@@ -282,12 +279,13 @@ assert(five.count() == 1);
 
 `_ac<Alphabet>`은 텍스트에서 여러 패턴의 출현을 찾는다. `_ac<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L475) · [VS Code 스니펫 `>>ac`](../snippets/ac.code-snippets)
 
-- `insert()`로 패턴을 등록한 뒤 `build()`를 호출하고 매칭을 조회한다. 패턴을 더 등록하면 다시 `build()`를 호출한다.
-- 문자열은 정책이 허용하는 문자만 넣는다. `std::span<const int>`와 `go(int c)`에는 `[0, Alphabet::size)` 라벨을 넘긴다.
+`insert()`로 패턴을 등록한 뒤 `build()`를 호출하고 매칭을 조회한다. 패턴을 더 등록하면 다시 `build()`를 호출한다.
 
 ### Aho-Corasick API
 
-`s`는 `const std::string&` 또는 `std::span<const int>`다. `L`은 입력 길이, `N`은 상태 수, `Σ`는 `Alphabet::size`다.
+`s`는 `std::span<const int>` 또는 `const std::string&`다. 문자열에는 정책이 허용하는 문자를 넣는다. 정수 수열과 `go(int c)`에는 `[0, Alphabet::size)` 범위의 라벨을 넘긴다.
+
+`L`은 입력 길이, `N`은 상태 수, `Σ`는 `Alphabet::size`다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -300,12 +298,12 @@ assert(five.count() == 1);
 | `depth()` | 상태 번호로 접근하는 깊이 배열을 참조로 반환한다. | `O(1)` |
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(L)` |
-| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(L + N)` |
+| `count_each(s)` | 길이 `size()`의 `vector<ll>`을 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(L + N)` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(L)` |
 
 ### State API
 
-`M`은 현재 위치에서 끝나는 서로 다른 패턴 수다. 순회 복잡도에는 콜백 본문 비용을 포함하지 않는다.
+`M`은 현재 위치에서 끝나는 서로 다른 패턴 수다. `it_match()`와 `it_match_lens()`는 중복 등록된 패턴에도 콜백을 한 번만 호출한다. 표의 시간은 콜백 비용을 제외한다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -314,10 +312,10 @@ assert(five.count() == 1);
 | `match_count()` | 현재 위치에서 매칭된 패턴 수를 중복 등록까지 포함해 반환한다. | `O(1)` |
 | `go(int c)` | 라벨 `c` 하나를 읽은 뒤의 상태를 반환한다. | `O(1)` |
 | `max_match_len()` | 현재 위치에서 매칭된 가장 긴 패턴 길이를 반환한다. 매칭이 없으면 `0`이다. | `O(1)` |
-| `it_match(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(state matched)`를 호출한다. 같은 패턴의 중복 등록은 한 번 방문한다. | `O(1 + M)` |
-| `it_match(int k, const F& f)` | 위 순서로 최대 `k`개의 패턴을 순회한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
-| `it_match_lens(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(int len)`을 호출한다. 같은 패턴의 중복 등록은 한 번 방문한다. | `O(1 + M)` |
-| `it_match_lens(int k, const F& f)` | 위 순서로 최대 `k`개의 길이를 순회한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
+| `it_match(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(state matched)`를 호출한다. | `O(1 + M)` |
+| `it_match(int k, const F& f)` | 긴 패턴부터 최대 `k`개에 대해 `f(state matched)`를 호출한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
+| `it_match_lens(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(int len)`을 호출한다. | `O(1 + M)` |
+| `it_match_lens(int k, const F& f)` | 긴 패턴부터 최대 `k`개에 대해 `f(int len)`을 호출한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
 
 ### 기본 사용
 
@@ -389,14 +387,14 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 | `depth()` | 상태 번호로 접근하는 깊이 배열을 참조로 반환한다. | `O(1)` |
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(1 + L(D + 1))` |
-| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(N + L(D + 1))` |
+| `count_each(s)` | 길이 `size()`의 `vector<ll>`을 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(N + L(D + 1))` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(1 + L(D + 1))` |
 
 루트부터 `L`개의 라벨을 이어서 읽으면 `go()`에 걸리는 총 시간은 `O(1 + L(D + 1))`이다.
 
 ### State API
 
-`M`은 현재 위치에서 끝나는 서로 다른 패턴 수다. 순회 비용은 콜백 본문을 제외한다.
+`M`은 현재 위치에서 끝나는 서로 다른 패턴 수다. `it_match()`와 `it_match_lens()`는 중복 등록된 패턴에도 콜백을 한 번만 호출한다. 표의 시간은 콜백 비용을 제외한다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -405,10 +403,10 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 | `match_count()` | 현재 위치에서 끝나는 패턴 수를 중복 등록까지 포함해 반환한다. | `O(1)` |
 | `go(const T& c)` | 라벨 `c` 하나를 읽은 뒤의 상태를 반환한다. | 최대 `O((H + 1)(D + 1))` |
 | `max_match_len()` | 현재 위치에서 끝나는 가장 긴 패턴 길이를 반환한다. 매칭이 없으면 `0`이다. | `O(1)` |
-| `it_match(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(state matched)`를 한 번 호출한다. | `O(1 + M)` |
-| `it_match(int k, const F& f)` | 위 순서로 최대 `k`개를 순회한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
-| `it_match_lens(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(int len)`을 한 번 호출한다. | `O(1 + M)` |
-| `it_match_lens(int k, const F& f)` | 위 순서로 최대 `k`개의 길이를 순회한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
+| `it_match(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(state matched)`를 호출한다. | `O(1 + M)` |
+| `it_match(int k, const F& f)` | 긴 패턴부터 최대 `k`개에 대해 `f(state matched)`를 호출한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
+| `it_match_lens(const F& f)` | 매칭된 패턴마다 긴 것부터 `f(int len)`을 호출한다. | `O(1 + M)` |
+| `it_match_lens(int k, const F& f)` | 긴 패턴부터 최대 `k`개에 대해 `f(int len)`을 호출한다. `k <= 0`이면 호출하지 않는다. | `O(1 + min(k, M))` (`k > 0`) |
 
 ### 사용 예시
 
