@@ -2,6 +2,7 @@
 	"fbs": {
   "prefix": ">>fbs",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#real-binary-search",
     "namespace _fbs{",
     "    template <class F>",
     "    constexpr ld max_right(ld l, ld r, const F& f, int iter = 80){",

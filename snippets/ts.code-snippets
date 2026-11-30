@@ -2,6 +2,7 @@
 	"ts": {
   "prefix": ">>ts",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#ternary-search",
     "namespace _ts{",
     "    template <class F>",
     "    constexpr ll max(ll l, ll r, const F& f){",

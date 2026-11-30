@@ -2,6 +2,7 @@
 	"bs": {
   "prefix": ">>bs",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#binary-search",
     "namespace _bs{",
     "    template <class F>",
     "    constexpr ll max_right(ll l, ll r, const F& f){",
