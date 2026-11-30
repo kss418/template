@@ -2,6 +2,7 @@
   "gcd": {
     "prefix": ">>gcd",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#gcd",
       "namespace _gcd{",
       "    constexpr tll build(ll a, ll b){ // O(log max(|a|, |b|))",
       "        i128 g = a, r = b, x = 1, y = 0, nx = 0, ny = 1;",

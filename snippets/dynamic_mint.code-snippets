@@ -2,6 +2,7 @@
 "dynamic_mint": {
   "prefix": ">>dynamic_mint",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#dynamic-modint",
     "class _dynamic_mint{",
     "private:",
     "    using mint = _dynamic_mint;",

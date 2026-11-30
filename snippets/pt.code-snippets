@@ -2,6 +2,7 @@
 "pt": {
   "prefix": ">>pt",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#prime-tower",
     "class _pt{",
     "public:",
     "    using result = _crt::result;",

@@ -9,6 +9,7 @@ using pll = pair<ll, ll>; using tll = tuple<ll, ll, ll>;
 constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#modint
 template <u64 mod> requires (mod > 0)
 class _mint{
 private:
@@ -69,6 +70,7 @@ public:
     friend istream& operator>>(istream& in, mint& a){ ll v; if(in >> v) a = v; return in; }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#dynamic-modint
 class _dynamic_mint{
 private:
     using mint = _dynamic_mint;
@@ -154,6 +156,7 @@ public:
     friend istream& operator>>(istream& in, mint& a){ ll v; if(in >> v) a = v; return in; }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#sieve-of-eratosthenes
 template <size_t n>
 class _es{
 public:
@@ -190,6 +193,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#segmented-sieve
 template <size_t n>
 class _es_segment : public _es<n>{
 private:
@@ -226,6 +230,7 @@ public:
     bool is_prime(ll x) const{ return x >= 2 && !bs[x - l]; } // O(1)
 };
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#gcd
 namespace _gcd{
     constexpr tll build(ll a, ll b){ // O(log max(|a|, |b|))
         i128 g = a, r = b, x = 1, y = 0, nx = 0, ny = 1;
@@ -262,6 +267,7 @@ namespace _gcd{
     }
 }
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#crt
 class _crt{
 public:
     enum class state{ known, inconsistent };
@@ -311,6 +317,7 @@ public:
 };
 
 //이산 로그
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#discrete-logarithm
 class _dlog{
 public:
     map<ll, ll> num; vector <ll> prime;
@@ -371,6 +378,7 @@ public:
 };
 
 //Pollard Rho
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#pollard-rho
 class _pr{
 private:
     using u128 = __uint128_t;
@@ -515,6 +523,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#linear-sieve
 class _ls{
 private:
     vector <int> lp, prime, vphi, vmu;
@@ -636,6 +645,7 @@ public:
 };
 
 // Prime Tower
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#prime-tower
 class _pt{
 public:
     using result = _crt::result;

@@ -2,6 +2,7 @@
 "es": {
   "prefix": ">>es",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#sieve-of-eratosthenes",
     "template <size_t n>",
     "class _es{",
     "public:",
