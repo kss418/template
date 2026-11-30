@@ -47,7 +47,7 @@ assert((bytes == std::vector<int>{0, 255}));
 
 dense 클래스에 사용할 정책은 컴파일 타임 정수 상수 `size`를 제공한다. 문자열 API나 `tf()`를 쓴다면 `encode(unsigned char)`도 구현하고, 허용 문자마다 `[0, size)`의 라벨을 반환하게 한다. 정수 라벨 API만 쓸 때는 `size`만 있으면 된다. `decode()`는 라벨을 문자로 복원할 때 필요하다.
 
-`A`, `C`, `G`, `T`를 순서대로 라벨 `0`부터 `3`에 대응시키는 정책이다.
+`A`, `C`, `G`, `T`를 순서대로 라벨 `0`부터 `3`에 대응시키는 정책을 함수 밖에 선언한다.
 
 ```cpp
 class dna_alphabet{
@@ -57,12 +57,12 @@ public:
     static constexpr int encode(unsigned char c){ return static_cast<int>(chars.find(c)); }
     static constexpr unsigned char decode(int i){ return chars[i]; }
 };
+```
 
-int main(){
-    auto labels = alphabet::tf<dna_alphabet>("ACGT");
-    assert((labels == std::vector<int>{0, 1, 2, 3}));
-    static_assert(dna_alphabet::decode(2) == 'G');
-}
+```cpp
+auto labels = alphabet::tf<dna_alphabet>("ACGT");
+assert((labels == std::vector<int>{0, 1, 2, 3}));
+static_assert(dna_alphabet::decode(2) == 'G');
 ```
 
 ## Trie
