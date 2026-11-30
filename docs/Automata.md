@@ -21,12 +21,9 @@
 | `Alphabet::size` | 라벨의 개수인 `static constexpr int` 상수. 유효한 라벨은 `[0, size)`다. | `O(1)` |
 | `Alphabet::encode(unsigned char c)` | 허용 문자 `c`의 라벨을 `int`로 반환한다. | `O(1)` |
 | `Alphabet::decode(int i)` | 유효한 라벨 `i`에 대응하는 문자를 `unsigned char`로 반환한다. | `O(1)` |
-| `alphabet::tf<Alphabet, T = int>(const std::string& s)` | 문자열의 바이트 순서대로 라벨을 담은 `std::vector<T>`를 반환한다. `T`는 라벨 값을 표현할 수 있어야 한다. | `O(n)` |
+| `alphabet::tf<Alphabet, T = int>(const std::string& s)` | `s`의 `n`개 바이트를 순서대로 라벨로 바꿔 `std::vector<T>`로 반환한다. 반환 벡터는 `O(n)` 공간을 쓰며 `T`는 라벨 값을 표현할 수 있어야 한다. | `O(n)` |
 
-복잡도는 내장 정책 기준이다. `n`은 문자열의 바이트 수이며 `tf()`의 반환 벡터는 `O(n)` 공간을 쓴다.
-
-- 허용 문자와 `[0, size)` 라벨만 넘긴다. 범위 검사는 없다.
-- `_trie`·`_ac`의 `span<const int>`와 `state::go(int)`는 이미 인코딩된 라벨을 받는다.
+시간은 내장 정책 기준이다.
 
 ### 사용 예시
 
@@ -41,11 +38,6 @@ std::string word;
 for(int c : labels) word += static_cast<char>(A::decode(c));
 assert(word == "0Az");
 
-_trie<A> trie;
-trie.insert(word);
-// 이미 변환한 라벨로 같은 경로를 조회한다.
-assert(trie.get_state(std::span<const int>(labels)).count() == 1);
-
 // 길이를 지정하면 NUL 바이트도 변환한다.
 auto bytes = alphabet::tf<alphabet::bytes>(std::string("\0\xff", 2));
 assert((bytes == std::vector<int>{0, 255}));
@@ -54,6 +46,24 @@ assert((bytes == std::vector<int>{0, 255}));
 ### 사용자 정의 정책
 
 dense 클래스에 사용할 정책은 컴파일 타임 정수 상수 `size`를 제공한다. 문자열 API나 `tf()`를 쓴다면 `encode(unsigned char)`도 구현하고, 허용 문자마다 `[0, size)`의 라벨을 반환하게 한다. 정수 라벨 API만 쓸 때는 `size`만 있으면 된다. `decode()`는 라벨을 문자로 복원할 때 필요하다.
+
+`A`, `C`, `G`, `T`를 순서대로 라벨 `0`부터 `3`에 대응시키는 정책이다.
+
+```cpp
+class dna_alphabet{
+    static constexpr std::string_view chars = "ACGT";
+public:
+    static constexpr int size = 4;
+    static constexpr int encode(unsigned char c){ return static_cast<int>(chars.find(c)); }
+    static constexpr unsigned char decode(int i){ return chars[i]; }
+};
+
+int main(){
+    auto labels = alphabet::tf<dna_alphabet>("ACGT");
+    assert((labels == std::vector<int>{0, 1, 2, 3}));
+    static_assert(dna_alphabet::decode(2) == 'G');
+}
+```
 
 ## Trie
 
