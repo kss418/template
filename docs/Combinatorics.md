@@ -8,11 +8,9 @@
 
 `N`은 가장 최근에 전처리한 상한이다. 테이블은 `O(N + 1)` 공간을 쓴다. 표에 적힌 예외 반환 조건을 제외하면 `comb()`·`perm()`·`factorial()`·`inv_factorial()`의 `n`은 `[0, N]`이어야 한다.
 
-공개 타입 `_comb<mod>::mint`는 `_mint<mod>`의 별칭이다. 조회 결과를 `mint`로 변환해 같은 모듈러에서 덧셈이나 곱셈을 이어갈 수 있다. [Modint API](Number_Theory.md#modint)
-
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_comb(int n = 0)` | 생성과 함께 `build(n)`을 호출한다. 기본 생성 시 `N = 0`이다. | `O(n + log mod)` |
+| `_comb(int n = 0)` | 생성과 함께 `build(n)`을 호출한다. | `O(n + log mod)` |
 | `build(int n)` | `0`부터 `n`까지 다시 전처리한다. `0 <= n < mod`여야 한다. | `O(n + log mod)` |
 | `comb(int n, int r)` | 조합 `nCr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. | `O(1)` |
 | `perm(int n, int r)` | 순열 `nPr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. | `O(1)` |
@@ -34,7 +32,7 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 
 ## Lucas
 
-`_lucas`는 소수 `mod`에 대해 `n`이 `mod` 이상인 조합도 계산한다. 전처리 공간은 `O(mod)`이고, 조합·순열 결과는 `[0, mod)`의 `int`다. 스니펫은 `>>dynamic_mint` 다음에 `>>lucas`를 넣는다. [소스](../Combinatorics.cpp#L52) · [VS Code 스니펫 `>>lucas`](../snippets/lucas.code-snippets)
+`_lucas`는 소수 `mod`에 대해 `n`이 `mod` 이상인 조합도 계산한다. 전처리 공간은 `O(mod)`이고, 조합·순열 결과는 `[0, mod)`의 `int`다. 스니펫은 `>>dynamic_mint` 다음에 `>>lucas`를 넣는다. [소스](../Combinatorics.cpp#L51) · [VS Code 스니펫 `>>lucas`](../snippets/lucas.code-snippets)
 
 ### Lucas API
 
@@ -65,7 +63,7 @@ assert(table.comb(10, 3) == 0);
 
 ## Comb CRT
 
-`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수를 여러 번 등록할 수 있고, 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L97) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
+`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수를 여러 번 등록할 수 있고, 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L96) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
 
 ### Comb CRT API
 

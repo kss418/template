@@ -767,13 +767,16 @@ void check_fixed_comb_mod(){
     }
 }
 
+template<class C>
+concept has_public_comb_mint = requires{ typename C::mint; };
+
 void check_fixed_comb(){
     check_fixed_comb_mod<2>();check_fixed_comb_mod<7>();check_fixed_comb_mod<61>();
     check_fixed_comb_mod<998244353>();check_fixed_comb_mod<1000000007>();
     check_fixed_comb_mod<18446744073709551557ull>();
     combinatorics::_comb table(5);CHECK(table.comb(5,2)==10);
     combinatorics::_comb<> zero(0);CHECK(zero.comb(0,0)==1 && zero.comb(0,1)==0);
-    static_assert(same_as<decltype(table)::mint,numeric_templates::_mint<998244353>>);
+    static_assert(!has_public_comb_mint<decltype(table)>);
     static_assert(same_as<decltype(as_const(table).comb(0,0)),uint64_t>);
     static_assert(!is_constructible_v<combinatorics::_comb<7>,int,int>);
     combinatorics::_comb<> reusable;const auto& read=reusable;
