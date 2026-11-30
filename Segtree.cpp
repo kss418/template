@@ -9,6 +9,7 @@ using pll = pair<ll, ll>; using tll = tuple<ll, ll, ll>;
 constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#monoid-policy
 struct monoid{
     struct node {
         ll v;
@@ -104,6 +105,7 @@ public:
     int min_left(int r, const F& f) const{  return bisect(r, 0, f); } // O(log n)
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#action-policy
 struct action{
     struct node {
         ll v; int sz;
@@ -127,6 +129,7 @@ struct action{
     static void compose(lazy& s, const lazy& p){ s.v += p.v; }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#lazy-segment-tree
 template <class policy = action>
 class _prop {
     bool base;
@@ -266,6 +269,7 @@ public:
     int min_left(int r, const F& f){  return bisect(r, 0, f); } // O(log n)
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#heavy-light-decomposition
 class _hld {
 protected:
     bool base;
@@ -353,6 +357,7 @@ public:
 template<class P>
 concept is_action = requires(P s, int l, int r, const typename P::lazy& z){ s.update(l, r, z); };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#heavy-light-path-operations
 template<class backend>
 class _hld_path : public _hld {
 public:
@@ -456,6 +461,7 @@ public:
     };
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#merge-sort-tree
 template <class policy = mt_policy>
 class _mt{
     bool base;
@@ -526,6 +532,7 @@ concept has_inv = requires(const typename policy::node& a){
     { policy::inv(a) } -> std::same_as<typename policy::node>;
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#group-policy
 struct group{
     struct node{
         ll v;
@@ -541,6 +548,7 @@ struct group{
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree
 template <class policy = monoid>
 class _pst{
 protected:
@@ -647,6 +655,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree-difference
 template<has_inv policy = group>
 class _pst_diff : public _pst<policy> {
 private:
@@ -717,6 +726,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#fenwick-tree
 template <class policy = group>
 class _fw{
     bool base;
@@ -772,6 +782,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#2d-fenwick-tree
 template <class policy = group>
 class _fw2d{
     bool base;
@@ -829,6 +840,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#bidirectional-monoid
 template <class P>
 class bidirectional{
 public:
@@ -848,6 +860,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Segtree.md#bidirectional-action
 template <class P>
 class bidirectional_action : public bidirectional<P>{
 public:

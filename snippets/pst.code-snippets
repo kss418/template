@@ -2,6 +2,7 @@
 "pst": {
   "prefix": ">>pst",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#monoid-policy",
     "struct monoid{",
     "    struct node {",
     "        ll v;",
@@ -16,6 +17,7 @@
     "    }",
     "};",
     "",
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree",
     "template <class policy = monoid>",
     "class _pst{",
     "protected:",

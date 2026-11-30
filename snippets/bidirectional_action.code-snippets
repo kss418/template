@@ -2,6 +2,7 @@
   "bidirectional_action": {
     "prefix": ">>bidirectional_action",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Segtree.md#bidirectional-action",
       "template <class P>",
       "class bidirectional_action : public bidirectional<P>{",
       "public:",

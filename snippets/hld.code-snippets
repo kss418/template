@@ -2,6 +2,7 @@
 "hld": {
   "prefix": ">>hld",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Segtree.md#heavy-light-decomposition",
     "class _hld {",
     "protected:",
     "    bool base;",
