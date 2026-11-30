@@ -45,7 +45,7 @@ public:
         for(int i = base;i <= n;i++) if(root(i)) f(i);
     }
 
-    vector<vector<int>> groups(){ // O(n * alpha(n))
+    vector<vector<int>> groups(){ // O(n)
         vector<int> id(n + 1, -1);
         vector<vector<int>> ret; ret.reserve(cc);
         it_root([&](int r){
