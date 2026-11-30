@@ -113,7 +113,7 @@
       "        end[cur] = 1; terminal_count[cur]++; return {this, cur};",
       "    }",
       "    ",
-      "    void build(){ // O(N * H * D) worst case",
+      "    void build(){ // O(N * H * D)",
       "        cnt = terminal_count; fill(all(f), 0); fill(all(dict), 0);",
       "        order.assign(1, 0);",
       "        for(int e = head[0]; e > 0; e = next[e]){",
