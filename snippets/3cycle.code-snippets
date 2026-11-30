@@ -2,6 +2,7 @@
 "3cycle": {
   "prefix": ">>3cycle",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#3-cycle",
     "class _3cycle{",
     "private:",
     "    bool base;",

@@ -121,6 +121,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#lca-policy
 class lca_policy{
 public:
     struct node{
@@ -136,6 +137,7 @@ public:
     static node merge(const node& a, const node& b){ return {max(a.v, b.v)}; }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#lca-path
 template<class policy = lca_policy, bool edge = true>
 class _lca_path : public _lca{
 public:
@@ -272,6 +274,7 @@ public:
 };
 
 // Virtual Tree
+// https://github.com/kss418/template/blob/master/docs/Graph.md#virtual-tree
 class _vtree : public _lca{
 private:
     using _lca::adj;
@@ -360,6 +363,7 @@ public:
 };
 
 // Sparse Table
+// https://github.com/kss418/template/blob/master/docs/Graph.md#binary-lifting-table
 class _st{
     bool base;
 private:
@@ -405,6 +409,7 @@ public:
 };
 
 // MST
+// https://github.com/kss418/template/blob/master/docs/Graph.md#mst
 template<class T = ll>
 requires requires(T& a, const T& b){
     a += b;
@@ -462,6 +467,7 @@ public:
 };
 
 //SCC
+// https://github.com/kss418/template/blob/master/docs/Graph.md#scc
 class _scc{
 protected:
     vector<vector<int>> adj, group;
@@ -525,6 +531,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#scc-dag
 class _scc_dag : public _scc{
 private:
     array<vector<vector<int>>, 2> edges;
@@ -570,6 +577,7 @@ public:
 };
 
 //2SAT
+// https://github.com/kss418/template/blob/master/docs/Graph.md#2-sat
 class _2sat{
 private:
     int n = 0, vars = 0; bool base = 1, result = false;
@@ -625,6 +633,7 @@ public:
 
 
 //이분 매칭
+// https://github.com/kss418/template/blob/master/docs/Graph.md#bipartite-matching
 class _bm{
 private:
     bool base;
@@ -699,6 +708,7 @@ public:
 };
 
 //BCC
+// https://github.com/kss418/template/blob/master/docs/Graph.md#bcc
 class _bcc{
 private:
     bool base;
@@ -783,6 +793,7 @@ public:
     const vector<int>& vertex_blocks(ll v) const{ return memberships[v]; } // O(1)
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#3-cycle
 class _3cycle{
 private:
     bool base;
@@ -823,6 +834,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#4-cycle
 class _4cycle{
 private:
     bool base;
@@ -890,6 +902,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#compressed-edge-list
 template <class T>
 class _clist{
     bool base;
@@ -948,6 +961,7 @@ public:
     view operator[](int u){ return {this, u}; } // O(1)
 };
 
+// https://github.com/kss418/template/blob/master/docs/Graph.md#hungarian-algorithm
 template <class C = ll, C CINF = INF>
 class _hungarian{
     bool base;

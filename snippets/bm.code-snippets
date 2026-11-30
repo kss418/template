@@ -2,6 +2,7 @@
 	"bm": {
   "prefix": ">>bm",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#bipartite-matching",
     "class _bm{",
     "private:",
     "    bool base;",

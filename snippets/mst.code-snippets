@@ -2,6 +2,7 @@
 "mst": {
   "prefix": ">>mst",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#mst",
     "template<class T = ll>",
     "requires requires(T& a, const T& b){",
     "    a += b;",

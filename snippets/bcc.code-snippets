@@ -2,6 +2,7 @@
   "bcc": {
   "prefix": ">>bcc",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#bcc",
     "class _bcc{",
     "private:",
     "    bool base;",

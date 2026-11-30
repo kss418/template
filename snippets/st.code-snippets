@@ -2,6 +2,7 @@
 "st": {
   "prefix": ">>st",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#binary-lifting-table",
     "class _st{",
     "    bool base;",
     "private:",

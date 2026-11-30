@@ -2,6 +2,7 @@
 	"2sat": {
   "prefix": ">>2sat",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#2-sat",
     "class _2sat{",
     "private:",
     "    int n = 0, vars = 0; bool base = 1, result = false;",

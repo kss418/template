@@ -2,6 +2,7 @@
   "hungarian": {
     "prefix": ">>hungarian",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Graph.md#hungarian-algorithm",
       "template <class C = ll, C CINF = INF>",
       "class _hungarian{",
       "    bool base;",

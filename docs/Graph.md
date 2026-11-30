@@ -52,3 +52,601 @@ lca.it([&](int v){ order[pos++] = v; }, false);
 auto [lo, hi] = lca.subtree_range(2);
 assert(order[lo] == 2 && hi - lo + 1 == 3);
 ```
+
+## LCA Policy
+
+`lca_policy`는 `_lca_path<>`에서 사용하는 기본 정책으로, 경로에 있는 `ll` 값의 최댓값을 구한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L125) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
+
+### LCA Policy API
+
+`cost`는 입력 값, `node`는 집계 값이다. 두 타입 모두 공개 멤버 `ll v`에 값을 저장한다. 기본 정책으로 집계할 값은 항등원 `MINF` 이상이어야 한다.
+
+| 항목 | 동작 | 시간 |
+| --- | --- | --- |
+| `cost(ll v = 0)` | 입력 값을 생성한다. `ll`에서 암시적으로 변환할 수 있다. | `O(1)` |
+| `node(ll v)` | 집계 값을 생성한다. | `O(1)` |
+| `id()` | 빈 경로를 나타내는 항등원 `node{MINF}`를 반환한다. | `O(1)` |
+| `lift(const cost& c)` | 입력을 `node{c.v}`로 변환한다. | `O(1)` |
+| `merge(const node& a, const node& b)` | 두 값 중 큰 값을 `node`로 반환한다. | `O(1)` |
+
+### 사용 예시
+
+```cpp
+_lca_path<> tree(3);
+tree.add(1, 2, -7, -4); // 1 → 2는 -7, 2 → 1은 -4
+tree.add(2, 3, -2, -9);
+tree.build(1);
+
+assert(tree.query(1, 3).v == -2);
+assert(tree.query(3, 1).v == -4);
+assert(tree.query(2, 2).v == lca_policy::id().v); // 간선이 없는 경로
+```
+
+## LCA Path
+
+`_lca_path<policy = lca_policy, bool edge = true>`는 포리스트에서 간선 또는 정점 값을 경로의 진행 순서대로 집계한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L142) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
+
+### LCA Path API
+
+`policy`는 입력 타입 `cost`, 집계 타입 `node`와 정적 함수 `id()`, `lift(cost)`, `merge(node, node)`를 제공한다. `merge(a, b)`는 앞 구간 `a`와 뒤 구간 `b`를 결합하고 결합법칙을 만족해야 한다. `id()`는 양쪽 항등원이며, 결합 순서에 따라 결과가 달라지는 정책도 사용할 수 있다. `_lca_path::cost`와 `_lca_path::node`는 정책의 타입 별칭이다. [기본 정책](#lca-policy)
+
+정점 범위는 `[base, n]`이다. 기본 간선 모드는 양방향 값을 따로 저장하고, `edge = false`이면 정점 값을 저장한다. 첫 조회 전과 간선·정점 값을 수정한 뒤에는 `build()`를 호출한다. `build(root)`는 지정된 루트를 먼저 처리하고, 남은 트리는 미방문 정점 중 번호가 가장 작은 정점부터 탐색한다. 정점 값과 간선은 재빌드 뒤에도 보존된다. 상속한 일반 LCA 조회도 사용할 수 있다. [LCA](#lca)
+
+표에서 `V`는 정점 수, `E`는 저장한 방향 간선 수다. 시간은 정책 값의 복사·대입, 정책 함수, 조건 함수 `f` 각각이 `O(1)`일 때의 비용이다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_lca_path(int n = 0, bool base = 1)` | 간선이 없는 포리스트를 생성한다. 정점 모드에서 각 값은 `policy::id()`로 시작한다. | `O(1 + V log(V + 1))` |
+| `clear(int n, bool base = 1)` | 새 정점 범위로 초기화한다. 기존 간선을 지우고 정점 모드에서 각 값을 항등원으로 되돌린다. | `O(1 + V log(V + 1))` + 기존 저장 공간 해제 비용 |
+| `add(int a, int b, cost co = cost())`, `add(int a, int b, cost ab, cost ba)` | 간선 모드에서 무방향 간선을 추가한다. 값 하나를 주면 양쪽에 사용하며, 두 값을 주면 각각 `a → b`, `b → a`에 사용한다. | `O(1)` amortized |
+| `addsol(int a, int b, cost co = cost())`, `addsol(int a, int b, cost ab, cost ba)` | 간선 모드에서 탐색용 간선을 `a → b`로 추가한다. 경로를 집계할 때는 양방향 값이 각각 사용된다. | `O(1)` amortized |
+| `add(int a, int b)` | 정점 모드에서 무방향 간선을 추가한다. | `O(1)` amortized |
+| `addsol(int a, int b)` | 정점 모드에서 `a → b` 방향 간선을 추가한다. | `O(1)` amortized |
+| `set(int v, const cost& co)` | 정점 모드에서 `v`의 값을 `policy::lift(co)`로 바꾼다. | `O(1)` |
+| `make(span<const cost> v)` | 정점 모드에서 모든 값을 교체한다. `v[i]`는 정점 번호 `i`에 대응한다. `[base, n]` 안의 입력만 사용하고, 입력에 없는 정점은 항등원으로 채운다. | `O(1 + V)` |
+| `build(int root = -1)` | 모든 컴포넌트의 LCA와 경로 집계 표를 다시 계산한다. `addsol()`로 넣는 간선은 부모에서 자식 방향이어야 하며, 각 트리의 루트에서 탐색이 시작되어야 한다. | `O(1 + V log(V + 1) + E)` |
+| `query(int a, int b)` | `a → b`의 집계 값 `node`를 반환한다. 정점 모드에서는 양 끝을 포함하고 LCA를 한 번 집계한다. 다른 컴포넌트면 항등원을 반환한다. | `O(log(V + 1))` |
+| `query_up(int v, int k)` | `v`에서 `k`칸 위 조상으로 가는 순서로 집계한다. `0 <= k <= depth(v)`여야 한다. | `O(log(V + 1))` |
+| `query_down(int v, int k)` | `v`의 `k`칸 위 조상에서 `v`로 내려오는 순서로 집계한다. `0 <= k <= depth(v)`여야 한다. | `O(log(V + 1))` |
+| `bisect(int a, int b, const F& f)` | `a → b`에서 `f(query(a, v))`가 참인 마지막 정점 `v`를 반환한다. 다른 컴포넌트이거나 통과하는 정점이 없으면 `-1`이다. | `O(log(V + 1))` |
+
+`query_up()`과 `query_down()`은 정점 모드에서 양 끝을 포함한다. `k == 0`이면 정점 모드에서는 `v`의 값, 간선 모드에서는 항등원을 반환한다. `bisect()`는 `f(policy::id()) == true`이고, 경로의 접두 구간을 늘릴 때 조건이 거짓이 된 뒤 계속 거짓이어야 한다. 간선 모드에서 같은 컴포넌트의 시작 정점은 빈 경로로 조건을 통과한다. `bisect()`의 보조 공간은 `O(log(V + 1))`이다.
+
+### 사용 예시
+
+```cpp
+class concat_policy{
+public:
+    using node = string;
+    using cost = string;
+    static node id(){ return ""; }
+    static node lift(const cost& c){ return c; }
+    static node merge(const node& a, const node& b){ return a + b; }
+};
+
+_lca_path<concat_policy, false> tree(3);
+tree.add(1, 2);
+tree.add(1, 3);
+tree.make(array<string, 4>{"", "a", "b", "c"}); // 정점 1부터 값을 읽음
+tree.build(1);
+
+assert(tree.query(2, 3) == "bac"); // 2 → 1 → 3
+assert(tree.query_up(2, 1) == "ba");
+assert(tree.query_down(2, 1) == "ab");
+assert(tree.bisect(2, 3, [](const string& s){ return s.size() <= 2; }) == 1);
+```
+
+## Virtual Tree
+
+`_vtree`는 가중 무방향 포리스트에서 선택한 정점과 그 최소 공통 조상을 남겨 가상 트리를 만든다. 스니펫은 `>>lca` 다음에 `>>vtree`를 넣는다. [소스](../Graph.cpp#L278) · [VS Code 스니펫 `>>vtree`](../snippets/vtree.code-snippets)
+
+### Virtual Tree API
+
+정점 범위는 `[base, n]`이다. 간선과 가중치를 함께 관리하는 `_vtree`의 입력 함수로 원본 포리스트를 구성한다. 첫 조회와 `make()` 전, 그리고 원본 간선을 수정한 뒤에는 `build()`를 호출한다. `build(root)`는 지정된 루트를 먼저 처리하고, 남은 트리는 미방문 정점 중 번호가 가장 작은 정점부터 탐색한다. 상속한 `ret()`, `parent()`, 서브트리 조회 등은 원본 포리스트에 적용되며, `dist()`는 원본 경로의 간선 수를 반환한다. [LCA](#lca)
+
+`make()`에 넘기는 정점은 모두 같은 컴포넌트에 있어야 한다. 가상 간선은 루트 아래의 각 가상 정점을 가장 가까운 가상 조상과 연결하고 원본 경로의 가중치 합을 담는다. 가중치는 음수도 허용하며, 연결 여부는 `same_comp()`로 판정할 수 있다. 누적 거리와 경로 합은 `i128`로 계산하며, 반환할 거리와 각 가상 간선의 가중치는 `ll` 범위에 있어야 한다.
+
+`V`는 원본 정점 수, `E`는 원본의 저장된 방향 간선 수, `k`는 이번에 넘긴 정점 수, `p`는 직전 가상 트리의 정점 수다. 가상 트리 결과는 `make()`, `build()`, `clear()`에서 갱신된다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_vtree(int n = 0, bool base = 1)` | 간선이 없는 포리스트를 생성한다. | `O(1 + V log(V + 1))` |
+| `clear(int n, bool base = 1)` | 원본과 가상 트리를 비우고 새 정점 범위로 초기화한다. | `O(1 + V log(V + 1))` + 기존 저장 공간 해제 비용 |
+| `add(int a, int b, ll c = 1)` | 가중치가 `c`인 무방향 간선을 원본에 추가한다. | `O(1)` amortized |
+| `build(int root = -1)` | 원본의 모든 컴포넌트에 대해 LCA와 루트부터의 누적 거리를 계산하고 가상 트리를 비운다. | `O(1 + V log(V + 1) + E)` |
+| `make(span<const int> v)` | 선택 정점과 필요한 LCA를 합치고 중복을 제거해 가상 트리를 만든다. 결과를 원본의 정방향 DFS 순서로 `vector<int>`에 담아 반환한다. 입력이 비면 가상 트리도 비운다. `nodes()`의 전체나 일부도 입력으로 넘길 수 있다. | `O(1 + p + k log(k + 1) + k log(V + 1))` |
+| `nodes()` | 현재 가상 정점을 `const vector<int>&`로 반환한다. 순서는 `make()`의 반환값과 같다. | `O(1)` |
+| `root()` | 가상 트리의 루트 정점을 반환한다. 가상 트리가 비어 있으면 `-1`이다. | `O(1)` |
+| `dist_root(int v)` | 원본에서 `v`가 속한 컴포넌트의 루트부터 `v`까지의 가중치 합을 반환한다. | `O(1)` |
+| `dist_tree(int a, int b)` | 원본의 `a`와 `b` 사이 경로의 가중치 합을 반환한다. 다른 컴포넌트면 `-1`이다. | `O(log(V + 1))` |
+| `it_child(int v, const F& f)` | `v`의 직계 가상 자식마다 `f(child, weight)`를 호출한다. | `O(1 + outdegree(v))` + 콜백 비용 |
+| `it_edge(const F& f)` | 가상 간선마다 `f(parent, child, weight)`를 호출한다. | 가상 정점 수에 선형 + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_vtree tree(6);
+tree.add(1, 2, 4);
+tree.add(2, 3, 2);
+tree.add(3, 4, 3);
+tree.add(2, 5, -1);
+tree.build(1);
+
+auto selected = tree.make(array{4, 5, 4});
+assert(selected.size() == 3 && tree.root() == 2); // 4와 5의 LCA
+assert(tree.dist_tree(4, 5) == 4 && tree.dist(4, 5) == 3);
+
+map<int, ll> children;
+tree.it_child(2, [&](int v, ll w){ children[v] = w; });
+assert((children == map<int, ll>{{4, 5}, {5, -1}})); // 2 → 3 → 4의 가중치 합은 5
+```
+
+## Binary Lifting Table
+
+`_st`는 정점마다 다음 정점과 이동 비용을 기록한다. 정해진 횟수만큼 이동하거나, 예산 안에서 갈 수 있는 곳까지 이동한 뒤 `{도착 정점, 사용한 비용}`을 조회한다. [소스](../Graph.cpp#L367) · [VS Code 스니펫 `>>st`](../snippets/st.code-snippets)
+
+### Binary Lifting Table API
+
+정점 범위는 `[base, n]`이고 `n + 1`은 종료 정점이다. `set()`으로 지정하지 않은 정점은 비용 `1`로 종료 정점에 간다. 종료 정점은 비용 `0`으로 자기 자신에게 이동한다. `next()`, `ret()`, `jump()`의 시작점으로도 `n + 1`을 사용할 수 있다.
+
+`B = max(1, bit_width(max_step))`는 전처리 레벨 수다. 공간은 `O((V + 1)B)`이고 `V`는 정점 수다. `max_step`은 테이블 크기를 정한다. 예산 조회를 할 때는 필요한 이동 횟수를 테이블이 덮도록 설정한다. 처음 조회할 때와 전이를 수정한 뒤에는 `ret()`이나 `jump()` 전에 `build()`를 호출한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_st(int n = 0, u64 max_step = 1ULL << 63, bool base = 1)` | 기본 전이로 초기화한다. | `O((V + 1)B)` |
+| `clear(int n, u64 m = 1ULL << 63, bool base = 1)` | 정점 범위와 전처리 상한을 다시 정하고 전이를 초기화한다. | `O((V + 1)B)` + 기존 테이블 해제 비용 |
+| `set(int st, int en, ll co = 1)` | `st`의 다음 정점을 `en`, 비용을 `co`로 설정한다. `en`은 종료 정점일 수 있다. | `O(1)` |
+| `build()` | 저장한 전이로 점프와 누적 비용 테이블을 다시 계산한다. | `O((V + 1)B)` |
+| `next(int v)` | 현재 저장한 `v`의 바로 다음 정점을 반환한다. | `O(1)` |
+| `ret(int cur, ll co)` | 예산 `co`로 최대한 이동한 도착 정점과 소모한 비용을 반환한다. `co >= 0`이고 실제 정점의 전이 비용은 양수여야 한다. | `O(B)` |
+| `jump(int cur, u64 k)` | 정확히 `k`번 이동한 도착 정점과 비용 합을 반환한다. `k <= max_step`이어야 하며 전이 비용에 `0`이나 음수를 쓸 수 있다. 비용 합은 `ll` 범위에 있어야 한다. | `O(B)` |
+
+### 사용 예시
+
+```cpp
+_st walk(3, 16);
+walk.set(1, 2, 3);
+walk.set(2, 3, 2);
+walk.build();
+
+assert(walk.next(1) == 2);
+assert((walk.ret(1, 4) == pair<int, ll>{2, 3}));
+assert((walk.jump(1, 2) == pair<int, ll>{3, 5}));
+assert((walk.jump(1, 16) == pair<int, ll>{4, 6})); // 3에서 종료 정점으로 가는 기본 비용은 1
+```
+
+## MST
+
+`_mst<T = ll>`은 크루스칼 알고리즘으로 무방향 그래프의 최소 또는 최대 신장 포리스트를 구한다. 스니펫은 `>>uf` 다음에 `>>mst`를 넣는다. [소스](../Graph.cpp#L418) · [VS Code 스니펫 `>>mst`](../snippets/mst.code-snippets)
+
+### MST API
+
+정점 범위는 `[base, n]`이다. `V`는 정점 수, `E`는 간선 수, `K`는 선택한 간선 수다. 비용 타입 `T`는 복사와 대입, `<` 비교, `+=`를 지원해야 하고 `T{}`는 합의 항등원이어야 한다. 누적 비용은 `T` 범위에 있어야 한다. 공개 타입 `edge`에는 `int s, e`와 `T c`가 있다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_mst(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(1 + V)` |
+| `clear(int n, bool base = 1)` | 간선과 결과를 지우고 새 정점 범위로 초기화한다. 간선 ID는 `0`부터 다시 시작한다. | `O(1 + V)` + 기존 원소 정리 비용 |
+| `add(int st, int en, T c)` | 무방향 간선을 추가하고 삽입 순서의 0 기반 ID를 반환한다. | `O(1)` amortized |
+| `get_edge(int id)` | 등록된 간선을 `const edge&`로 반환한다. 간선 추가나 `clear()`로 참조가 무효화될 수 있다. | `O(1)` |
+| `build(int components = 1, bool maximum = false)` | 최소 비용 순으로 간선을 선택해 컴포넌트 수가 `components` 이하가 되면 `true`를 반환한다. `maximum = true`이면 큰 비용부터 선택한다. 같은 비용은 두 모드 모두 ID가 작은 간선부터 본다. 목표에 못 미치면 `false`를 반환하고 가능한 만큼 연결한 결과를 저장한다. | `O(1 + V + E log(E + 1))` |
+| `ret()` | 마지막 빌드에서 선택한 간선의 비용 합을 `T`로 반환한다. | `O(1)` |
+| `it_edge(const F& f)` | 선택한 순서대로 `f(id, st, en, c)`를 호출한다. | `O(1 + K)` + 콜백 비용 |
+
+`build()`는 저장된 간선으로 항상 다시 계산한다. 자기 루프와 이미 연결된 두 정점을 잇는 간선은 선택에서 건너뛴다. 간선을 추가한 뒤에는 다시 빌드하고 결과를 조회한다.
+
+### 사용 예시
+
+```cpp
+_mst<> tree(4);
+tree.add(1, 2, 4);
+int cheap = tree.add(2, 3, 1);
+tree.add(1, 3, 3);
+
+bool connected = tree.build();
+assert(!connected && tree.ret() == 4); // 4번이 고립돼 있어서 포리스트가 남는다.
+bool ok = tree.build(2);
+assert(ok && tree.ret() == 4);
+
+vector<int> selected;
+tree.it_edge([&](int id, int, int, ll){ selected.push_back(id); });
+assert((selected == vector<int>{cheap, 2}));
+assert(tree.get_edge(cheap).c == 1);
+```
+
+## SCC
+
+`_scc`는 방향 그래프의 강한 연결 요소를 코사라주 알고리즘으로 구한다. 서로 왕복할 수 있는 정점들이 같은 요소에 속한다. [소스](../Graph.cpp#L471) · [VS Code 스니펫 `>>scc`](../snippets/scc.code-snippets)
+
+### SCC API
+
+`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. `n = 0, base = 1`이면 빈 그래프이고, `n = 0, base = 0`이면 정점 `0` 하나가 있다. `V`는 정점 수, `E`는 중복을 포함해 추가한 방향 간선 수, `K`는 연결 요소 수다. 공간은 `O(1 + V + E)`이고 재귀 DFS의 깊이는 최악 `V`다.
+
+결과를 조회하려면 생성, 간선 추가, `clear()` 뒤에 `build()`를 호출한다. 연결 요소 번호 `cid`는 정점의 `base`와 관계없이 `[0, K)`다. 서로 다른 요소를 잇는 간선 `u → v`는 `component(u) < component(v)`를 만족하므로 번호 오름차순이 위상 순서다. 다시 빌드하면 번호와 그룹 참조를 다시 얻는다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_scc(int max_index = 0, bool base = 1)` | 간선이 없는 방향 그래프를 생성한다. | `O(1 + V)` |
+| `clear(int max_index, bool base = 1)` | 간선과 결과를 지우고 새 정점 범위로 초기화한다. | `O(1 + V)` + 기존 저장 공간 해제 비용 |
+| `addsol(int s, int e)` | `s → e` 방향 간선 하나를 추가한다. 자기 루프와 중복 간선을 허용한다. | `O(1)` amortized |
+| `build()` | 저장한 간선으로 모든 연결 요소를 다시 계산한다. 고립 정점도 포함한다. | `O(1 + V + E)` |
+| `component(int v)` | 정점 `v`의 연결 요소 번호를 반환한다. | `O(1)` |
+| `same(int a, int b)` | 두 정점이 같은 연결 요소에 속하면 `true`다. | `O(1)` |
+| `comp_cnt()` | 연결 요소 수를 반환한다. | `O(1)` |
+| `group_size(int cid)` | 해당 요소의 정점 수를 반환한다. | `O(1)` |
+| `root(int cid)` | 역그래프 DFS에서 해당 요소를 처음 방문한 정점을 대표로 반환한다. | `O(1)` |
+| `get_group(int cid)` | 요소의 정점들을 DFS 방문 순서로 담은 `const vector<int>&`를 반환한다. | `O(1)` |
+| `groups()` | 번호순으로 그룹을 담은 `const vector<vector<int>>&`를 반환한다. | `O(1)` |
+| `it_cid(const F& f, bool rev = false)` | 각 요소 번호에 `f(cid)`를 호출한다. 기본은 오름차순, `rev = true`이면 내림차순이다. | `O(1 + K)` + 콜백 비용 |
+| `it_group(int cid, const F& f)` | 해당 그룹의 저장 순서대로 `f(v)`를 호출한다. | `O(group_size(cid))` + 콜백 비용 |
+| `it_all(const F& f, bool rev = false)` | 모든 정점에 `f(v)`를 호출한다. `rev`가 요소 순서를 정하고, 각 그룹 안에서는 저장 순서를 따른다. | `O(1 + V)` + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_scc g(2, 0);
+g.addsol(0, 1);
+g.addsol(1, 0);
+g.addsol(1, 2);
+g.build();
+
+assert(g.comp_cnt() == 2 && g.same(0, 1));
+assert(g.component(0) < g.component(2));
+assert(g.group_size(g.component(0)) == 2);
+
+g.addsol(2, 0);
+g.build();
+assert(g.comp_cnt() == 1 && g.same(0, 2));
+```
+
+## SCC DAG
+
+`_scc_dag`는 각 강한 연결 요소를 정점으로 축약한 DAG를 구한다. 요소 내부 간선은 제외하며 두 요소 사이에 같은 방향의 간선이 여럿 있어도 하나만 저장한다. 스니펫은 `>>scc` 다음에 `>>scc_dag`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L535) · [VS Code 스니펫 `>>scc_dag`](../snippets/scc_dag.code-snippets)
+
+### SCC DAG API
+
+정점 범위와 연결 요소 번호는 `_scc`와 같다. `V`와 `E`는 원래 그래프의 정점 수와 방향 간선 수, `K`와 `D`는 축약 DAG의 정점 수와 간선 수다. DAG는 정방향·역방향 인접 리스트와 정방향 진입·진출 차수를 저장하며 추가 공간은 `O(1 + K + D)`다.
+
+상속받은 `addsol()`로 간선을 넣는다. 첫 조회 전과 입력을 바꾼 뒤에는 `_scc_dag::build()`로 연결 요소와 DAG를 함께 갱신한다. 다시 빌드한 뒤에는 요소 번호와 인접 리스트 원소의 참조를 다시 얻는다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_scc_dag(int max_index = 0, bool base = 1)` | 간선이 없는 방향 그래프를 생성한다. | `O(1 + V)` |
+| `clear(int max_index, bool base = 1)` | 새 정점 범위로 초기화하고 원래 간선과 DAG 결과를 지운다. | `O(1 + V)` + 기존 저장 공간 해제 비용 |
+| `build()` | 저장한 원래 간선으로 연결 요소와 DAG를 다시 계산한다. | `O(1 + V + E)` |
+| `dag(bool rev = false)` | 정방향 인접 리스트를 `const vector<vector<int>>&`로 반환한다. `rev = true`이면 역방향이다. 각 방향에서 행 번호는 출발 요소 번호다. | `O(1)` |
+| `ind()` | 요소 번호로 접근하는 정방향 DAG의 진입 차수를 `const vector<int>&`로 반환한다. | `O(1)` |
+| `outd()` | 요소 번호로 접근하는 정방향 DAG의 진출 차수를 `const vector<int>&`로 반환한다. | `O(1)` |
+| `it_dag(const F& f, bool rev = false)` | 선택한 방향의 각 간선마다 `f(from, to)`를 호출한다. 출발 요소 번호는 두 방향 모두 오름차순이며, 각 행 안에서는 인접 리스트의 저장 순서를 따른다. | `O(1 + K + D)` + 콜백 비용 |
+| `it_top(const F& merge, const G& done, bool rev = true)` | 위상 순서로 각 요소를 방문해 `done(cur)`을 호출한 뒤 나가는 각 간선에 `merge(cur, next)`를 호출한다. 기본은 역방향 간선과 요소 번호 내림차순이며, `rev = false`이면 정방향 간선과 오름차순이다. | `O(1 + K + D)` + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_scc_dag g(4);
+g.addsol(1, 2);
+g.addsol(2, 1);
+g.addsol(1, 3);
+g.addsol(2, 3);
+g.addsol(3, 4);
+g.build();
+
+int a = g.component(1), b = g.component(3), c = g.component(4);
+assert(g.dag()[a] == vector<int>{b} && g.ind()[b] == 1);
+assert(g.dag(true)[b] == vector<int>{a});
+
+vector<int> longest(g.comp_cnt());
+g.it_top([&](int from, int to){
+    longest[to] = max(longest[to], longest[from] + 1);
+}, [](int){}, false);
+assert(longest[c] == 2);
+```
+
+## 2-SAT
+
+`_2sat`는 리터럴의 함의 그래프에서 강한 연결 요소를 구해 제약을 모두 만족할 수 있는지 판정하고, 가능하면 해 하나를 구한다. 스니펫은 `>>scc` 다음에 `>>2sat`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L581) · [VS Code 스니펫 `>>2sat`](../snippets/2sat.code-snippets)
+
+### 2-SAT API
+
+`n`은 최대 변수 번호, `N = n - base + 1`은 변수 수다. 변수 번호는 `[base, n]`이고, 리터럴 번호는 양의 리터럴이 `[base, n]`, 음의 리터럴이 `[n + 1, n + N]`이다. 변수 번호로 `pos(v)`와 `neg(v)`를 호출해 제약에 넘길 리터럴 번호를 얻는다. `E`는 리터럴 사이에 추가된 함의 간선 수이며 공간은 `O(1 + N + E)`다.
+
+첫 결과 조회 전과 제약을 바꾼 뒤에는 `build()`를 호출한다. `value()`, `it()`, `it_literal()`은 마지막 빌드에서 `ret() == true`일 때 사용한다. 기본 생성된 객체에는 변수가 없으며 빌드하면 만족 가능하다. `n = 0, base = 0`이면 변수 `0` 하나가 있다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_2sat(int max_index = 0, bool base = 1)` | 제약 없이 지정한 범위의 변수를 생성한다. | `O(1 + N)` |
+| `clear(int max_index, bool base = 1)` | 제약과 결과를 지우고 새 변수 범위로 초기화한다. | `O(1 + N)` + 기존 저장 공간 해제 비용 |
+| `pos(int v)` | 변수 `v`의 양의 리터럴 번호인 `v`를 반환한다. | `O(1)` |
+| `neg(int v)` | 변수 `v`의 음의 리터럴 번호인 `v + N`을 반환한다. | `O(1)` |
+| `op(int literal)` | 리터럴의 부정에 해당하는 번호를 반환한다. | `O(1)` |
+| `build()` | 저장된 제약으로 만족 가능 여부와 가능한 해 하나를 다시 계산한다. 반환 타입은 `void`다. | `O(1 + N + E)` |
+| `ret()` | 마지막 빌드에서 해를 찾았으면 `true`다. | `O(1)` |
+| `value(int v)` | 해에서 변수 번호 `v`에 배정된 `bool` 값을 반환한다. | `O(1)` |
+| `it(const F& f)` | 각 변수에 번호 오름차순으로 `f(v, value(v))`를 호출한다. | `O(1 + N)` + 콜백 비용 |
+| `it_literal(const F& f)` | 각 리터럴에 `f(literal, truth)`를 호출한다. 양의 리터럴을 먼저, 음의 리터럴을 나중에 각각 번호 오름차순으로 방문한다. | `O(1 + N)` + 콜백 비용 |
+
+### 제약 추가
+
+모든 인자는 인코딩된 리터럴 번호다. 각 호출은 기존 제약에 새 제약을 더하며 시간은 `O(1)` amortized다.
+
+| 함수 | 추가하는 제약 |
+| --- | --- |
+| `add_imp(int a, int b)` | `a → b`를 강제한다. 함의 그래프에는 대우 `¬b → ¬a`도 추가한다. |
+| `add_or(int a, int b)` | `a`, `b` 중 적어도 하나가 참이다. |
+| `add_true(int a)` | `a`를 참으로 강제한다. |
+| `add_false(int a)` | `a`를 거짓으로 강제한다. |
+| `add_eq(int a, int b)` | `a`와 `b`의 진릿값이 같다. |
+| `add_xor(int a, int b)` | `a`, `b` 중 정확히 하나가 참이다. |
+| `add_most1(int a, int b)`, `add_most1(int a, int b, int c)` | 인자 중 참의 개수는 최대 하나다. |
+| `add_least2(int a, int b, int c)` | 세 인자 중 적어도 둘이 참이다. |
+
+### 사용 예시
+
+```cpp
+_2sat sat(1, 0);
+sat.add_true(sat.pos(0));
+sat.add_imp(sat.pos(0), sat.neg(1));
+sat.build();
+assert(sat.ret() && sat.value(0) && !sat.value(1));
+
+vector<bool> truth(4);
+sat.it_literal([&](int literal, bool val){ truth[literal] = val; });
+assert(truth[sat.pos(0)] && truth[sat.neg(1)]);
+
+sat.add_true(sat.pos(1));
+sat.build();
+assert(!sat.ret());
+```
+
+## Bipartite Matching
+
+`_bm`은 Hopcroft–Karp 알고리즘으로 이분 그래프의 최대 매칭을 구한다. 매칭 크기와 각 정점의 상대를 조회할 수 있다. [소스](../Graph.cpp#L637) · [VS Code 스니펫 `>>bm`](../snippets/bm.code-snippets)
+
+### Bipartite Matching API
+
+`a`, `b`는 각각 왼쪽과 오른쪽의 최대 정점 번호다. 양쪽 정점 범위는 각각 `[base, a]`, `[base, b]`다. `base = 1`에서 상한이 `0`인 쪽은 비어 있고, `base = 0`에서 상한이 `0`인 쪽에는 정점 `0`이 하나 있다. 아래에서 `L`, `R`은 양쪽 정점 수, `D = min(L, R)`, `E`는 중복을 포함해 저장한 간선 수다. 공간은 `O(1 + L + R + E)`다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_bm(int a = 0, int b = 0, bool base = 1)` | 간선이 없는 이분 그래프를 생성한다. | `O(1 + L + R)` |
+| `clear(int a, int b, bool base = 1)` | 저장한 간선과 매칭을 지우고 양쪽 정점 범위를 초기화한다. | `O(1 + L + R)` + 기존 저장 공간 정리 비용 |
+| `addsol(int s, int e)` | 왼쪽 정점 `s`와 오른쪽 정점 `e` 사이에 간선을 추가한다. | `O(1)` amortized |
+| `build()` | 저장한 간선으로 빈 매칭부터 다시 계산한다. | `O(1 + R + (L + E) sqrt(D + 1))` |
+| `augment()` | 기존 매칭에서 시작해 현재 간선으로 최대 매칭까지 확장한다. 첫 계산에도 쓸 수 있고, 증강 경로에서 기존 짝을 바꿀 수 있다. | `O(1 + (L + E) sqrt(D + 1))` |
+| `ret()` | 매칭된 쌍의 수를 `int`로 반환한다. | `O(1)` |
+| `match_left(int v)` | 왼쪽 정점 `v`에 매칭된 오른쪽 정점 번호를 반환한다. 짝이 없으면 `-1`이다. | `O(1)` |
+| `match_right(int v)` | 오른쪽 정점 `v`에 매칭된 왼쪽 정점 번호를 반환한다. 짝이 없으면 `-1`이다. | `O(1)` |
+| `it_all(const F& f)` | 왼쪽 정점 번호 순으로 `f(왼쪽 정점, 오른쪽 상대)`를 호출한다. 미매칭 정점의 상대는 `-1`이다. | `O(1 + L)` + 콜백 비용 |
+| `it_matched(const F& f)` | 왼쪽 정점 번호 순으로 매칭된 쌍에만 `f(왼쪽 정점, 오른쪽 상대)`를 호출한다. | `O(1 + L)` + 콜백 비용 |
+
+최초 조회 전과 간선 추가 후에는 `build()` 또는 `augment()`를 호출한다. 쾨니그 정리에 따라 최소 정점 덮개의 크기는 `ret()`과 같다. 덮개 정점은 저장해 둔 입력 간선과 매칭 결과로 구한다. 왼쪽 미매칭 정점에서 출발해 미매칭 간선은 왼쪽에서 오른쪽으로, 매칭 간선은 오른쪽에서 왼쪽으로 따라간다. 왼쪽의 미방문 정점과 오른쪽의 방문 정점이 최소 정점 덮개이며, 탐색 시간은 `O(1 + L + R + E)`다.
+
+### 사용 예시
+
+```cpp
+_bm bm(2, 1, 0);
+bm.addsol(0, 0);
+bm.addsol(1, 0);
+bm.build();
+assert(bm.ret() == 1);
+
+bm.addsol(0, 1);
+bm.augment();
+assert(bm.ret() == 2);
+assert(bm.match_left(0) == 1 && bm.match_right(0) == 1);
+assert(bm.match_left(2) == -1);
+
+vector<pair<int, int>> pairs;
+bm.it_matched([&](int a, int b){ pairs.emplace_back(a, b); });
+assert((pairs == vector<pair<int, int>>{{0, 1}, {1, 0}}));
+```
+
+## BCC
+
+`_bcc`는 무방향 그래프에서 DFS로 단절점, 단절선(bridge), 정점 이중 연결 요소의 간선 블록을 구한다. 단절선은 간선 하나짜리 블록이 되고, 단절점은 여러 블록에 속할 수 있다. [소스](../Graph.cpp#L712) · [VS Code 스니펫 `>>bcc`](../snippets/bcc.code-snippets)
+
+### BCC API
+
+`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. 정점 번호는 `ll`, 간선 ID와 블록 번호는 `int`다. 두 ID는 정점의 `base`와 관계없이 0부터 시작한다. 평행 간선은 각각 별도 ID로 저장한다. 자기 루프도 ID를 받으며, `edge_block()` 값은 `-1`이다. 고립 정점의 블록 목록은 비어 있다.
+
+`V`는 정점 수, `E`는 삽입한 간선 수다. 전처리를 포함해 공간은 `O(1 + V + E)`이고, 재귀 DFS 깊이는 최대 `V`다. 처음 결과를 읽을 때와 입력을 바꾼 뒤에는 `build()`를 호출한다. 입력만 읽는 `get_edge()`는 해당 간선을 추가한 직후에도 사용할 수 있다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_bcc(ll n = 0, bool base = 1)` | 간선이 없는 그래프를 만든다. | `O(1 + V)` |
+| `clear(ll n, bool base = 1)` | 모든 간선을 지우고 지정한 정점 범위로 초기화한다. 다음 간선 ID는 0이다. | `O(1 + V)` + 기존 저장 공간 해제 비용 |
+| `clear()` | 저장한 간선과 정점 범위를 유지하고 전처리 결과를 비운다. | `O(1 + V + E)` |
+| `add(ll s, ll e)` | 무방향 간선을 추가하고 삽입 순서대로 간선 ID를 반환한다. | `O(1)` amortized |
+| `build()` | 저장한 간선으로 모든 연결 요소를 다시 전처리한다. 블록 번호는 이번 DFS에서 블록을 찾은 순서대로 붙인다. | `O(1 + V + E)` |
+| `point()` | 단절점 목록을 반환한다. | `O(1)` |
+| `is_cut(ll v)` | `v`가 단절점이면 `true`를 반환한다. | `O(1)` |
+| `split_count(ll v)` | `v`가 속한 연결 요소에서 `v`를 지웠을 때 남는 연결 요소의 개수를 `ll`로 반환한다. 2 이상이면 단절점이고, 고립 정점이면 0이다. | `O(1)` |
+| `line()` | 단절선의 끝점 쌍 목록을 반환한다. 각 쌍은 작은 정점 번호가 먼저다. | `O(1)` |
+| `bridge_ids()` | `line()`과 같은 순서의 단절선 ID 목록을 반환한다. | `O(1)` |
+| `get_edge(int id)` | 간선의 두 끝점을 삽입할 때 넘긴 순서대로 반환한다. | `O(1)` |
+| `block_count()` | 블록 개수를 반환한다. | `O(1)` |
+| `edge_block(int id)` | 간선이 속한 블록 번호를 반환한다. | `O(1)` |
+| `ret()` | 블록 번호순으로 그룹화한 전체 끝점 쌍 목록을 반환한다. 각 끝점 쌍은 삽입할 때 넘긴 순서다. | `O(1)` |
+| `get_block(int cid)` | 블록 `cid`의 간선 ID 목록을 반환한다. | `O(1)` |
+| `block_vertices(int cid)` | 블록 `cid`에 속한 서로 다른 정점의 목록을 반환한다. | `O(1)` |
+| `vertex_blocks(ll v)` | `v`가 속한 블록 번호의 목록을 반환한다. | `O(1)` |
+
+목록과 끝점 쌍을 반환하는 함수는 const 참조를 돌려준다. `pll`은 `pair<ll, ll>`이다.
+
+### 사용 예시
+
+```cpp
+_bcc graph(4);
+int first = graph.add(1, 2);
+int parallel = graph.add(2, 1);
+int bridge = graph.add(2, 3);
+int loop = graph.add(3, 3);
+graph.build();
+
+assert(graph.block_count() == 2 && graph.is_cut(2));
+assert(graph.split_count(2) == 2 && graph.split_count(4) == 0);
+assert(graph.bridge_ids() == vector<int>{bridge});
+assert(graph.edge_block(first) == graph.edge_block(parallel));
+assert(graph.get_block(graph.edge_block(first)).size() == 2);
+assert(graph.edge_block(loop) == -1 && graph.vertex_blocks(4).empty());
+```
+
+## 3 Cycle
+
+`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L797) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
+
+### 3 Cycle API
+
+`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. 정점 번호는 `int`다. 각 무방향 간선은 서로 다른 두 정점으로 한 번씩 추가한다. 입력에 자기 루프나 중복 간선이 있으면 호출 전에 제거한다.
+
+`V`는 정점 수, `E`는 무방향 간선 수다. 공간은 `O(1 + V + E)`다. 처음 조회하거나 순회하기 전과 간선을 바꾼 뒤에는 `build()`를 호출한다. `mod = 0`이면 정확한 개수를 반환하며, 이때 개수는 `ll` 범위에 들어가야 한다. 나머지가 필요하면 양의 `ll` 값 `mod`를 넘긴다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_3cycle(int n = 0, bool base = 1)` | 간선이 없는 그래프를 만든다. | `O(1 + V)` |
+| `clear(int n, bool base = 1)` | 모든 간선을 지우고 지정한 정점 범위로 초기화한다. | `O(1 + V)` + 기존 저장 공간 해제 비용 |
+| `add(int st, int en)` | `st`와 `en` 사이에 무방향 간선을 추가한다. | `O(1)` amortized |
+| `build(ll mod = 0)` | 저장한 간선으로 삼각형 개수를 다시 계산한다. `mod > 0`이면 개수를 `mod`로 나눈 나머지를 저장한다. | `O(1 + V + E√E)` |
+| `ret()` | 마지막 `build()`에서 저장한 개수를 `ll`로 반환한다. | `O(1)` |
+| `it_triangle(const F& f)` | 모든 삼각형마다 `f(a, b, c)`를 한 번씩 호출한다. `mod`를 지정한 뒤에도 전체를 순회한다. | `O(1 + V + E√E)` + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_3cycle graph(4);
+for (auto [a, b] : vector<pair<int, int>>{{1, 2}, {2, 3}, {3, 1}, {2, 4}, {4, 1}})
+    graph.add(a, b);
+
+graph.build(2);
+assert(graph.ret() == 0);
+int seen = 0;
+graph.it_triangle([&](int, int, int){ ++seen; });
+assert(seen == 2);
+
+graph.build();
+assert(graph.ret() == 2);
+```
+
+## 4 Cycle
+
+`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L838) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
+
+### 4 Cycle API
+
+`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. 정점 번호는 `int`다. 각 무방향 간선은 서로 다른 두 정점으로 한 번씩 추가한다. 입력에 자기 루프나 중복 간선이 있으면 호출 전에 제거한다.
+
+`V`는 정점 수, `E`는 무방향 간선 수, `C₄`는 실제 사이클 개수다. 공간은 순회 중에도 `O(1 + V + E)`다. 처음 조회하거나 순회하기 전과 간선을 바꾼 뒤에는 `build()`를 호출한다. `mod = 0`이면 전체 개수와 정점별 개수가 `ll` 범위에 들어가야 한다. 나머지가 필요하면 양의 `ll` 값 `mod`를 넘긴다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_4cycle(int n = 0, bool base = 1)` | 간선이 없는 그래프를 만든다. | `O(1 + V)` |
+| `clear(int n, bool base = 1)` | 모든 간선을 지우고 지정한 정점 범위로 초기화한다. | `O(1 + V)` + 기존 저장 공간 해제 비용 |
+| `add(int st, int en)` | `st`와 `en` 사이에 무방향 간선을 추가한다. | `O(1)` amortized |
+| `build(ll mod = 0)` | 저장한 간선으로 전체 개수와 정점별 개수를 다시 계산한다. `mod > 0`이면 각 개수를 `mod`로 나눈 나머지를 저장한다. | `O(1 + V + E√E)` |
+| `ret()` | 전체 사이클 개수를 `ll`로 반환한다. | `O(1)` |
+| `count(int v)` | 정점 `v`가 포함된 사이클 개수를 `ll`로 반환한다. | `O(1)` |
+| `it_cycle(const F& f)` | 각 사이클마다 `f(a, b, c, d)`를 한 번씩 호출한다. 네 인자는 `a → b → c → d → a` 순서다. `mod`를 지정한 뒤에도 전체를 순회한다. | `O(1 + V + E√E + C₄)` + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_4cycle graph(3, 0);
+for (int a = 0; a < 4; ++a)
+    for (int b = a + 1; b < 4; ++b)
+        graph.add(a, b);
+
+graph.build();
+assert(graph.ret() == 3 && graph.count(0) == 3);
+graph.build(2);
+assert(graph.ret() == 1 && graph.count(0) == 1);
+int seen = 0;
+graph.it_cycle([&](int, int, int, int){ ++seen; });
+assert(seen == 3);
+```
+
+## Compressed Edge List
+
+`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L907) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
+
+### Compressed Edge List API
+
+리스트 번호는 `[base, n]`이다. `V`는 리스트 수, `P`는 전체 `clear()` 이후 삽입한 원소 수다. 저장 슬롯 수는 `O(1 + V + P)`다. `pop_front()`와 뷰의 `clear()`는 연결만 끊으므로 슬롯은 전체 `clear()`까지 보유한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_clist(int n = 0, bool base = 1)` | 빈 리스트들을 생성한다. | `O(1 + V)` |
+| `clear(int n, bool base = 1)` | 모든 리스트와 원소를 비우고 번호 범위를 다시 정한다. | `O(1 + V)` + 기존 원소 정리 비용 |
+| `size()` | 리스트의 개수를 반환한다. | `O(1)` |
+| `push_front(int x, const T& v)` | `x`번 리스트 앞에 `v`를 복사해 삽입한다. | `O(1)` amortized |
+| `pop_front(int x)` | `x`번 리스트의 첫 원소를 제거한다. 빈 리스트면 건너뛴다. | `O(1)` |
+| `operator[](int u)` | `u`번 리스트의 뷰를 반환한다. `auto`로 받으며 `const` 객체에서 얻은 뷰로는 원소를 읽는다. | `O(1)` |
+
+### View API
+
+복사한 뷰도 원래 객체의 같은 번호를 가리킨다. 원소 참조는 전체 `clear()`나 삽입으로 인한 재할당 시 무효화될 수 있다. 순회 도중에는 리스트 구성을 유지한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `size()` | 해당 리스트의 원소 개수를 반환한다. | `O(1)` |
+| `empty()` | 해당 리스트가 비었으면 `true`다. | `O(1)` |
+| `front()` | 첫 원소를 참조로 반환한다. 리스트에 원소가 있어야 한다. 원래 객체의 `const` 여부에 따라 `T&` 또는 `const T&`가 된다. | `O(1)` |
+| `begin()` | 첫 원소의 반복자를 반환한다. | `O(1)` |
+| `end()` | 순회 종료를 나타내는 반복자를 반환한다. | `O(1)` |
+| `push_front(const T& v)` | 수정 가능한 뷰의 리스트 앞에 원소를 삽입한다. | `O(1)` amortized |
+| `pop_front()` | 수정 가능한 뷰의 첫 원소를 제거한다. 빈 리스트면 건너뛴다. | `O(1)` |
+| `clear()` | 수정 가능한 뷰의 리스트만 비운다. | `O(1)` |
+
+앞에 넣은 원소부터 순회한다. 반복자의 역참조와 전위 `++`는 각각 `O(1)`이다. 위 시간은 `T`의 복사·이동 비용이 `O(1)`일 때 기준이다.
+
+### 사용 예시
+
+```cpp
+_clist<int> adj(3);
+auto neighbors = adj[1];
+neighbors.push_front(2);
+adj.push_front(1, 3);
+
+vector<int> order;
+for(int v : as_const(adj)[1]) order.push_back(v);
+assert((order == vector<int>{3, 2})); // 최신 삽입부터 순회
+
+neighbors.pop_front();
+assert(neighbors.front() == 2 && adj[1].size() == 1);
+neighbors.clear();
+assert(adj[1].empty());
+```
+
+## Hungarian Algorithm
+
+`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L966) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
+
+### Hungarian Algorithm API
+
+`n`은 행과 열의 최대 번호다. 두 범위는 모두 `[base, n]`이고 한 변의 크기는 `N = n - base + 1`이다. `n = 0, base = 1`이면 빈 비용표의 최소 비용은 `0`이고, `n = 0, base = 0`이면 한 칸의 배정 비용을 반환한다. 공간은 `O(1 + N²)`다.
+
+`CINF`는 탐색에 쓰는 양의 상한이다. 후보 감소 비용과 슬랙은 `CINF`보다 작아야 하고, 비용·퍼텐셜·최소 총비용 및 중간 연산이 `C` 범위에 들어야 한다. `C = int`처럼 기본 `INF`가 범위를 넘는 타입은 `CINF`를 직접 지정한다. 직사각형 비용표에서 작은 쪽을 모두 배정하려면 작은 쪽에 비용 `0`인 가상 행 또는 열을 추가해 정방 비용표를 만든다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_hungarian(int n = 0, bool base = 1)` | 모든 칸의 비용이 `0`인 비용표를 생성한다. | `O(1 + N²)` |
+| `clear(int n, bool base = 1)` | 행과 열의 범위를 바꾸고 모든 비용을 `0`으로 초기화한다. | `O(1 + N²)` + 기존 저장 공간 정리 비용 |
+| `set(int i, int j, C v)` | 범위 안의 `i`번 행과 `j`번 열이 만나는 칸의 비용을 `v`로 바꾼다. | `O(1)` |
+| `build()` | 저장한 비용표로 처음부터 다시 계산해 최소 총비용을 `C`로 반환한다. | 최악 `O(1 + N³)` |
+
+### 사용 예시
+
+두 행과 세 열의 비용표를 만든다. 세 번째 행의 비용 `0`은 가상 배정에 쓰인다.
+
+```cpp
+_hungarian<> assignment(2, 0);
+const ll costs[2][3] = {{6, -2, 8}, {3, 1, 12}};
+for(int i = 0; i < 2; i++){
+    for(int j = 0; j < 3; j++) assignment.set(i, j, costs[i][j]);
+}
+
+ll best = assignment.build();
+assert(best == 1);
+assignment.set(1, 0, 12);
+best = assignment.build();
+assert(best == 7);
+```

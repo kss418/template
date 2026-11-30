@@ -2,6 +2,7 @@
 "4cycle": {
   "prefix": ">>4cycle",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#4-cycle",
     "class _4cycle{",
     "private:",
     "    bool base;",

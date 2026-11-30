@@ -2,6 +2,7 @@
 "clist": {
   "prefix": ">>clist",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#compressed-edge-list",
     "template <class T>",
     "class _clist{",
     "    bool base;",
