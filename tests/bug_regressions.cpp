@@ -2330,7 +2330,7 @@ void check_alphabet_trie(){
             CHECK(tree.rank(span<const int>(word))==tree.rank(s));
             int prefixes=0;for(const auto& candidate:expected)if(candidate.size()>=word.size()&&equal(word.begin(),word.end(),candidate.begin()))prefixes++;
             CHECK(tree.get_state(s).prefix_count()==prefixes);CHECK(tree.get_state(span<const int>(word)).prefix_count()==prefixes);
-            auto state=view.get_state(span<const int>());for(int c:word)state=state.go(c);
+            auto state=view.get_state(span<const int>());for(unsigned char c:s)state=state.go(c);
             CHECK(view.get_state(s).id()==state.id());CHECK(view.get_state(span<const int>(word)).id()==state.id());
             CHECK(state.count()==tree.get_state(s).count());CHECK(state.prefix_count()==prefixes);
         }
@@ -2347,7 +2347,7 @@ void check_alphabet_trie(){
     auto state=tree.insert(span<const int>(raw));CHECK(state.count()==1);
     CHECK(tree.get_state(missing).id()==state.id());CHECK(tree.get_state(span<const int>(raw)).id()==state.id());
     string prefix=missing.substr(0,7);auto prefix_state=tree.get_state(prefix);
-    CHECK(prefix_state.id()==tree.get_state(prefix.substr(0,6)).go(0).id());
+    CHECK(prefix_state.id()==tree.get_state(prefix.substr(0,6)).go(A::decode(0)).id());
     CHECK(prefix_state.count()==0);CHECK(prefix_state.prefix_count()==1);
     CHECK(tree.erase(span<const int>(raw)));CHECK(tree.get_state(missing).count()==0);
     CHECK(tree.get_state(missing).id()==state.id());CHECK(state.count()==0);CHECK(state.prefix_count()==0);
@@ -2365,8 +2365,8 @@ void check_trie_state_handles(){
     automata::_trie<> tree;const auto& view=tree;
     auto root=view.root();CHECK(root.id()==0);CHECK(root.count()==0);CHECK(root.prefix_count()==0);
     CHECK(root.valid());CHECK(!root.end());CHECK(!root.has_child());
-    auto ab=tree.insert("ab");auto a=root.go(0);
-    CHECK(a.go(1).id()==ab.id());CHECK(ab.count()==1);CHECK(ab.prefix_count()==1);
+    auto ab=tree.insert("ab");auto a=root.go('a');
+    CHECK(a.go('b').id()==ab.id());CHECK(ab.count()==1);CHECK(ab.prefix_count()==1);
     CHECK(a.valid());CHECK(!a.end());CHECK(a.has_child());
     CHECK(ab.valid());CHECK(ab.end());CHECK(!ab.has_child());
     CHECK(tree.insert("ab").id()==ab.id());CHECK(ab.end());CHECK(!ab.has_child());
@@ -2390,8 +2390,8 @@ void check_trie_state_handles(){
     auto saved=ab;auto other=tree;auto copied=other.get_state("ab");tree.insert("ab");
     CHECK(saved.count()==2);CHECK(copied.count()==1);CHECK(copied.id()==ab.id());
     auto missing=view.get_state("missing");CHECK(missing.id()==-1);CHECK(missing.count()==0);CHECK(missing.prefix_count()==0);
-    CHECK(!missing.valid());CHECK(!missing.end());CHECK(!missing.has_child());CHECK(!missing.go(0).valid());
-    CHECK(missing.go(0).id()==-1);missing.it_child([&](int,auto){CHECK(false);});
+    CHECK(!missing.valid());CHECK(!missing.end());CHECK(!missing.has_child());CHECK(!missing.go('a').valid());
+    CHECK(missing.go('a').id()==-1);missing.it_child([&](int,auto){CHECK(false);});
     missing.it_subtree([&](auto){CHECK(false);});
     tree.clear();auto fresh=view.get_state("");CHECK(fresh.id()==0);CHECK(fresh.prefix_count()==0);
     CHECK(fresh.valid());CHECK(!fresh.end());CHECK(!fresh.has_child());
@@ -2444,15 +2444,15 @@ void check_trie_subtree(){
     CHECK((visited==vector<int>{0,fresh.id()}));
 }
 
-template<class AC,class A>
+template<class AC>
 void check_ac_state_api(){
     AC ac;ac.build();const auto& view=ac;
     auto scan=[&](const auto& current,const string& text){
-        auto state=current.root();for(unsigned char c:text)state=state.go(A::encode(c));return state;
+        auto state=current.root();for(unsigned char c:text)state=state.go(c);return state;
     };
     auto empty=view.root();CHECK(empty.id()==0);CHECK(empty.terminal_count()==0);CHECK(empty.match_count()==0);
     CHECK(view.get_state("").id()==empty.id());
-    CHECK(empty.go(A::encode('x')).id()==0);CHECK(empty.max_match_len()==0);
+    CHECK(empty.go('x').id()==0);CHECK(empty.max_match_len()==0);
     empty.it_match_lens([&](int){CHECK(false);});
     vector<typename AC::state> terminals;
     for(const string& pattern:vector<string>{"he","he","she","e","hers"})terminals.push_back(ac.insert(pattern));
@@ -2476,12 +2476,12 @@ void check_ac_state_api(){
         matched.clear();she.it_match(k,[&](auto hit){matched.push_back(hit.id());});
         vector<int> wanted{terminals[2].id(),terminals[0].id(),terminals[3].id()};wanted.resize(min(3,max(0,k)));CHECK(matched==wanted);
     }
-    auto her=she.go(A::encode('r'));CHECK(her.terminal_count()==0);CHECK(her.match_count()==0);
+    auto her=she.go('r');CHECK(her.terminal_count()==0);CHECK(her.match_count()==0);
     her.it_match([&](auto){CHECK(false);});
-    CHECK(her.go(A::encode('s')).id()==scan(view,"hers").id());
-    CHECK(she.go(A::encode('x')).id()==0);
+    CHECK(her.go('s').id()==scan(view,"hers").id());
+    CHECK(she.go('x').id()==0);
     auto chunk=view.root();long long total=0;
-    for(const string& part:vector<string>{"us","h","ershe"})for(unsigned char c:part){chunk=chunk.go(A::encode(c));total+=chunk.match_count();}
+    for(const string& part:vector<string>{"us","h","ershe"})for(unsigned char c:part){chunk=chunk.go(c);total+=chunk.match_count();}
     CHECK(total==view.count("ushershe"));CHECK(chunk.id()==scan(view,"ushershe").id());
     CHECK(view.get_state("ushershe").id()==chunk.id());
     long long bulk_total=0;view.it_state("ushershe",[&](auto state){bulk_total+=state.match_count();});CHECK(bulk_total==total);
@@ -2497,7 +2497,7 @@ void check_ac_state_api(){
     auto root=view.root();CHECK(root.id()==0);CHECK(root.terminal_count()==2);CHECK(root.match_count()==2);
     lengths.clear();root.it_match_lens([&](int len){lengths.push_back(len);});CHECK(lengths==vector<int>{0});
     matched.clear();root.it_match([&](auto hit){CHECK(hit.terminal_count()==2);matched.push_back(hit.id());});CHECK(matched==vector<int>{0});
-    total=0;auto state=root;for(unsigned char c:string("xyz")){state=state.go(A::encode(c));total+=state.match_count();}
+    total=0;auto state=root;for(unsigned char c:string("xyz")){state=state.go(c);total+=state.match_count();}
     CHECK(total==view.count("xyz"));CHECK(view.count("")==0);
 }
 
@@ -2570,7 +2570,7 @@ void check_alphabet_ac(){
         CHECK(sparse.get_state(span<const int>{}).id()==sparse.root().id());
         auto cur=dense.root();
         for(int i=0;i<(int)text.size();i++){
-            cur=cur.go(codes[i]);CHECK(cur.id()==states[i]);
+            cur=cur.go(text[i]);CHECK(cur.id()==states[i]);
             set<int,greater<int>> lengths;
             for(const string& s:patterns)if(s.size()<=size_t(i+1)&&text.compare(i+1-s.size(),s.size(),s)==0)lengths.insert(s.size());
             vector<int> actual;cur.it_match_lens([&](int len){actual.push_back(len);});
@@ -2583,16 +2583,16 @@ void check_alphabet_ac(){
             long long sum=0;
             for(const auto& pattern:patterns){
                 long long wanted=0;for(size_t i=0;i+pattern.size()<=text.size();i++)wanted+=text.compare(i,pattern.size(),pattern)==0;
-                auto terminal=current.root();for(int label:encode(pattern))terminal=terminal.go(label);
+                auto terminal=current.root();for(unsigned char c:pattern)terminal=terminal.go(c);
                 CHECK(counts[terminal.id()]==wanted);sum+=counts[terminal.id()];
             }
             CHECK(sum==current.count(text));
             auto state=current.root();long long total=0;
             for(int i=0;i<(int)codes.size();i++){
-                state=state.go(codes[i]);int matched=0,terminal=0;set<int,greater<int>> lengths;map<int,int,greater<int>> ending;
+                state=state.go((unsigned char)text[i]);int matched=0,terminal=0;set<int,greater<int>> lengths;map<int,int,greater<int>> ending;
                 for(const auto& pattern:patterns)if(pattern.size()<=size_t(i+1)&&text.compare(i+1-pattern.size(),pattern.size(),pattern)==0){
                     matched++;lengths.insert(pattern.size());if((int)pattern.size()==current.depth()[state.id()])terminal++;
-                    auto end=current.root();for(int label:encode(pattern))end=end.go(label);ending[pattern.size()]=end.id();
+                    auto end=current.root();for(unsigned char c:pattern)end=end.go(c);ending[pattern.size()]=end.id();
                 }
                 CHECK(state.match_count()==matched);CHECK(state.terminal_count()==terminal);total+=state.match_count();
                 vector<int> actual;state.it_match_lens([&](int len){actual.push_back(len);});
@@ -2690,8 +2690,8 @@ void check_sparse_trie(){
 
 void check_alphabets(){
     check_trie_state_handles();check_trie_children();check_trie_subtree();
-    check_ac_state_api<automata::_ac<>,automata::alphabet::lowercase>();
-    check_ac_state_api<automata::_sparse_ac<>,automata::alphabet::bytes>();
+    check_ac_state_api<automata::_ac<>>();
+    check_ac_state_api<automata::_sparse_ac<>>();
     check_ac_count_each<automata::_ac<>>();check_ac_count_each<automata::_sparse_ac<>>();
     using namespace automata;
     CHECK((alphabet::tf<alphabet::lowercase>("azba")==vector<int>{0,25,1,0}));
@@ -2711,18 +2711,19 @@ void check_alphabets(){
     _trie<alphabet::alnum> mixed;mixed.insert("a");CHECK(mixed.get_state("A").count()==0);CHECK(mixed.get_state("0").count()==0);
     _trie<folded_alphabet> folded;int folded_state=folded.insert("Ab").id();CHECK(folded.get_state("aB").count()==1);
     CHECK(folded.get_state("aB").id()==folded_state);
+    CHECK(folded.root().go(int('a')).go('B').id()==folded_state);
     _trie<span_only_alphabet> numeric;vector<int> word{2,0,1};numeric.insert(span<const int>(word));
     int numeric_state=numeric.insert(span<const int>(word)).id();CHECK(numeric.get_state(span<const int>(word)).id()==numeric_state);
     CHECK(numeric.erase(span<const int>(word)));
     CHECK(numeric.get_state(span<const int>(word)).count()==1);CHECK(numeric.kth(1)==word);
     int states=0;
-    auto numeric_root=numeric.get_state(span<const int>());CHECK(numeric_root.go(2).go(0).go(1).count()==1);
-    states=0;numeric_root.it_subtree([&](auto node){CHECK(node.prefix_count()==1);states++;});CHECK(states==4);
+    auto numeric_root=numeric.get_state(span<const int>());
+    numeric_root.it_subtree([&](auto node){CHECK(node.prefix_count()==1);states++;});CHECK(states==4);
     _ac<span_only_alphabet> d;_sparse_ac<int> s;
     d.insert(span<const int>(word));s.insert(span<const int>(word));d.build();s.build();
     CHECK(d.count(span<const int>(word))==1);CHECK(s.count(span<const int>(word))==1);
-    auto dense_state=d.root();auto sparse_state=s.root();
-    for(int label:word){dense_state=dense_state.go(label);sparse_state=sparse_state.go(label);}
+    auto dense_state=d.get_state(span<const int>(word));auto sparse_state=s.root();
+    for(int label:word)sparse_state=sparse_state.go(label);
     CHECK(dense_state.terminal_count()==1);CHECK(dense_state.match_count()==1);
     CHECK(sparse_state.terminal_count()==1);CHECK(sparse_state.match_count()==1);
     CHECK(d.count_each(span<const int>(word))[dense_state.id()]==1);CHECK(s.count_each(span<const int>(word))[sparse_state.id()]==1);
@@ -2731,6 +2732,7 @@ void check_alphabets(){
     _sparse_ac<> raw;raw.insert("a");raw.build();CHECK(raw.count("aA0")==1);
     _trie<> legacy;legacy.insert("ab");CHECK(legacy.get_state("ab").count()==1);
     _ac<> legacy_ac;legacy_ac.insert("ab");legacy_ac.build();CHECK(legacy_ac.count("abab")==2);
+    CHECK(legacy_ac.root().go(int('a')).go('b').match_count()==1);
 }
 
 void check_lift_large_cost(){
