@@ -2,6 +2,7 @@
 "z": {
   "prefix": ">>z",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/String.md#z-algorithm",
     "template <class T = ll>",
     "class _z { // 0-based index",
     "private:",

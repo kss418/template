@@ -78,10 +78,10 @@
   - Floyd–Warshall ([`_floyd`](docs/Shortest_Path.md#floyd-warshall))
   - SPFA ([`_spfa`](docs/Shortest_Path.md#spfa))
 - `String.cpp`
-  - KMP (`_kmp`)
-  - Suffix Array + LCP (`_sa`)
-  - Manacher (`_mnc`)
-  - Z Algorithm (`_z`)
+  - KMP ([`_kmp`](docs/String.md#kmp))
+  - Suffix Array + LCP ([`_sa`](docs/String.md#suffix-array))
+  - Manacher ([`_mnc`](docs/String.md#manacher))
+  - Z Algorithm ([`_z`](docs/String.md#z-algorithm))
 
 ## Snippets
 

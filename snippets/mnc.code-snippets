@@ -2,6 +2,7 @@
   "mnc": {
     "prefix": ">>mnc",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/String.md#manacher",
       "template <class T = ll>",
       "class _mnc{ // 0-based index",
       "private:",

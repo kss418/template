@@ -22,6 +22,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/String.md#kmp
 template <class T = ll, class policy = kmp_policy<T>>
 class _kmp{ // 0-based index
 private:
@@ -78,6 +79,7 @@ public:
 };
 
 //SUFFIX-ARRAY
+// https://github.com/kss418/template/blob/master/docs/String.md#suffix-array
 template <class T = ll>
 class _sa{
 private:
@@ -146,6 +148,7 @@ public:
 }; 
 
 //MANACHER
+// https://github.com/kss418/template/blob/master/docs/String.md#manacher
 template <class T = ll>
 class _mnc{ // 0-based index
 private:
@@ -211,6 +214,7 @@ public:
 };
 
 //z
+// https://github.com/kss418/template/blob/master/docs/String.md#z-algorithm
 template <class T = ll>
 class _z { // 0-based index
 private:

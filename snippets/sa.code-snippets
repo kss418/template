@@ -2,6 +2,7 @@
 	"sa": {
   "prefix": ">>sa",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/String.md#suffix-array",
     "template <class T = ll>",
     "class _sa{",
     "private:",
