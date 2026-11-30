@@ -2730,7 +2730,11 @@ void check_alphabets(){
     arbitrary_sparse.insert(span<const int>(arbitrary));arbitrary_sparse.build();CHECK(arbitrary_sparse.count(span<const int>(arbitrary))==1);
     _sparse_ac<> raw;raw.insert("a");raw.build();CHECK(raw.count("aA0")==1);
     _trie<> legacy;legacy.insert("ab");CHECK(legacy.get_state("ab").count()==1);
+    CHECK(legacy.root().go('a').go('b').count()==1);
+    CHECK(legacy.root().go(0LL).go(1).count()==1);
     _ac<> legacy_ac;legacy_ac.insert("ab");legacy_ac.build();CHECK(legacy_ac.count("abab")==2);
+    CHECK(legacy_ac.root().go('a').go('b').match_count()==1);
+    CHECK(legacy_ac.root().go(0LL).go(1).match_count()==1);
 }
 
 void check_lift_large_cost(){
