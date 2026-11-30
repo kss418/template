@@ -2,6 +2,7 @@
 	"fts": {
   "prefix": ">>fts",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#real-ternary-search",
     "namespace _fts{",
     "    template <class F>",
     "    constexpr ld max(ld l, ld r, const F& f, int iter = 120){",

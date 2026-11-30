@@ -58,10 +58,10 @@
   - Linear Sieve/φ, μ ([`_ls`](docs/Number_Theory.md#linear-sieve))
   - Prime Tower ([`_pt`](docs/Number_Theory.md#prime-tower))
 - `Others.cpp`
-  - Binary Search (`_bs`)
+  - Binary Search ([`_bs`](docs/Others.md#binary-search), [`_fbs`](docs/Others.md#real-binary-search))
   - LCS (`_lcs`)
   - Mo’s Algorithm (`_mos`)
-  - Ternary Search (`_ts`)
+  - Ternary Search ([`_ts`](docs/Others.md#ternary-search), [`_fts`](docs/Others.md#real-ternary-search))
   - Convex Hull Trick (`_cht`)
   - Parallel Binary Search (`_pbs`)
 - `Segtree.cpp`

@@ -10,6 +10,7 @@ constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
 //Binary Search
+// https://github.com/kss418/template/blob/master/docs/Others.md#binary-search
 namespace _bs{
     template <class F>
     constexpr ll max_right(ll l, ll r, const F& f){
@@ -34,6 +35,7 @@ namespace _bs{
     }
 }
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#real-binary-search
 namespace _fbs{
     template <class F>
     constexpr ld max_right(ld l, ld r, const F& f, int iter = 80){
@@ -59,6 +61,7 @@ namespace _fbs{
 }
 
 //Ternary Search
+// https://github.com/kss418/template/blob/master/docs/Others.md#ternary-search
 namespace _ts{
     template <class F>
     constexpr ll max(ll l, ll r, const F& f){
@@ -87,6 +90,7 @@ namespace _ts{
     }
 }
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#real-ternary-search
 namespace _fts{
     template <class F>
     constexpr ld max(ld l, ld r, const F& f, int iter = 120){
