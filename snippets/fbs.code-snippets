@@ -27,6 +27,6 @@
     "    }",
     "}"
   ],
-  "description": "fbs"
+  "description": "Real binary search with 80 iterations by default. Both max_right and min_left return the lower bound of the final interval."
 }
 }

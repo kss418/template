@@ -25,6 +25,6 @@
     "    }",
     "}"
   ],
-  "description": "fts"
+  "description": "Real ternary search. max and min approximate the optimal function value with 120 iterations by default."
 }
 }
