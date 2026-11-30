@@ -2,6 +2,7 @@
   "scc_dag": {
     "prefix": ">>scc_dag",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Graph.md#scc-dag",
       "class _scc_dag : public _scc{",
       "private:",
       "    array<vector<vector<int>>, 2> edges;",

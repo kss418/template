@@ -2,6 +2,7 @@
   "lca_path": {
     "prefix": ">>lca_path",
     "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Graph.md#lca-policy",
       "class lca_policy{",
       "public:",
       "    struct node{",
@@ -17,6 +18,7 @@
       "    static node merge(const node& a, const node& b){ return {max(a.v, b.v)}; }",
       "};",
       "",
+      "// https://github.com/kss418/template/blob/master/docs/Graph.md#lca-path",
       "template<class policy = lca_policy, bool edge = true>",
       "class _lca_path : public _lca{",
       "public:",

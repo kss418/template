@@ -3,6 +3,7 @@
   "prefix": ">>vtree",
   "body": [
     "// Virtual Tree",
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#virtual-tree",
     "class _vtree : public _lca{",
     "private:",
     "    using _lca::adj;",

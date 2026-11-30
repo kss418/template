@@ -2,6 +2,7 @@
 	"scc": {
   "prefix": ">>scc",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Graph.md#scc",
     "class _scc{",
     "protected:",
     "    vector<vector<int>> adj, group;",
