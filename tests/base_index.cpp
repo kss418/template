@@ -360,6 +360,10 @@ void check_uf_split(bool base){
     as_const(basic).it_root([&](int){CHECK(false);});as_const(empty).it_root([&](int){CHECK(false);});
     empty.clear(0,0);CHECK(empty.count()==1);CHECK(!empty.merge(0,0));
     CHECK(as_const(empty).root(0));CHECK((empty.groups()==vector<vector<int>>{{0}}));
+    CHECK(empty.get(0).sum == 0);
+    sets::_uf_value<> summed(base + 1, base);
+    summed.set(base, {2}); summed.set(base + 1, {3});
+    CHECK(summed.merge(base, base + 1)); CHECK(summed.get(base + 1).sum == 5);
     sets::_uf ordered(base+4,base);
     CHECK(ordered.merge(base+3,base+4));CHECK(ordered.merge(base+3,base));CHECK(ordered.find(base)==base+3);
     CHECK((ordered.groups()==vector<vector<int>>{{base+1},{base+2},{base,base+3,base+4}}));
