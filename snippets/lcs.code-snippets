@@ -2,6 +2,7 @@
 	"lcs": {
   "prefix": ">>lcs",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#longest-common-subsequence",
     "class _lcs{",
     "private:",
     "    string a, b;",
@@ -42,6 +43,6 @@
     "    }",
     "};"
   ],
-  "description": "lcs"
+  "description": "Longest common subsequence. build(a, b) replaces both strings. ret returns the length and track returns one subsequence."
 }
 }

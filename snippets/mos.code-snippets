@@ -27,6 +27,7 @@
     "    }",
     "};",
     "",
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#mos-algorithm",
     "template <class policy = mos_policy>",
     "class _mos{",
     "    bool base;",
@@ -87,6 +88,6 @@
     "    }",
     "};"
   ],
-  "description": "mos"
+  "description": "Mo's algorithm for offline inclusive range queries. The policy updates the current window and get_result returns answers in registration order."
 }
 }

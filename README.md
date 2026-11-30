@@ -59,11 +59,11 @@
   - Prime Tower ([`_pt`](docs/Number_Theory.md#prime-tower))
 - `Others.cpp`
   - Binary Search ([`_bs`](docs/Others.md#binary-search), [`_fbs`](docs/Others.md#real-binary-search))
-  - LCS (`_lcs`)
-  - Mo’s Algorithm (`_mos`)
+  - LCS ([`_lcs`](docs/Others.md#longest-common-subsequence))
+  - Mo’s Algorithm ([`_mos`](docs/Others.md#mos-algorithm))
   - Ternary Search ([`_ts`](docs/Others.md#ternary-search), [`_fts`](docs/Others.md#real-ternary-search))
-  - Convex Hull Trick (`_cht`)
-  - Parallel Binary Search (`_pbs`)
+  - Convex Hull Trick ([`_cht`](docs/Others.md#convex-hull-trick))
+  - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
 - `Segtree.cpp`
   - Segment Tree (`_seg`)
   - Lazy Propagation (`_prop`)
