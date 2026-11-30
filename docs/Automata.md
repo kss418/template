@@ -197,7 +197,7 @@ assert(trie.rank("A") == 1); // -5로 시작하는 수열이 앞선다.
 assert(trie.kth(1) == word);
 ```
 
-`T = std::string`이면 문자열 하나가 라벨 하나다.
+`T = std::string`이면 문자열 하나가 라벨 하나다. 라벨이 하나여도 수열에 담아 `std::span<const std::string>` 오버로드로 넘긴다.
 
 ```cpp
 _sparse_trie<std::string> trie;
@@ -205,6 +205,9 @@ const std::vector<std::string> path{"usr", "bin"};
 trie.insert(path);
 assert(trie.root().go("usr").go("bin").end());
 assert(trie.kth(1) == path); // std::vector<std::string>으로 반환
+
+trie.insert(std::array{std::string("tmp")}); // 라벨 하나를 담은 수열
+assert(trie.root().go("tmp").end());
 ```
 
 ## XOR Trie
