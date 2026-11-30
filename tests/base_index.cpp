@@ -272,7 +272,9 @@ void check_sets(bool base){
     meta.clear(0,1);CHECK(meta.count()==0);
     meta.clear(0,0);CHECK(meta.count()==1);CHECK(meta.get(0).v==7);
     CHECK(!meta.merge(0,0));CHECK(meta.get(0).v==7);
-    sets::_wuf w(n,base);w.merge(first,n,9);CHECK(w.diff(first,n).status==sets::_wuf::state::known);CHECK(w.diff(first,n).get_value()==9);
+    sets::_wuf w(n,base);w.merge(first,n,9);
+    auto difference=w.diff(first,n);
+    CHECK(!difference.disconnected()&&!difference.inconsistent());CHECK(difference.get_value()==9);
     w.clear(n,!base);CHECK(!w.same(!base,n));
     sets::_ufset intervals(n,base);CHECK(intervals.count()==count);CHECK(intervals.prv(first)==first-1);CHECK(intervals.nxt(n)==n+1);
     CHECK(intervals.merge_nxt(first));CHECK(intervals.same(first,first+1));CHECK(intervals.prv(first+1)==first-1);CHECK(intervals.nxt(first)==first+2);
@@ -480,7 +482,6 @@ void check_uf_value_api(bool base){
 }
 
 void check_weighted_uf(bool base){
-    using state=sets::_wuf::state;
     const int first=base,n=base+7;
     sets::_wuf w(n,base);
     vector<vector<pair<int,long long>>> edges(n+1);
@@ -518,8 +519,8 @@ void check_weighted_uf(bool base){
         for(int a=first;a<=n;++a)for(int b=first;b<=n;++b){
             const auto result=w.diff(a,b);bool same=component[a]==component[b];
             CHECK(w.same(a,b)==same);
-            if(!same){CHECK(result.disconnected());CHECK(!result.inconsistent());}
-            else if(bad[component[a]]){CHECK(!result.disconnected());CHECK(result.inconsistent());}
+            if(!same){CHECK(result.disconnected());CHECK(!result.inconsistent());CHECK(result.get_value()==0);}
+            else if(bad[component[a]]){CHECK(!result.disconnected());CHECK(result.inconsistent());CHECK(result.get_value()==0);}
             else{CHECK(!result.disconnected());CHECK(!result.inconsistent());CHECK(result.get_value()==potential[b]-potential[a]);}
         }
     };
@@ -530,6 +531,9 @@ void check_weighted_uf(bool base){
     w.clear(n,base);for(auto& e:edges)e.clear();
     add(first,first+1,0);add(first,first+1,1);
     add(first+2,first+3,-2);add(first+3,first+4,0);add(first+2,first,5);verify();
+    vector<int> members;
+    w.it_group(first,[&](int v){members.push_back(v);});
+    CHECK((members==vector<int>{first,first+1,first+2,first+3,first+4}));
     mt19937 rng(942+base);
     for(int trial=0;trial<30;++trial){
         w.clear(n,base);for(auto& e:edges)e.clear();
@@ -542,12 +546,13 @@ void check_weighted_uf(bool base){
     }
     w.clear(0,1);CHECK(w.count()==0);CHECK(w.groups().empty());as_const(w).it_root([&](int){CHECK(false);});
     w.clear(0,0);CHECK(w.count()==1);CHECK(as_const(w).root(0));CHECK((w.groups()==vector<vector<int>>{{0}}));
-    CHECK(w.diff(0,0).status==state::known);CHECK(w.diff(0,0).get_value()==0);
-    w.merge(0,0,-1);CHECK(w.diff(0,0).status==state::inconsistent);
-    w.clear(0,0);CHECK(w.diff(0,0).status==state::known);
+    auto zero=w.diff(0,0);CHECK(!zero.disconnected()&&!zero.inconsistent());CHECK(zero.get_value()==0);
+    w.merge(0,0,-1);CHECK(w.diff(0,0).inconsistent());
+    w.clear(0,0);zero=w.diff(0,0);CHECK(!zero.disconnected()&&!zero.inconsistent());
     const int last=100000;sets::_wuf chain(last,base);
     for(int i=first;i<last;++i)chain.merge(i,i+1,1);
-    CHECK(chain.diff(first,last).status==state::known);CHECK(chain.diff(first,last).get_value()==last-first);
+    auto forward=chain.diff(first,last);
+    CHECK(!forward.disconnected()&&!forward.inconsistent());CHECK(forward.get_value()==last-first);
     CHECK(chain.diff(last,first).get_value()==first-last);
 }
 void check_weighted_uf_large(bool base){
@@ -556,7 +561,7 @@ void check_weighted_uf_large(bool base){
     w.merge(base,base+2,big);array<long long,4> potential{0,big,big,0};
     CHECK(w.count()==1);CHECK(w.size(base)==4);
     for(int a=0;a<4;a++)for(int b=0;b<4;b++){
-        auto result=w.diff(base+a,base+b);CHECK(result.status==sets::_wuf::state::known);
+        auto result=w.diff(base+a,base+b);CHECK(!result.disconnected()&&!result.inconsistent());
         CHECK(result.get_value()==potential[b]-potential[a]);
     }
     auto copy=w;w.clear(base+3,base);CHECK(copy.diff(base,base+2).get_value()==big);CHECK(w.count()==4);
@@ -564,7 +569,8 @@ void check_weighted_uf_large(bool base){
     w.merge(base,base+2,0);CHECK(w.diff(base,base+2).inconsistent());CHECK(w.same(base,base+2));
     CHECK(w.count()==1);CHECK(w.size(base)==3);
     w.clear(base+2,base);w.merge(base,base+1,0);w.merge(base+1,base+2,LLONG_MIN);
-    CHECK(w.diff(base+1,base+2).status==sets::_wuf::state::known);CHECK(w.diff(base+1,base+2).get_value()==LLONG_MIN);
+    auto minimum=w.diff(base+1,base+2);
+    CHECK(!minimum.disconnected()&&!minimum.inconsistent());CHECK(minimum.get_value()==LLONG_MIN);
     w.merge(base+1,base+2,LLONG_MIN);CHECK(!w.diff(base+1,base+2).inconsistent());
     w.merge(base+2,base+1,LLONG_MAX);CHECK(w.diff(base+2,base+1).inconsistent());
 }
