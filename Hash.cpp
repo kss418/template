@@ -9,6 +9,7 @@ using pll = pair<ll, ll>; using tll = tuple<ll, ll, ll>;
 constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
 constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
+// https://github.com/kss418/template/blob/master/docs/Hash.md#hash
 template <int mod1 = 1000000007, int mod2 = 1000000009>
 class _hash{ // 0-based index
 private:
