@@ -33,7 +33,7 @@
   - GF(2) Linear Algebra ([`_gf2`](docs/Geometry.md#gf2))
   - XOR Basis ([`_xor_basis`](docs/Geometry.md#xor-basis))
 - `Graph.cpp`
-  - LCA / Path Aggregation (`_lca`, `_lca_path`)
+  - LCA / Path Aggregation ([`_lca`](docs/Graph.md#lca), `_lca_path`)
   - Virtual Tree (`_vtree`)
   - Binary Lifting Table (`_st`)
   - MST (`_mst`)
