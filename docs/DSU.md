@@ -62,10 +62,8 @@ assert(uf.count() == 3 && uf.size(0) == 1);
 ### 사용 예시
 
 ```cpp
-class minmax_policy{
-public:
-    class node{
-    public:
+struct minmax_policy{
+    struct node{
         ll mn, mx;
     };
     static node leaf(){ return {0, 0}; }
