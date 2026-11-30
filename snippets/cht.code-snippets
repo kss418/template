@@ -2,6 +2,7 @@
 "cht": {
   "prefix": ">>cht",
   "body": [
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#convex-hull-trick",
     "class _cht{",
     "public:",
     "    class line{",

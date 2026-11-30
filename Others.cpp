@@ -113,6 +113,7 @@ namespace _fts{
     }
 }
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#longest-common-subsequence
 class _lcs{
 private:
     string a, b;
@@ -179,6 +180,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#mos-algorithm
 template <class policy = mos_policy>
 class _mos{
     bool base;
@@ -239,6 +241,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#convex-hull-trick
 class _cht{
 public:
     class line{
@@ -311,6 +314,7 @@ public:
     static bool check(const query& q){ return 0; }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#parallel-binary-search
 template<class policy = pbs_policy>
 class _pbs{
 public:

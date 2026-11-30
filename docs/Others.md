@@ -91,3 +91,162 @@ assert(fabsl(_fts::min(-5, 5, loss) - 2.L) < 1e-12L);
 auto score = [](ld v){ return 4.L - (v + 0.75L) * (v + 0.75L); };
 assert(fabsl(_fts::max(-5, 5, score) - 4.L) < 1e-12L);
 ```
+
+## Longest Common Subsequence
+
+`_lcs`는 두 문자열에서 문자 순서를 유지하며 고를 수 있는 가장 긴 공통 부분 수열을 구한다. [소스](../Others.cpp#L117) · [VS Code 스니펫 `>>lcs`](../snippets/lcs.code-snippets)
+
+### Longest Common Subsequence API
+
+`n`과 `m`은 각 문자열의 길이다. 공간은 `O((n + 1)(m + 1))`이다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_lcs()` | 두 빈 문자열로 초기화한다. | `O(1)` |
+| `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O((n + 1)(m + 1))` |
+| `build(const string& a, const string& b)` | 두 입력과 DP 테이블을 교체한다. | `O((n + 1)(m + 1))` |
+| `ret()` | 최장 공통 부분 수열의 길이를 반환한다. | `O(1)` |
+| `track()` | 최장 공통 부분 수열 하나를 문자열로 반환한다. | `O(1 + n + m)` |
+
+### 사용 예시
+
+```cpp
+_lcs lcs("abcde", "ace");
+assert(lcs.ret() == 3 && lcs.track() == "ace"); // 중간 문자를 건너뛸 수 있다
+
+lcs.build("abc", "");
+assert(lcs.ret() == 0 && lcs.track().empty());
+```
+
+## Mo's Algorithm
+
+`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L185) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
+
+### Mo's Algorithm API
+
+`n`은 최대 인덱스다. 쿼리는 양 끝을 포함하며 `base <= l <= r <= n`이어야 한다. `b`는 양의 블록 크기며 `0`을 넘기면 `floor(sqrt(n + 1))`을 사용한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_mos(int n = 0, int b = 0, bool base = 1)` | 각 칸을 `policy::leaf()` 값으로 초기화한다. | `O(n + 1)` |
+| `clear(int n, int b = 0, bool base = 1)` | 배열을 초기화하고 등록된 쿼리와 결과를 지운다. | `O(n + q + 1)` |
+| `set(int idx, const node& v)` | 배열의 `idx` 값을 바꾼다. 범위를 벗어난 인덱스는 건너뛴다. | `O(1)` |
+| `add(int l, int r)` | 구간 쿼리를 등록한다. | `O(1)` amortized |
+| `build()` | 현재 배열과 등록된 쿼리로 결과를 다시 계산한다. | 아래 참고 |
+| `get_result()` | 등록 순서대로 저장한 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
+
+`q`는 쿼리 수, `B`는 실제 블록 크기, `N = n + 1`이다. 정책 연산이 `O(1)`이면 `build()`는 `O(1 + q log(q + 1) + qB + N·ceil(N/B))`, 공간은 `O(N + q)`이다.
+
+### 정책
+
+| 항목 | 동작 |
+| --- | --- |
+| `node`, `ret` | 각각 배열 원소와 집계값의 타입이다. |
+| `leaf()`, `id()` | 각각 배열의 초기 원소와 빈 구간의 집계값을 반환한다. |
+| `reset()` | `build()` 시작 시 호출된다. 빈도 배열 등 정책이 사용하는 상태를 초기화한다. |
+| `push_front(int idx, const node& v, ret& cur)` | 왼쪽에 `v`를 추가하고 `cur`를 갱신한다. |
+| `push_back(int idx, const node& v, ret& cur)` | 오른쪽에 `v`를 추가하고 `cur`를 갱신한다. |
+| `pop_front(int idx, const node& v, ret& cur)` | 왼쪽의 `v`를 제거하고 `cur`를 갱신한다. |
+| `pop_back(int idx, const node& v, ret& cur)` | 오른쪽의 `v`를 제거하고 `cur`를 갱신한다. |
+
+### 사용 예시
+
+```cpp
+class range_sum_mo{
+public:
+    using node = ll;
+    using ret = ll;
+    static node leaf(){ return 0; }
+    static ret id(){ return 0; }
+    static void reset(){}
+    static void push_front(int, const node& v, ret& cur){ cur += v; }
+    static void push_back(int, const node& v, ret& cur){ cur += v; }
+    static void pop_front(int, const node& v, ret& cur){ cur -= v; }
+    static void pop_back(int, const node& v, ret& cur){ cur -= v; }
+};
+
+_mos<range_sum_mo> mo(3);
+mo.set(1, 2); mo.set(2, 4); mo.set(3, 8);
+mo.add(2, 3); mo.add(1, 2);
+mo.build();
+assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
+```
+
+## Convex Hull Trick
+
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L245) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+
+### Convex Hull Trick API
+
+`H`는 현재 보관된 직선 수다. 직선을 비교할 때 사용하는 교차곱은 `i128` 범위에 들어야 하며, `line::f()`의 결과는 `ll` 범위에 들어야 한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_cht(bool is_min = 1)` | 최소 모드로 생성한다. `is_min = 0`이면 최대 모드다. | `O(1)` |
+| `clear(bool is_min = 1)` | 직선을 모두 지우고 모드와 조회 위치를 초기화한다. | `O(H)` |
+| `add(line cur)` | 직선을 등록한다. 기울기는 최소 모드에서 비증가, 최대 모드에서 비감소 순서여야 한다. 기울기가 같으면 현재 모드에 유리한 절편을 남긴다. | `O(1)` amortized |
+| `query(ll x)` | `x`에서 최적 직선을 반환한다. 빈 상태면 `id_line()`을 반환한다. | `O(1 + log(H + 1))` |
+| `query_monotone(ll x)` | `x`에서 최적 직선을 반환하고 내부 조회 위치를 갱신한다. 연속 호출의 `x`는 비감소 순서여야 한다. 빈 상태면 `id_line()`을 반환한다. | `O(1)` amortized |
+| `id_line()` | 최소 모드에서는 `line(0, INF)`, 최대 모드에서는 `line(0, MINF)`를 반환한다. | `O(1)` |
+| `line(ll a, ll b)` | 기울기 `a`와 절편 `b`인 직선을 생성한다. | `O(1)` |
+| `line::f(ll x)` | `a * x + b`를 계산한다. | `O(1)` |
+| `chk(const line& a, const line& b, const line& c)` | 기울기 순서를 맞춘 세 직선에서 가운데 직선 `b`를 제거할 수 있는지 확인한다. | `O(1)` |
+| `better(const line& a, const line& b, ll x)` | `x`에서 `a`의 값이 현재 모드 기준으로 `b`의 값 이상으로 유리한지 확인한다. | `O(1)` |
+| `better_same(const line& a, const line& b)` | 기울기가 같은 두 직선에서 `a`의 절편이 현재 모드 기준으로 `b`의 절편 이상으로 유리한지 확인한다. | `O(1)` |
+
+### 사용 예시
+
+```cpp
+_cht cht;
+cht.add({2, 0});
+cht.add({1, 3});
+assert(cht.query_monotone(1).f(1) == 2); // 2x 선택
+assert(cht.query_monotone(5).f(5) == 8); // x + 3 선택
+assert(cht.query(-2).f(-2) == -4); // 임의의 x 조회
+```
+
+## Parallel Binary Search
+
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L319) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+
+### Parallel Binary Search API
+
+탐색 범위는 양 끝을 포함한 `[lo, hi]`다. `lo > hi`이면 빈 범위로 처리한다. 비어 있지 않은 구간의 폭 `W = hi - lo + 1`과 선택한 모드의 결과 초깃값은 `ll` 범위에 들어야 한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_pbs(ll lo = 0, ll hi = -1)` | 탐색 범위를 설정한다. | `O(1)` |
+| `clear(ll lo = 0, ll hi = -1)` | 탐색 범위를 교체하고 쿼리와 결과를 지운다. | `O(q)` |
+| `add(query a)` | 쿼리를 등록하고 0부터 시작하는 등록 ID를 반환한다. | `O(1)` amortized |
+| `build(bool first = 1)` | `first = 1`은 거짓에서 참으로 바뀌는 쿼리의 첫 참 시각을 찾고, 없으면 `hi + 1`을 저장한다. `first = 0`은 참에서 거짓으로 바뀌는 쿼리의 마지막 참 시각을 찾고, 없으면 `lo - 1`을 저장한다. | 아래 참고 |
+| `get_result()` | 쿼리 ID 순서로 정리된 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
+
+쿼리가 `q`개일 때 정책 연산이 `O(1)`이면 탐색 시간은 `O((W + q) log(W + 1))`, 공간은 `O(W + q)`이다. 범위가 비면 결과 초깃값을 채우는 데 `O(q)`가 든다.
+
+### 정책
+
+| 항목 | 동작 |
+| --- | --- |
+| `query` | 각 쿼리의 판정에 필요한 값을 저장한다. |
+| `reset()` | 한 라운드의 시작 상태를 복원한다. |
+| `apply(ll t)` | 시각 `t`의 변화를 반영한다. 각 라운드에서 `lo`부터 `hi`까지 순서대로 호출된다. |
+| `check(const query& q)` | 현재 상태에서 쿼리 조건이 참인지 반환한다. `apply(t)`가 끝난 상태를 조회한다. |
+
+### 사용 예시
+
+```cpp
+class prefix_sum_pbs{
+    static ll& sum(){ static ll value = 0; return value; }
+public:
+    using query = ll;
+    static void reset(){ sum() = 0; }
+    static void apply(ll t){ sum() += t; }
+    static bool check(const query& target){ return sum() >= target; }
+};
+
+_pbs<prefix_sum_pbs> pbs(1, 4);
+int a = pbs.add(6), b = pbs.add(11);
+pbs.build();
+assert(pbs.get_result()[a] == 3); // 1 + 2 + 3에서 처음 도달
+assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
+```
