@@ -192,14 +192,14 @@ assert(uf.same(1, 4) && uf.diff(1, 4).inconsistent());
 | `merge_nxt(int x)` | `x`의 구간과 오른쪽 이웃을 합쳐 `true`를 반환한다. 오른쪽 이웃이 없으면 `false`다. | `O(α(n))` amortized |
 | `left(int x)` | `x`의 구간에서 가장 작은 원소를 반환한다. `base - 1`과 `n + 1`은 그대로 반환한다. | `O(α(n))` amortized |
 | `right(int x)` | `x`의 구간에서 가장 큰 원소를 반환한다. `base - 1`과 `n + 1`은 그대로 반환한다. | `O(α(n))` amortized |
-| `prv(int x)` | 왼쪽 이웃 구간의 대표를 반환한다. 이웃이 없으면 `base - 1`이다. `prv(n + 1)`로 맨 오른쪽 구간부터 순회할 수 있다. | `O(α(n))` amortized |
-| `nxt(int x)` | 오른쪽 이웃 구간의 대표를 반환한다. 이웃이 없으면 `n + 1`이다. `nxt(base - 1)`로 맨 왼쪽 구간부터 순회할 수 있다. | `O(α(n))` amortized |
+| `prv(int x)` | 왼쪽 이웃 구간의 대표를 반환한다. `prv(n + 1)`은 마지막 구간의 대표를 반환한다. 이웃이 없거나 빈 상태면 `base - 1`이다. | `O(α(n))` amortized |
+| `nxt(int x)` | 오른쪽 이웃 구간의 대표를 반환한다. `nxt(base - 1)`은 첫 구간의 대표를 반환한다. 이웃이 없거나 빈 상태면 `n + 1`이다. | `O(α(n))` amortized |
 | `same(int a, int b)` | 두 원소가 같은 구간에 속하면 `true`를 반환한다. | `O(α(n))` amortized |
 | `size(int x)` | `x`가 속한 구간의 원소 수를 반환한다. | `O(α(n))` amortized |
 | `count()` | 현재 구간 수를 반환한다. | `O(1)` |
 | `root(int x)` | `x`가 현재 구간의 대표면 `true`를 반환한다. | `O(1)` |
 | `it_root(const F& f)` | 대표 번호의 오름차순으로 `f(int r)`을 호출한다. | `O(n)` + 콜백 비용 |
-| `it_interval(const F& f)` | 왼쪽부터 구간마다 `f(int lo, int hi)`를 호출한다. 양 끝 모두 구간에 포함된다. 순회 중에는 구간 구성을 유지해야 한다. | `O(1 + k α(n))` amortized + 콜백 비용 |
+| `it_interval(const F& f)` | 왼쪽부터 각 구간 `[lo, hi]`에 대해 `f(int lo, int hi)`를 호출한다. 구간 합치기와 초기화는 순회가 끝난 뒤에 한다. | `O(k α(n))` amortized + 콜백 비용 |
 
 ### 사용 예시
 
