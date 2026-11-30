@@ -6,7 +6,7 @@
 
 ### Comb API
 
-`N`은 가장 최근에 전처리한 상한이다. 테이블은 `O(N + 1)` 공간을 쓴다.
+`N`은 가장 최근에 전처리한 상한이다. 테이블은 `O(N + 1)` 공간을 쓴다. 표에 적힌 예외 반환 조건을 제외하면 `comb()`·`perm()`·`factorial()`·`inv_factorial()`의 `n`은 `[0, N]`이어야 한다.
 
 공개 타입 `_comb<mod>::mint`는 `_mint<mod>`의 별칭이다. 조회 결과를 `mint`로 변환해 같은 모듈러에서 덧셈이나 곱셈을 이어갈 수 있다. [Modint API](Number_Theory.md#modint)
 
@@ -14,11 +14,11 @@
 | --- | --- | --- |
 | `_comb(int n = 0)` | 생성과 함께 `build(n)`을 호출한다. 기본 생성 시 `N = 0`이다. | `O(n + log mod)` |
 | `build(int n)` | `0`부터 `n`까지 다시 전처리한다. `0 <= n < mod`여야 한다. | `O(n + log mod)` |
-| `comb(int n, int r)` | 조합 `nCr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. 그 외에는 `n <= N`이어야 한다. | `O(1)` |
-| `perm(int n, int r)` | 순열 `nPr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. 그 외에는 `n <= N`이어야 한다. | `O(1)` |
+| `comb(int n, int r)` | 조합 `nCr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. | `O(1)` |
+| `perm(int n, int r)` | 순열 `nPr`을 반환한다. `n < 0`, `r < 0`, `r > n`이면 `0`이다. | `O(1)` |
 | `multicomb(int n, int r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= N`이어야 한다. | `O(1)` |
-| `factorial(int n)` | `n!`을 반환한다. `0 <= n <= N`이어야 한다. | `O(1)` |
-| `inv_factorial(int n)` | `n!`의 모듈러 역원을 반환한다. `0 <= n <= N`이어야 한다. | `O(1)` |
+| `factorial(int n)` | `n!`을 반환한다. | `O(1)` |
+| `inv_factorial(int n)` | `n!`의 모듈러 역원을 반환한다. | `O(1)` |
 
 ### 사용 예시
 
