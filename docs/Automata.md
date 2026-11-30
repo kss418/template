@@ -370,12 +370,13 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 
 `_sparse_ac<T>`는 `T` 타입의 라벨 수열에서 여러 패턴의 출현을 찾는다. 기본 `T`는 `ll`이다. `T`는 기본 생성, 복사, `==` 비교가 가능해야 한다. [소스](../Automata.cpp#L611) · [VS Code 스니펫 `>>sparse_ac`](../snippets/sparse_ac.code-snippets)
 
-- 문자열 입력은 각 바이트를 `unsigned char`로 읽어 `T`로 변환한다. `std::span<const T>`와 `go(const T& c)`는 라벨을 그대로 받는다.
-- 등록 후 `build()`를 호출한다. 매칭과 중복 등록 규칙, `it_match()` 사용법은 [Aho-Corasick](#aho-corasick)과 같다.
+패턴 등록이나 추가 후에는 `build()`를 호출한다. 중복 등록과 매칭 구간 순회는 [Aho-Corasick 예시](#위치별-매칭)를 참고한다.
 
 ### Sparse Aho-Corasick API
 
-`s`는 `const std::string&` 또는 `std::span<const T>`다. `L`은 입력 길이, `N`은 상태 수, `H`는 가장 긴 패턴 길이, `D`는 상태당 최대 자식 수다. 라벨 연산 비용은 `O(1)`로 본다.
+`s`는 `std::span<const T>` 또는 `const std::string&`다. 문자열은 각 바이트의 `unsigned char` 값을 `T`로 변환해 라벨로 쓴다.
+
+`L`은 입력 길이, `N`은 상태 수, `H`는 가장 긴 패턴 길이, `D`는 상태당 최대 자식 수다. 라벨 연산 비용은 `O(1)`로 본다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -383,15 +384,15 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 | `build()` | 등록된 패턴으로 매칭을 준비한다. 같은 목록으로 다시 호출할 수 있다. | 최대 `O(N(H + 1)(D + 1))` |
 | `clear()` | 패턴을 모두 지운다. 이전 상태는 다시 얻어야 한다. | `O(N)` 상한 |
 | `root()` | `id()`가 `0`인 루트를 반환한다. | `O(1)` |
-| `get_state(s)` | `build()` 후 루트에서 `s`를 끝까지 읽은 상태를 반환한다. 빈 입력이면 루트다. | `O(1 + L(D + 1))` |
+| `get_state(s)` | `build()` 후 `s`의 끝부분과 일치하는 가장 긴 패턴 접두사의 상태를 반환한다. 일치하는 접두사가 없으면 루트다. | `O(1 + L(D + 1))` |
 | `size()` | 루트를 포함한 상태 수를 반환한다. | `O(1)` |
 | `depth()` | 상태 번호로 접근하는 깊이 배열을 참조로 반환한다. | `O(1)` |
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(1 + L(D + 1))` |
-| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴 끝 상태 번호로 조회하며, 중복 등록 횟수를 곱하지 않는다. | `O(N + L(D + 1))` |
+| `count_each(s)` | 길이 `size()`의 출현 횟수 벡터를 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(N + L(D + 1))` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(1 + L(D + 1))` |
 
-`go()`는 실패 링크를 여러 번 따라갈 수 있다. 텍스트 전체를 루트부터 읽을 때는 상태 깊이가 한 라벨당 최대 1 증가하므로, 실패 링크를 따라가는 총 횟수는 `O(L)`이다.
+루트부터 `L`개의 라벨을 이어서 읽으면 `go()`에 걸리는 총 시간은 `O(1 + L(D + 1))`이다.
 
 ### State API
 
@@ -414,15 +415,14 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 ```cpp
 _sparse_ac<> ac;
 const std::vector<ll> word{-5, 1'000'000'000};
-auto word_state = ac.insert(std::span<const ll>(word)); // 정수 라벨을 그대로 등록
+auto word_state = ac.insert(word); // 정수 라벨을 그대로 등록
 ac.insert("A"); // 바이트 라벨 {65}
 ac.build();
 
 const std::vector<ll> text{-5, 1'000'000'000, 65, -5, 1'000'000'000};
-auto labels = std::span<const ll>(text);
-assert(ac.count(labels) == 3); // 정수 수열 2회, "A" 1회
-assert(ac.count_each(labels)[word_state.id()] == 2);
+assert(ac.count(text) == 3); // 정수 수열 2회, "A" 1회
+assert(ac.count_each(text)[word_state.id()] == 2);
 
-auto last = ac.get_state(std::span<const ll>(word)); // 정수 라벨을 읽은 뒤의 상태
+auto last = ac.get_state(text); // 텍스트 끝에서 word와 일치
 assert(last.id() == word_state.id());
 ```
