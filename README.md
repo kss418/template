@@ -11,7 +11,7 @@
   - CRT-based Combination ([`_comb_crt`](docs/Combinatorics.md#comb-crt))
 - `DSU.cpp`
   - Union-Find / Component Values ([`_uf`](docs/DSU.md#uf), [`uf_policy`](docs/DSU.md#uf-policy), [`_uf_value`](docs/DSU.md#uf-value))
-  - Weighted Union-Find ([`_wuf`](docs/DSU.md#wuf))
+  - Weighted UF ([`_wuf`](docs/DSU.md#weighted-uf))
   - Union-Find Set ([`_ufset`](docs/DSU.md#uf-set))
 - `FFT.cpp`
   - FFT ([`_fft`](docs/FFT.md#fft))
