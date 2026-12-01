@@ -10,8 +10,8 @@
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `max_right(ll l, ll r, const F& f)` | `f`가 참인 뒤 거짓이 되는 구간에서 참인 가장 큰 정수를 반환한다. `f(l)`은 참이어야 한다. | `O(1 + log N)` |
-| `min_left(ll l, ll r, const F& f)` | `f`가 거짓인 뒤 참이 되는 구간에서 참인 가장 작은 정수를 반환한다. `f(r)`은 참이어야 한다. | `O(1 + log N)` |
+| `max_right(ll l, ll r, const F& f)` | `f`가 참인 뒤 거짓이 되는 구간에서 참인 가장 큰 정수를 반환한다. `f(l)`은 참이어야 한다. | `O(log N)` |
+| `min_left(ll l, ll r, const F& f)` | `f`가 거짓인 뒤 참이 되는 구간에서 참인 가장 작은 정수를 반환한다. `f(r)`은 참이어야 한다. | `O(log N)` |
 
 ### 사용 예시
 
@@ -32,8 +32,8 @@ static_assert(_bs::min_left(0, 50, reaches) == 8); // 8² >= 50
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `max_right(ld l, ld r, const F& f, int iter = 80)` | 참에서 거짓으로 바뀌는 경계를 왼쪽에서 근사한다. `f(l)`은 참이어야 하며 반환값도 조건을 만족한다. | `O(1 + iter)` |
-| `min_left(ld l, ld r, const F& f, int iter = 80)` | 거짓에서 참으로 바뀌는 경계를 왼쪽에서 근사한다. `f(r)`은 참이어야 한다. `f(l)`이 처음에 거짓이면 반환값에서도 거짓이다. | `O(1 + iter)` |
+| `max_right(ld l, ld r, const F& f, int iter = 80)` | 참에서 거짓으로 바뀌는 경계를 왼쪽에서 근사한다. `f(l)`은 참이어야 하며 반환값도 조건을 만족한다. | `O(iter)` |
+| `min_left(ld l, ld r, const F& f, int iter = 80)` | 거짓에서 참으로 바뀌는 경계를 왼쪽에서 근사한다. `f(r)`은 참이어야 한다. `f(l)`이 처음에 거짓이면 반환값에서도 거짓이다. | `O(iter)` |
 
 ### 사용 예시
 
@@ -56,8 +56,8 @@ static_assert(lo == 0.375L && !reaches(lo)); // 0.5에 못 미치는 왼쪽 경�
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `max(ll l, ll r, const F& f)` | 구간의 최댓값을 반환한다. 최댓값은 초기값 `MINF` 이상이어야 한다. | `O(1 + log N)` |
-| `min(ll l, ll r, const F& f)` | 구간의 최솟값을 반환한다. 최솟값은 초기값 `INF` 이하여야 한다. | `O(1 + log N)` |
+| `max(ll l, ll r, const F& f)` | 구간의 최댓값을 반환한다. 최댓값은 초기값 `MINF` 이상이어야 한다. | `O(log N)` |
+| `min(ll l, ll r, const F& f)` | 구간의 최솟값을 반환한다. 최솟값은 초기값 `INF` 이하여야 한다. | `O(log N)` |
 
 ### 사용 예시
 
@@ -79,8 +79,8 @@ assert(_ts::max(-20, 20, score) == 10);
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `max(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 증가하고 이후 감소하는 함수에서 최댓값을 근사한다. 마지막 양 끝의 함수값 중 큰 값을 반환한다. | `O(1 + iter)` |
-| `min(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 감소하고 이후 증가하는 함수에서 최솟값을 근사한다. 마지막 양 끝의 함수값 중 작은 값을 반환한다. | `O(1 + iter)` |
+| `max(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 증가하고 이후 감소하는 함수에서 최댓값을 근사한다. 마지막 양 끝의 함수값 중 큰 값을 반환한다. | `O(iter)` |
+| `min(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 감소하고 이후 증가하는 함수에서 최솟값을 근사한다. 마지막 양 끝의 함수값 중 작은 값을 반환한다. | `O(iter)` |
 
 ### 사용 예시
 
@@ -103,10 +103,10 @@ assert(fabsl(_fts::max(-5, 5, score) - 4.L) < 1e-12L);
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_lcs()` | 두 빈 문자열로 초기화한다. | `O(1)` |
-| `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O((n + 1)(m + 1))` |
-| `build(const string& a, const string& b)` | 두 입력과 DP 테이블을 교체한다. | `O((n + 1)(m + 1))` |
+| `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O(nm + n + m)` |
+| `build(const string& a, const string& b)` | 두 입력과 DP 테이블을 교체한다. | `O(nm + n + m)` |
 | `ret()` | 최장 공통 부분 수열의 길이를 반환한다. | `O(1)` |
-| `track()` | 최장 공통 부분 수열 하나를 문자열로 반환한다. | `O(1 + n + m)` |
+| `track()` | 최장 공통 부분 수열 하나를 문자열로 반환한다. | `O(n + m)` |
 
 ### 사용 예시
 
@@ -128,14 +128,14 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_mos(int n = 0, int b = 0, bool base = 1)` | 각 칸을 `policy::leaf()` 값으로 초기화한다. | `O(n + 1)` |
-| `clear(int n, int b = 0, bool base = 1)` | 배열을 초기화하고 등록된 쿼리와 결과를 지운다. | `O(n + q + 1)` |
+| `_mos(int n = 0, int b = 0, bool base = 1)` | 각 칸을 `policy::leaf()` 값으로 초기화한다. | `O(n)` |
+| `clear(int n, int b = 0, bool base = 1)` | 배열을 초기화하고 등록된 쿼리와 결과를 지운다. | `O(n + q)` |
 | `set(int idx, const node& v)` | 배열의 `idx` 값을 바꾼다. 범위를 벗어난 인덱스는 건너뛴다. | `O(1)` |
 | `add(int l, int r)` | 구간 쿼리를 등록한다. | `O(1)` amortized |
 | `build()` | 현재 배열과 등록된 쿼리로 결과를 다시 계산한다. | 아래 참고 |
 | `get_result()` | 등록 순서대로 저장한 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
 
-`q`는 쿼리 수, `B`는 실제 블록 크기, `N = n + 1`이다. 정책 연산이 `O(1)`이면 `build()`는 `O(1 + q log(q + 1) + qB + N·ceil(N/B))`, 공간은 `O(N + q)`이다.
+`q`는 쿼리 수, `B`는 실제 블록 크기, `N = n + 1`이다. 정책 연산이 `O(1)`이면 `build()`는 `O(q log q + qB + N·ceil(N/B))`, 공간은 `O(N + q)`이다.
 
 ### 정책
 
@@ -185,7 +185,7 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 | `_cht(bool is_min = 1)` | 최소 모드로 생성한다. `is_min = 0`이면 최대 모드다. | `O(1)` |
 | `clear(bool is_min = 1)` | 직선을 모두 지우고 모드와 조회 위치를 초기화한다. | `O(H)` |
 | `add(line cur)` | 직선을 등록한다. 기울기는 최소 모드에서 비증가, 최대 모드에서 비감소 순서여야 한다. 기울기가 같으면 현재 모드에 유리한 절편을 남긴다. | `O(1)` amortized |
-| `query(ll x)` | `x`에서 최적 직선을 반환한다. 빈 상태면 `id_line()`을 반환한다. | `O(1 + log(H + 1))` |
+| `query(ll x)` | `x`에서 최적 직선을 반환한다. 빈 상태면 `id_line()`을 반환한다. | `O(log H)` |
 | `query_monotone(ll x)` | `x`에서 최적 직선을 반환하고 내부 조회 위치를 갱신한다. 연속 호출의 `x`는 비감소 순서여야 한다. 빈 상태면 `id_line()`을 반환한다. | `O(1)` amortized |
 | `id_line()` | 최소 모드에서는 `line(0, INF)`, 최대 모드에서는 `line(0, MINF)`를 반환한다. | `O(1)` |
 | `line(ll a, ll b)` | 기울기 `a`와 절편 `b`인 직선을 생성한다. | `O(1)` |
@@ -221,7 +221,7 @@ assert(cht.query(-2).f(-2) == -4); // 임의의 x 조회
 | `build(bool first = 1)` | `first = 1`은 거짓에서 참으로 바뀌는 쿼리의 첫 참 시각을 찾고, 없으면 `hi + 1`을 저장한다. `first = 0`은 참에서 거짓으로 바뀌는 쿼리의 마지막 참 시각을 찾고, 없으면 `lo - 1`을 저장한다. | 아래 참고 |
 | `get_result()` | 쿼리 ID 순서로 정리된 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
 
-쿼리가 `q`개일 때 정책 연산이 `O(1)`이면 탐색 시간은 `O((W + q) log(W + 1))`, 공간은 `O(W + q)`이다. 범위가 비면 결과 초깃값을 채우는 데 `O(q)`가 든다.
+쿼리가 `q`개일 때 정책 연산이 `O(1)`이면 탐색 시간은 `O((W + q) log W)`, 공간은 `O(W + q)`이다. 폭이 0 또는 1이면 `O(q)`가 든다.
 
 ### 정책
 
