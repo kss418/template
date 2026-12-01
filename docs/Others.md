@@ -120,7 +120,7 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 
 ## Mo's Algorithm
 
-`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L185) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
+`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L182) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
 
 ### Mo's Algorithm API
 
@@ -132,18 +132,19 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 | `clear(int n, int b = 0, bool base = 1)` | 배열을 초기화하고 등록된 쿼리와 결과를 지운다. | `O(n + q)` |
 | `set(int idx, const node& v)` | 배열의 `idx` 값을 바꾼다. 범위를 벗어난 인덱스는 건너뛴다. | `O(1)` |
 | `add(int l, int r)` | 구간 쿼리를 등록한다. | `O(1)` amortized |
-| `build()` | 현재 배열과 등록된 쿼리로 결과를 다시 계산한다. | 아래 참고 |
+| `build()` | 현재 배열과 등록된 쿼리로 결과를 다시 계산한다. 마지막 구간의 원소를 제거한 뒤 종료한다. | 아래 참고 |
 | `get_result()` | 등록 순서대로 저장한 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
 
 `q`는 쿼리 수, `B`는 실제 블록 크기, `N = n + 1`이다. 정책 연산이 `O(1)`이면 `build()`는 `O(q log q + qB + N·ceil(N/B))`, 공간은 `O(N + q)`이다.
 
 ### 정책
 
+빈도 배열처럼 정책이 `cur` 밖에 상태를 저장하면 최초 호출 전에 빈 구간 상태로 초기화한다.
+
 | 항목 | 동작 |
 | --- | --- |
 | `node`, `ret` | 각각 배열 원소와 집계값의 타입이다. |
 | `leaf()`, `id()` | 각각 배열의 초기 원소와 빈 구간의 집계값을 반환한다. |
-| `reset()` | `build()` 시작 시 호출된다. 빈도 배열 등 정책이 사용하는 상태를 초기화한다. |
 | `push_front(int idx, const node& v, ret& cur)` | 왼쪽에 `v`를 추가하고 `cur`를 갱신한다. |
 | `push_back(int idx, const node& v, ret& cur)` | 오른쪽에 `v`를 추가하고 `cur`를 갱신한다. |
 | `pop_front(int idx, const node& v, ret& cur)` | 왼쪽의 `v`를 제거하고 `cur`를 갱신한다. |
@@ -158,7 +159,6 @@ public:
     using ret = ll;
     static node leaf(){ return 0; }
     static ret id(){ return 0; }
-    static void reset(){}
     static void push_front(int, const node& v, ret& cur){ cur += v; }
     static void push_back(int, const node& v, ret& cur){ cur += v; }
     static void pop_front(int, const node& v, ret& cur){ cur -= v; }
@@ -174,7 +174,7 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 
 ## Convex Hull Trick
 
-`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L245) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L242) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
 
 ### Convex Hull Trick API
 
@@ -207,7 +207,7 @@ assert(cht.query(-2).f(-2) == -4); // 임의의 x 조회
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L319) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L316) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 

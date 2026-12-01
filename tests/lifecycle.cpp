@@ -21,7 +21,6 @@ public:
     static node leaf(){return sum_mo::leaf();}
     static ret id(){return sum_mo::id();}
     static inline long long state=0;
-    static void reset(){state=0;}
     static void push_front(int,const node&v,ret&cur){state+=v.v;cur.v=state;}
     static void push_back(int i,const node&v,ret&cur){push_front(i,v,cur);}
     static void pop_front(int,const node&v,ret&cur){state-=v.v;cur.v=state;}
@@ -56,11 +55,15 @@ void check_rebuild(bool base){
     graphs::_vtree vt(n,base);for(int i=first;i<n;++i)vt.add(i,i+1);vt.build();CHECK(vt.make(array{first,n}).size()==2);vt.build(n);CHECK(vt.dist_tree(first,n)==3);CHECK(vt.make(array{first,n}).size()==2);
     graphs::_3cycle triangle(n,base);triangle.add(first,first+1);triangle.add(first+1,first+2);triangle.add(first+2,first);triangle.build();CHECK(triangle.ret()==1);triangle.build();CHECK(triangle.ret()==1);triangle.add(first,n);triangle.add(first+1,n);triangle.build();CHECK(triangle.ret()==2);
     graphs::_4cycle square(n,base);for(int i=first;i<=n;++i)square.add(i,i==n?first:i+1);square.build();CHECK(square.ret()==1);square.build();CHECK(square.ret()==1);
-    external_mo::state=123;
     offline::_mos<external_mo> empty_mo(n,0,base);empty_mo.build();
     CHECK(external_mo::state==0);CHECK(empty_mo.get_result().empty());
-    external_mo::state=456;empty_mo.build();CHECK(external_mo::state==0);
-    offline::_mos<external_mo> mo(n,0,base);for(int i=first;i<=n;++i)mo.set(i,{i-first+1});mo.add(first,n);mo.build();CHECK(mo.get_result()[0].v==10);mo.build();CHECK(mo.get_result()[0].v==10);mo.set(n,{100});mo.build();CHECK(mo.get_result()[0].v==106);
+    offline::_mos<external_mo> mo(n,0,base);
+    for(int i=first;i<=n;++i)mo.set(i,{i-first+1});
+    mo.add(first,n);mo.add(first+1,n-1);
+    mo.build();CHECK(mo.get_result()[0].v==10);CHECK(mo.get_result()[1].v==5);CHECK(external_mo::state==0);
+    mo.build();CHECK(mo.get_result()[0].v==10);CHECK(mo.get_result()[1].v==5);CHECK(external_mo::state==0);
+    mo.set(n,{100});mo.build();CHECK(mo.get_result()[0].v==106);CHECK(mo.get_result()[1].v==5);CHECK(external_mo::state==0);
+    empty_mo.build();CHECK(empty_mo.get_result().empty());CHECK(external_mo::state==0);
 }
 void check_bulk_and_numeric(){
     vector<range_templates::monoid::node>a{{99},{2},{3}};range_templates::_seg<> seg;seg.make(a);CHECK(seg.query(1,2).v==5);a[1]={7};seg.make(a);CHECK(seg.query(1,2).v==10);
