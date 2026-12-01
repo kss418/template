@@ -108,8 +108,8 @@ template<class T>
 concept fft_coefficient = requires{typename fft_templates::_fft<8,T>;};
 template<class F, class Range>
 concept fft_make_input = requires(const F& f,const Range& values){f.make(values);};
-template<class T>
-concept fft_inverse_output = requires(const fft_templates::_fft<8>& f,const fft_templates::_fft<8>::node& value){f.template inverse<T>(value);};
+template<class F, class R>
+concept fft_inverse_output = requires(const F& f,const typename F::node& value){{f.inverse(value)}->same_as<vector<R>>;};
 static_assert(fft_coefficient<int> && fft_coefficient<long long> && fft_coefficient<unsigned>);
 static_assert(fft_coefficient<bool> && fft_coefficient<__int128_t>);
 static_assert(!fft_coefficient<float> && !fft_coefficient<double> && !fft_coefficient<complex<double>>);
@@ -118,8 +118,8 @@ static_assert(!fft_make_input<fft_templates::_fft<8>,vector<int>>);
 static_assert(fft_make_input<fft_templates::_fft<8,int>,vector<int>>);
 static_assert(fft_make_input<fft_templates::_fft<8,int>,span<const int,3>>);
 static_assert(fft_make_input<fft_templates::_fft<8,bool>,span<const bool>>);
-static_assert(fft_inverse_output<int> && fft_inverse_output<long long>);
-static_assert(!fft_inverse_output<double>);
+static_assert(fft_inverse_output<fft_templates::_fft<8,int>,int>);
+static_assert(fft_inverse_output<fft_templates::_fft<8>,long long>);
 template<class A, class B>
 concept fft_addable = requires(A a,const B& b){a+b;a+=b;};
 template<class A, class B>
@@ -148,18 +148,18 @@ void check_fft_arrays(){
     };
     fft_templates::_fft<0,int> empty;auto zero=empty.make(vector<int>{});CHECK(empty.inverse(zero).empty());
     CHECK(empty.inverse(zero+zero).empty());CHECK(empty.inverse(zero*zero).empty());
-    fft_templates::_fft<1,int> single;auto constant=single.make(vector<int>{7});CHECK(single.inverse(constant*constant)==vector<value>{49});
+    fft_templates::_fft<1,int> single;auto constant=single.make(vector<int>{7});CHECK(single.inverse(constant*constant)==vector<int>{49});
     fft_templates::_fft<3,int> small;const vector<int> input{1,2};auto original=small.make(input);
-    CHECK(small.inverse(original*original)==vector<value>({1,4,4}));CHECK(input==vector<int>({1,2}));
-    auto square=original;square*=square;CHECK(small.inverse(square)==vector<value>({1,4,4}));
+    CHECK(small.inverse(original*original)==vector<int>({1,4,4}));CHECK(input==vector<int>({1,2}));
+    auto square=original;square*=square;CHECK(small.inverse(square)==vector<int>({1,4,4}));
     fft_templates::_fft<3,int> same_size;auto other=same_size.make(vector<int>{3,4});
-    CHECK(small.inverse(original*other+original)==vector<value>({4,12,8}));
+    CHECK(small.inverse(original*other+original)==vector<int>({4,12,8}));
     fft_templates::_fft<4,unsigned> unsigned_plan;auto ua=unsigned_plan.make(vector<unsigned>{1,2});auto ub=unsigned_plan.make(vector<unsigned>{1,0,1});
-    CHECK(unsigned_plan.inverse<unsigned>(ua*ub)==vector<unsigned>({1,2,1,2}));
+    CHECK(unsigned_plan.inverse(ua*ub)==vector<unsigned>({1,2,1,2}));
     fft_templates::_fft<4,bool> bool_plan;const bool flags[]{true,false,true};
-    CHECK(bool_plan.inverse(bool_plan.make(flags))==vector<value>({1,0,1}));
+    CHECK(bool_plan.inverse(bool_plan.make(flags))==vector<bool>({true,false,true}));
     fft_templates::_fft<4,__int128_t> wide_plan;
-    CHECK(wide_plan.inverse(wide_plan.make(vector<__int128_t>{-2,3}))==vector<value>({-2,3}));
+    CHECK(wide_plan.inverse(wide_plan.make(vector<__int128_t>{-2,3}))==vector<__int128_t>({-2,3}));
     mt19937 rng(921);
     for(int la=0;la<=9;++la)for(int lb=0;lb<=9;++lb)for(int trial=0;trial<3;++trial){
         vector<value> a(la),b(lb);
@@ -173,7 +173,6 @@ void check_fft_arrays(){
         CHECK(read.inverse(fa*fb+fa)==add(product,a));CHECK(read.inverse((fa*fb)*fa)==triple);
         auto inplace=fa;inplace*=inplace;CHECK(read.inverse(inplace)==squared);
         inplace=fa;inplace+=inplace;CHECK(read.inverse(inplace)==add(a,a));
-        auto ints=read.inverse<int>(fa*fb);CHECK(ints==vector<int>(all(product)));
         CHECK(read.inverse(fa)==a);CHECK(read.inverse(fb)==b);CHECK(a==saved_a);CHECK(b==saved_b);
     }
     for(int length:{16,17,31,32,33,64,65}){
@@ -184,7 +183,7 @@ void check_fft_arrays(){
         CHECK(plan.inverse(fa*fb)==mul(a,b));CHECK(plan.inverse(fa+fb)==add(a,b));
     }
     auto detached=[](){fft_templates::_fft<8,int> plan;return plan.make(vector<int>{2,3});}();
-    fft_templates::_fft<8,int> reader;CHECK(reader.inverse(detached*detached)==vector<value>({4,12,9}));
+    fft_templates::_fft<8,int> reader;CHECK(reader.inverse(detached*detached)==vector<int>({4,12,9}));
 }
 
 void check_fft_span(){
@@ -195,25 +194,25 @@ void check_fft_span(){
     const array<int,3> b={4,5,6};
     auto fa=plan.make(span{a}.subspan(1,3));
     auto fb=plan.make(span{b});
-    CHECK(plan.inverse(fa*fb)==vector<long long>({4,13,28,27,18}));
+    CHECK(plan.inverse(fa*fb)==vector<int>({4,13,28,27,18}));
     CHECK((fa*fb).size()==5 && !(fa*fb).empty());
-    CHECK(plan.inverse(plan.make(span{a}))==vector<long long>({9,1,2,3,8}));
+    CHECK(plan.inverse(plan.make(span{a}))==vector<int>({9,1,2,3,8}));
     vector<int> v={7,2,3,9};
     auto fv=plan.make(span{v}.subspan(1,2));
     v[1]=100;
-    CHECK(plan.inverse(fv)==vector<long long>({2,3}));
-    CHECK(plan.inverse(fa)==vector<long long>({1,2,3}));
+    CHECK(plan.inverse(fv)==vector<int>({2,3}));
+    CHECK(plan.inverse(fa)==vector<int>({1,2,3}));
     span<const int> blank;
     auto zero=plan.make(blank);
     CHECK(zero.empty() && zero.size()==0);
     CHECK((zero*fa).empty() && (zero*fa).size()==0);
     CHECK((zero+fa).size()==3 && !(zero+fa).empty());
-    CHECK(plan.inverse(zero+fa)==vector<long long>({1,2,3}));
+    CHECK(plan.inverse(zero+fa)==vector<int>({1,2,3}));
     CHECK(a[0]==9 && a[1]==1 && a[2]==2 && a[3]==3 && a[4]==8);
     fft_templates::_fft<0,int> no_capacity;
     CHECK(no_capacity.make(span<const int>{}).empty());
     vector<int> full(plan.capacity(),1);
-    CHECK(plan.inverse(plan.make(span{full}))==vector<long long>(8,1));
+    CHECK(plan.inverse(plan.make(span{full}))==vector<int>(8,1));
 }
 
 void check_fft_precision(){
@@ -221,8 +220,8 @@ void check_fft_precision(){
     const vector<long long> input={9007199254740993LL};
     CHECK(single.inverse(single.make(input))==input);
     const int length=32768;
-    fft_templates::_fft<65536,int> plan;
-    auto a=plan.make(vector<int>(length,100000));
+    fft_templates::_fft<65536> plan;
+    auto a=plan.make(vector<long long>(length,100000));
     auto product=plan.inverse(a*a);
     CHECK(product.size()==2*length-1);
     for(int i=0;i<(int)product.size();++i){
@@ -235,14 +234,16 @@ void check_fft_output(){
     fft_templates::_fft<8,int> plan;
     const auto a=plan.make(vector<int>{3,2,1});
     ostringstream out;out<<a<<':'<<a;CHECK(out.str()=="123:123");
-    CHECK(plan.inverse(a)==vector<long long>({3,2,1}));
+    CHECK(plan.inverse(a)==vector<int>({3,2,1}));
     ostringstream zeros;zeros<<plan.make(vector<int>{0,0,1});CHECK(zeros.str()=="100");
     ostringstream coefficients;coefficients<<plan.make(vector<int>{12,34});CHECK(coefficients.str()=="3412");
     ostringstream zero;zero<<plan.make(vector<int>{0});CHECK(zero.str()=="0");
     fft_templates::_fft<0,int> empty;ostringstream blank;blank<<empty.make(vector<int>{});CHECK(blank.str()=="0");
     const auto nine=plan.make(vector<int>{9,9});
     ostringstream product;product<<(nine*nine);CHECK(product.str()=="8116281");
-    CHECK(plan.inverse(nine)==vector<long long>({9,9}));
+    CHECK(plan.inverse(nine)==vector<int>({9,9}));
+    const auto big=plan.make(vector<int>{100000});
+    ostringstream wide;wide<<(big*big);CHECK(wide.str()=="10000000000");
 }
 
 void check_fft_carry(){
@@ -250,22 +251,23 @@ void check_fft_carry(){
     const auto a=plan.make(vector<int>{9,9});const auto square=a*a;
     auto decimal=plan.carry(square);
     static_assert(same_as<decltype(decimal),fft_templates::_fft<8,int>::node>);
-    CHECK(plan.inverse(decimal)==vector<value>({1,0,8,9}));
+    CHECK(plan.inverse(decimal)==vector<int>({1,0,8,9}));
     CHECK(plan.inverse_carry(square)==vector<value>({1,0,8,9}));
     ostringstream out;out<<decimal;CHECK(out.str()=="9801");
-    CHECK(plan.inverse(plan.carry(decimal))==vector<value>({1,0,8,9}));
-    CHECK(plan.inverse(square)==vector<value>({81,162,81}));
-    CHECK(plan.inverse(plan.carry(decimal*plan.make(vector<int>{2})))==vector<value>({2,0,6,9,1}));
-    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{3,2,1}),2))==vector<value>({1,1,0,1}));
-    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{31,31}),16))==vector<value>({15,0,2}));
+    CHECK(plan.inverse(plan.carry(decimal))==vector<int>({1,0,8,9}));
+    CHECK(plan.inverse(square)==vector<int>({81,162,81}));
+    CHECK(plan.inverse(plan.carry(decimal*plan.make(vector<int>{2})))==vector<int>({2,0,6,9,1}));
+    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{3,2,1}),2))==vector<int>({1,1,0,1}));
+    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{31,31}),16))==vector<int>({15,0,2}));
     CHECK(plan.inverse_carry(plan.make(vector<int>{31,31}),16)==vector<value>({15,0,2}));
     CHECK(plan.inverse_carry(plan.make(vector<int>{0,0,0}))==vector<value>{0});
     CHECK(plan.inverse_carry(plan.make(vector<int>{})).empty());
-    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{0,0,0})))==vector<value>{0});
-    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{9,0,0})))==vector<value>{9});
-    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{81})))==vector<value>({1,8}));
+    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{0,0,0})))==vector<int>{0});
+    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{9,0,0})))==vector<int>{9});
+    CHECK(plan.inverse(plan.carry(plan.make(vector<int>{81})))==vector<int>({1,8}));
     auto big_digit=plan.make(vector<int>{1'000'000});
-    CHECK(plan.inverse(plan.carry(big_digit*big_digit,1'000'000'000'001LL))==vector<value>{1'000'000'000'000LL});
+    const value radix=1'000'000'000'001LL;
+    CHECK(plan.inverse_carry(plan.carry(big_digit*big_digit,radix),radix)==vector<value>{1'000'000'000'000LL});
     fft_templates::_fft<1,int> single;
     CHECK(single.inverse_carry(single.make(vector<int>{81}))==vector<value>({1,8}));
     auto empty=plan.carry(plan.make(vector<int>{}));CHECK(plan.inverse(empty).empty());

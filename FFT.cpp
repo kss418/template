@@ -53,6 +53,15 @@ public:
     private:
         vector <cpd> v; ll len;
         node(ll len) : v(n), len(len){}
+
+        template <integral R>
+        vector <R> inverse_internal() const{ // O(n log n)
+            if(!len) return {};
+            auto tmp = v; transform(tmp, 1);
+            vector <R> ret(len);
+            for(ll i = 0;i < len;i++) ret[i] = (R)round(tmp[i].real());
+            return ret;
+        }
     public:
         ll size() const{ return len; }
         bool empty() const{ return !len; }
@@ -72,7 +81,7 @@ public:
         friend node operator+(node a, const node& b){ a += b; return a; } // O(n)
         friend node operator*(node a, const node& b){ a *= b; return a; } // O(n)
         friend ostream& operator<<(ostream& out, const node& a){ // O(n log n)
-            auto ret = _fft{}.inverse(a);
+            auto ret = a.template inverse_internal<ll>();
             if(ret.empty()) return out << 0;
             for(ll i = (ll)ret.size() - 1;i >= 0;i--) out << ret[i];
             return out;
@@ -85,17 +94,12 @@ public:
         return make_internal(arr);
     }
 
-    template <integral R = ll>
-    vector <R> inverse(const node& a) const{ // O(n log n)
-        if(!a.len) return {};
-        auto v = a.v; transform(v, 1);
-        vector <R> ret(a.len);
-        for(ll i = 0;i < a.len;i++) ret[i] = (R)round(v[i].real());
-        return ret;
+    vector <T> inverse(const node& a) const{ // O(n log n)
+        return a.template inverse_internal<T>();
     }
 
     vector <ll> inverse_carry(const node& a, ll radix = 10) const{ // O(n log n)
-        auto ret = inverse(a);
+        auto ret = a.template inverse_internal<ll>();
         if(ret.empty()) return ret;
         i128 c = 0;
         for(auto& i : ret){
