@@ -12,19 +12,19 @@
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_dij(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N + 1)` |
-| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N + M + 1)` |
+| `_dij(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N)` |
+| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N + M)` |
 | `addsol(int st, int en, Cost c)` | 비용 `c`인 단방향 간선 `st → en`을 추가한다. | `O(1)` amortized |
 | `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가한다. | `O(1)` amortized |
-| `build(int source)` | 시작점 하나에서 최단거리를 계산한다. | `O((N + M + 1) log(N + M + 2))` |
-| `build(span<const int> source)` | 각 시작점의 초기 거리를 `Dist{}`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M + 1) log(N + M + 2))` |
+| `build(int source)` | 시작점 하나에서 최단거리를 계산한다. | `O((N + M) log(N + M))` |
+| `build(span<const int> source)` | 각 시작점의 초기 거리를 `Dist{}`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M) log(N + M))` |
 | `ret(int x)` | 정점 `x`의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
 | `reachable(int x)` | 정점 `x`에 도달 가능한지 반환한다. | `O(1)` |
 | `parent(int x)` | 선택된 최단경로에서 `x` 바로 앞 정점을 반환한다. `x`가 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
 | `source(int x)` | 선택된 최단경로의 시작점을 반환한다. 도달 불가능하면 `-1`이다. | `O(1)` |
 | `it_path(int x, const F& f)` | 시작점부터 `x`까지 `f(v)`를 호출한다. 도달 불가능한 `x`는 `f(x)`만 한 번 호출한다. | `O(경로 정점 수)` |
-| `it_used_edge(const F& f)` | 선택된 간선마다 경로 방향으로 `f(from, to, cost)`를 호출한다. 도착 정점 번호 오름차순이다. | `O(N + 1)` |
-| `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 `f(from, to, cost)`를 호출한다. 양방향 간선은 어느 쪽도 선택되지 않았을 때 작은 정점 번호를 앞에 두고 한 번 호출한다. | `O(N + M + 1)` |
+| `it_used_edge(const F& f)` | 선택된 간선마다 경로 방향으로 `f(from, to, cost)`를 호출한다. 도착 정점 번호 오름차순이다. | `O(N)` |
+| `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 `f(from, to, cost)`를 호출한다. 양방향 간선은 어느 쪽도 선택되지 않았을 때 작은 정점 번호를 앞에 두고 한 번 호출한다. | `O(N + M)` |
 
 거리가 더 짧아질 때만 `parent()`와 선택 간선이 갱신된다. 최단거리가 같은 경로가 여러 개면 실제로 선택된 한 경로를 순회한다. 평행 간선은 각각 별도 간선으로 취급한다.
 
@@ -58,11 +58,11 @@ assert((unused == vector<int>{6, 9}));
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_floyd(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O((N + 1)²)` |
-| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O((N + 1)²)` |
+| `_floyd(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N²)` |
+| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N²)` |
 | `addsol(int st, int en, Cost c)` | `st → en`의 직접 간선으로 `c`를 등록한다. 기존 직접 비용보다 작을 때만 갱신한다. | `O(1)` |
 | `add(int st, int en, Cost c)` | 양쪽 방향에 `addsol()`을 호출한다. | `O(1)` |
-| `build()` | 모든 정점 쌍의 최단거리와 경로를 계산한다. | `O((N + 1)³)` |
+| `build()` | 모든 정점 쌍의 최단거리와 경로를 계산한다. | `O(N³)` |
 | `ret(int st, int en)` | `st`에서 `en`까지의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
 | `reachable(int st, int en)` | `st`에서 `en`으로 도달 가능한지 반환한다. | `O(1)` |
 | `it_path(int st, int en, const F& f)` | `st`에서 `en`까지 경로 위 정점마다 `f(v)`를 호출한다. `reachable(st, en)`이 참이어야 한다. | `O(경로 정점 수)` |
@@ -96,12 +96,12 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_spfa(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N + 1)` |
-| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N + M + 1)` |
+| `_spfa(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N)` |
+| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N + M)` |
 | `addsol(int st, int en, Cost c)` | 비용 `c`인 단방향 간선 `st → en`을 추가한다. | `O(1)` amortized |
 | `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가한다. | `O(1)` amortized |
-| `build(int source, Dist fi = Dist{})` | 시작점의 초기 거리를 `fi`로 두고 계산한다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 최악 `O(N + NM + 1)` |
-| `build(span<const int> source, Dist fi = Dist{})` | 모든 시작점의 초기 거리를 `fi`로 둔다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 서로 다른 시작점 기준 최악 `O(N + NM + 1)` |
+| `build(int source, Dist fi = Dist{})` | 시작점의 초기 거리를 `fi`로 두고 계산한다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 최악 `O(N + NM)` |
+| `build(span<const int> source, Dist fi = Dist{})` | 모든 시작점의 초기 거리를 `fi`로 둔다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 서로 다른 시작점 기준 최악 `O(N + NM)` |
 | `ret(int x)` | 정점 `x`에 저장된 거리를 반환한다. 도달 불가능하면 무한대 값이다. `is_cycle(x)`가 참이면 저장값을 최단거리로 사용할 수 없다. | `O(1)` |
 | `is_cycle(int x)` | `x`가 시작점에서 도달 가능한 음수 사이클의 영향을 받는지 반환한다. 사이클에서 나가는 경로로 도달할 수 있는 정점도 포함한다. | `O(1)` |
 | `reachable(int x)` | `x`에 도달할 수 있고 음수 사이클의 영향을 받지 않으면 참이다. | `O(1)` |

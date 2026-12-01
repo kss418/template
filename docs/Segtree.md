@@ -12,14 +12,14 @@
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_seg(int n = 0, bool base = 1)` | `[base, n]`의 모든 원소를 `policy::leaf()`로 초기화한다. 기본 생성 시 빈 트리다. | `O(N + 1)` |
-| `_seg(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 재구성한다. | `O(N + 1)` |
-| `clear(int n, bool base = 1)` | 인덱스 범위를 바꾸고 모든 원소를 `policy::leaf()`로 초기화한다. | `O(N + 1)` |
-| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`를 인덱스 `i`의 값으로 사용한다. `base = 1`이면 `arr[0]`을 건너뛰며 빈 입력이면 빈 트리가 된다. | `O(N + 1)` |
-| `set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. 범위 밖 인덱스는 건너뛴다. | `O(log(N + 2))` |
-| `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 오른쪽 끝 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log(N + 2))` |
-| `min_left(int r, const F& f)` | `f(query(l, r))`가 참인 가장 작은 왼쪽 끝 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log(N + 2))` |
+| `_seg(int n = 0, bool base = 1)` | `[base, n]`의 모든 원소를 `policy::leaf()`로 초기화한다. 기본 생성 시 빈 트리다. | `O(N)` |
+| `_seg(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 재구성한다. | `O(N)` |
+| `clear(int n, bool base = 1)` | 인덱스 범위를 바꾸고 모든 원소를 `policy::leaf()`로 초기화한다. | `O(N)` |
+| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`를 인덱스 `i`의 값으로 사용한다. `base = 1`이면 `arr[0]`을 건너뛰며 빈 입력이면 빈 트리가 된다. | `O(N)` |
+| `set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. 범위 밖 인덱스는 건너뛴다. | `O(log N)` |
+| `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
+| `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 오른쪽 끝 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
+| `min_left(int r, const F& f)` | `f(query(l, r))`가 참인 가장 작은 왼쪽 끝 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log N)` |
 | `op(const node& l, const node& r)` | 두 집계값을 `policy::op(l, r)`로 결합한다. | `O(1)` |
 | `id()` | 빈 구간의 집계값인 `policy::id()`를 반환한다. | `O(1)` |
 
@@ -62,16 +62,16 @@ assert(seg.min_left(4, fits) == 2); // [2, 4]까지 합 4
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_prop(int n = 0, bool base = 1)` | 각 원소를 `policy::leaf()`로 초기화한다. | `O(N + 1)` |
-| `_prop(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O(N + 1)` |
-| `clear(int n, bool base = 1)` | 범위를 바꾸고 모든 원소와 태그를 초기화한다. | `O(N + 1)` |
-| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`로 트리를 다시 만든다. `base = 1`이면 `arr[0]`을 건너뛴다. | `O(N + 1)` |
-| `query(int idx)` | 유효 인덱스 `idx`의 값을 반환한다. | `O(log(N + 2))` |
-| `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `update(int idx, const lazy& lz)` | 인덱스 `idx`에 태그를 적용한다. 범위 밖이면 건너뛴다. | `O(log(N + 2))` |
-| `update(int st, int en, const lazy& lz)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분에 태그를 적용한다. | `O(log(N + 2))` |
-| `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 `r`을 반환한다. 빈 구간만 가능하면 `l - 1`이다. `base <= l <= n + 1`이어야 한다. | `O(log(N + 2))` |
-| `min_left(int r, const F& f)` | `f(query(l, r))`가 참인 가장 작은 `l`을 반환한다. 빈 구간만 가능하면 `r + 1`이다. `base - 1 <= r <= n`이어야 한다. | `O(log(N + 2))` |
+| `_prop(int n = 0, bool base = 1)` | 각 원소를 `policy::leaf()`로 초기화한다. | `O(N)` |
+| `_prop(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O(N)` |
+| `clear(int n, bool base = 1)` | 범위를 바꾸고 모든 원소와 태그를 초기화한다. | `O(N)` |
+| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`로 트리를 다시 만든다. `base = 1`이면 `arr[0]`을 건너뛴다. | `O(N)` |
+| `query(int idx)` | 유효 인덱스 `idx`의 값을 반환한다. | `O(log N)` |
+| `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
+| `update(int idx, const lazy& lz)` | 인덱스 `idx`에 태그를 적용한다. 범위 밖이면 건너뛴다. | `O(log N)` |
+| `update(int st, int en, const lazy& lz)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분에 태그를 적용한다. | `O(log N)` |
+| `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 `r`을 반환한다. 빈 구간만 가능하면 `l - 1`이다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
+| `min_left(int r, const F& f)` | `f(query(l, r))`가 참인 가장 작은 `l`을 반환한다. 빈 구간만 가능하면 `r + 1`이다. `base - 1 <= r <= n`이어야 한다. | `O(log N)` |
 | `op(const node& l, const node& r)` | 두 집계값을 `policy::op(l, r)`로 합친다. | `O(1)` |
 | `id()` | 빈 구간의 집계값인 `policy::id()`를 반환한다. | `O(1)` |
 
@@ -113,17 +113,17 @@ assert(seg.max_right(1, fits) == 2); // [1, 2]의 합은 13
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_hld(int n = 0, int m = 0, bool base = 1)` | 정점 범위와 모드를 정한다. `m = 0`은 정점 모드, `m = 1`은 간선 모드다. | `O(N + 1)` |
-| `void clear(int n, int m = 0, bool base = 1)` | 정점 범위와 모드를 다시 정하고 간선과 분해 결과를 지운다. | `O(N + 1)` |
+| `_hld(int n = 0, int m = 0, bool base = 1)` | 정점 범위와 모드를 정한다. `m = 0`은 정점 모드, `m = 1`은 간선 모드다. | `O(N)` |
+| `void clear(int n, int m = 0, bool base = 1)` | 정점 범위와 모드를 다시 정하고 간선과 분해 결과를 지운다. | `O(N)` |
 | `void add(int s, int e)` | 무방향 간선 `s–e`를 추가한다. | `O(1)` amortized |
 | `void addsol(int s, int e)` | `s → e`를 추가한다. 단방향으로 넣는 간선은 루트 기준 부모에서 자식으로 향해야 한다. | `O(1)` amortized |
-| `void build()` | 저장된 간선으로 분해를 다시 계산한다. | `O(N + 1)` |
+| `void build()` | 저장된 간선으로 분해를 다시 계산한다. | `O(N)` |
 | `index(int v)` | 정점 `v`의 분해 인덱스를 반환한다. | `O(1)` |
 | `vertex(int i)` | 분해 인덱스 `i`에 대응하는 정점 번호를 반환한다. | `O(1)` |
 | `parent(int v)` | 정점 `v`의 부모 번호를 반환한다. 루트는 `-1`이다. | `O(1)` |
 | `depth(int v)` | 정점 `v`의 깊이를 반환한다. 루트의 깊이는 `0`이다. | `O(1)` |
 | `pair<int, int> subtree(int v) const` | 서브트리의 양 끝을 포함한 분해 구간 `[l, r]`을 반환한다. 간선 모드에서는 `v` 칸을 제외하므로 리프에서 `l > r`이다. | `O(1)` |
-| `void it_path(int st, int en, const F& f) const` | `st → en` 순서대로 각 구간에서 `f(int l, int r, bool rev)`를 호출한다. 각 구간은 `l <= r`이고, `rev`가 참이면 `r`부터 `l`까지 방문한다. | 콜백 비용을 제외하고 `O(log(N + 2))` |
+| `void it_path(int st, int en, const F& f) const` | `st → en` 순서대로 각 구간에서 `f(int l, int r, bool rev)`를 호출한다. 각 구간은 `l <= r`이고, `rev`가 참이면 `r`부터 `l`까지 방문한다. | 콜백 비용을 제외하고 `O(log N)` |
 
 입력은 사이클과 중복 간선이 없는 포리스트여야 한다. 간선을 넣은 뒤 `build()`를 호출해야 조회할 수 있다. 경로의 양 끝은 같은 트리에 있어야 한다. 간선 모드에서는 부모와 자식 사이의 간선을 자식 정점의 칸에 대응시킨다. 경로에서 최소 공통 조상의 칸을 제외하며, `st == en`이면 콜백을 호출하지 않는다.
 
@@ -160,17 +160,17 @@ assert((path == vector<int>{4, 2, 1, 3}));
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_hld_path(int n = 0, int m = 0, bool base = 1)` | 정점 범위와 모드를 정하고 저장소를 초기화한다. | `O(N + 1)` |
-| `clear(int n, int m = 0, bool base = 1)` | 분해와 저장소를 초기화하고 간선과 값을 지운다. | `O(N + 1)` |
-| `void build()` | 분해를 계산한다. 다시 호출하면 각 외부 정점 번호에 저장된 값을 새 분해 인덱스로 옮긴다. | 최초 `O(N + 1)`, 재빌드 `O((N + 1) log(N + 2))` |
-| `void make(span<const node> values)` | 분해를 유지하면서 정점 `v`의 칸을 `values[v]`로 채운다. 빠진 값은 `seg.id()`로 채우고 범위 밖 입력은 건너뛴다. | `O(N + 1)` |
-| `node query(int v)` | 정점 `v`의 칸 하나를 조회한다. 간선 모드에서는 부모에서 `v`로 이어지는 간선의 칸이다. | `O(log(N + 2))` |
-| `node query(int st, int en)` | `st → en` 경로를 집계한다. 간선 모드에서 빈 경로는 `seg.id()`를 반환한다. | `O(log²(N + 2))` |
-| `node query_sub(int v)` | `subtree(v)`의 구간을 분해 인덱스 순서대로 집계한다. 빈 구간이면 항등원을 반환한다. | `O(log(N + 2))` |
-| `set(int v, const node& a)` | 정점 `v`의 칸에 저장소의 점 대입을 적용한다. 저장소에 `set()`이 필요하다. | `O(log(N + 2))` |
-| `update(int v, const node& a)` | 정점 `v`의 칸에 저장소의 점 갱신을 적용한다. 저장소에 `node`를 받는 점 갱신이 필요하다. | `O(log(N + 2))` |
-| `update(int st, int en, const lazy& tag)` | 경로의 각 구간에 태그를 적용한다. `backend::lazy`와 구간 갱신이 필요하다. | `O(log²(N + 2))` |
-| `update_sub(int v, const lazy& tag)` | `subtree(v)`에 태그를 적용한다. `backend::lazy`와 구간 갱신이 필요하다. | `O(log(N + 2))` |
+| `_hld_path(int n = 0, int m = 0, bool base = 1)` | 정점 범위와 모드를 정하고 저장소를 초기화한다. | `O(N)` |
+| `clear(int n, int m = 0, bool base = 1)` | 분해와 저장소를 초기화하고 간선과 값을 지운다. | `O(N)` |
+| `void build()` | 분해를 계산한다. 다시 호출하면 각 외부 정점 번호에 저장된 값을 새 분해 인덱스로 옮긴다. | 최초 `O(N)`, 재빌드 `O(N log N)` |
+| `void make(span<const node> values)` | 분해를 유지하면서 정점 `v`의 칸을 `values[v]`로 채운다. 빠진 값은 `seg.id()`로 채우고 범위 밖 입력은 건너뛴다. | `O(N)` |
+| `node query(int v)` | 정점 `v`의 칸 하나를 조회한다. 간선 모드에서는 부모에서 `v`로 이어지는 간선의 칸이다. | `O(log N)` |
+| `node query(int st, int en)` | `st → en` 경로를 집계한다. 간선 모드에서 빈 경로는 `seg.id()`를 반환한다. | `O(log² N)` |
+| `node query_sub(int v)` | `subtree(v)`의 구간을 분해 인덱스 순서대로 집계한다. 빈 구간이면 항등원을 반환한다. | `O(log N)` |
+| `set(int v, const node& a)` | 정점 `v`의 칸에 저장소의 점 대입을 적용한다. 저장소에 `set()`이 필요하다. | `O(log N)` |
+| `update(int v, const node& a)` | 정점 `v`의 칸에 저장소의 점 갱신을 적용한다. 저장소에 `node`를 받는 점 갱신이 필요하다. | `O(log N)` |
+| `update(int st, int en, const lazy& tag)` | 경로의 각 구간에 태그를 적용한다. `backend::lazy`와 구간 갱신이 필요하다. | `O(log² N)` |
+| `update_sub(int v, const lazy& tag)` | `subtree(v)`에 태그를 적용한다. `backend::lazy`와 구간 갱신이 필요하다. | `O(log N)` |
 
 `build()` 후 `make()`와 값 조회·갱신을 할 수 있다. `base = 1`이면 `make()`가 `values[0]`을 건너뛴다. `_prop<>`에서 빠진 칸은 길이가 0인 항등원으로 채워지므로, 값이 0이고 구간 덧셈의 대상이 되는 칸에는 `action::leaf()`를 넣는다. 간선 모드에서 루트의 칸은 경로와 서브트리에 포함되지 않는다. 재빌드 시 간선 값도 자식 정점의 번호를 기준으로 보존된다.
 
@@ -211,16 +211,16 @@ assert(edges.query_sub(2).v == 5); // 서브트리 안의 간선 2–3만 집계
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_mt(int n = 0, bool base = 1)` | 모든 칸을 비운 상태로 생성한다. | `O(N + 1)` |
-| `_mt(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O((N + 1) log(N + 2))` |
-| `clear(int n, bool base = 1)` | 범위를 바꾸고 모든 칸의 값을 제거한다. | `O(N + 1)` |
-| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`로 다시 구성한다. `base = 1`이면 `arr[0]`을 건너뛴다. | `O((N + 1) log(N + 2))` |
-| `update(int idx, const node& v)` | `idx`에 `v`를 넣고 기존 값이 있으면 교체한다. 범위 밖 인덱스는 건너뛴다. | `O(N + 1)` |
-| `greater(int st, int en, const node& v)` | `v`보다 큰 값의 개수를 반환한다. | `O(log²(N + 2))` |
-| `less(int st, int en, const node& v)` | `v`보다 작은 값의 개수를 반환한다. | `O(log²(N + 2))` |
-| `geq(int st, int en, const node& v)` | `v` 이상인 값의 개수를 반환한다. | `O(log²(N + 2))` |
-| `leq(int st, int en, const node& v)` | `v` 이하인 값의 개수를 반환한다. | `O(log²(N + 2))` |
-| `eq(int st, int en, const node& v)` | `v`와 같은 순서에 놓이는 값의 개수를 반환한다. | `O(log²(N + 2))` |
+| `_mt(int n = 0, bool base = 1)` | 모든 칸을 비운 상태로 생성한다. | `O(N)` |
+| `_mt(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O(N log N)` |
+| `clear(int n, bool base = 1)` | 범위를 바꾸고 모든 칸의 값을 제거한다. | `O(N)` |
+| `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`로 다시 구성한다. `base = 1`이면 `arr[0]`을 건너뛴다. | `O(N log N)` |
+| `update(int idx, const node& v)` | `idx`에 `v`를 넣고 기존 값이 있으면 교체한다. 범위 밖 인덱스는 건너뛴다. | `O(N)` |
+| `greater(int st, int en, const node& v)` | `v`보다 큰 값의 개수를 반환한다. | `O(log² N)` |
+| `less(int st, int en, const node& v)` | `v`보다 작은 값의 개수를 반환한다. | `O(log² N)` |
+| `geq(int st, int en, const node& v)` | `v` 이상인 값의 개수를 반환한다. | `O(log² N)` |
+| `leq(int st, int en, const node& v)` | `v` 이하인 값의 개수를 반환한다. | `O(log² N)` |
+| `eq(int st, int en, const node& v)` | `v`와 같은 순서에 놓이는 값의 개수를 반환한다. | `O(log² N)` |
 
 정책은 `node` 타입을 제공한다. `node`의 `<`는 엄격 약순서를 정의해야 한다. `eq()`는 두 방향의 `<`가 모두 거짓인 값을 센다. 기본 `mt_policy::node`는 `ll v`를 기준으로 비교한다.
 
@@ -247,13 +247,13 @@ assert(tree.geq(1, 4, {5}) == 3); // 5, 7, 5
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_pst(ll n = 0, bool base = 1)` | 주어진 범위에 초기 버전 `0`을 만든다. 기본 생성 시 범위가 비어 있다. | `O(1)` |
-| `void clear(ll n, bool base = 1)` | 기존 버전을 지우고 새 인덱스 범위에 초기 버전 `0`을 만든다. | `O(K + 1)` |
+| `void clear(ll n, bool base = 1)` | 기존 버전을 지우고 새 인덱스 범위에 초기 버전 `0`을 만든다. | `O(K)` |
 | `int node_count()` | 초기 루트 `0`을 제외한 저장 노드 수를 반환한다. | `O(1)` |
-| `int set(int rt, ll idx, const node& v)` | 버전 `rt`의 인덱스 `idx`에 `v`를 대입한 새 버전의 루트를 반환한다. `base <= idx <= n`이어야 한다. | `O(log(N + 2))` amortized |
-| `node get(int rt, ll idx)` | 버전 `rt`의 인덱스 `idx` 값을 반환한다. 범위 밖이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `node query(int rt, ll l, ll r)` | 버전 `rt`에서 양 끝을 포함한 `[l, r]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `ll max_right(int rt, ll l, const F& f)` | `f(query(rt, l, r))`가 참인 가장 큰 오른쪽 끝 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log(N + 2))` |
-| `ll min_left(int rt, ll r, const F& f)` | `f(query(rt, l, r))`가 참인 가장 작은 왼쪽 끝 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log(N + 2))` |
+| `int set(int rt, ll idx, const node& v)` | 버전 `rt`의 인덱스 `idx`에 `v`를 대입한 새 버전의 루트를 반환한다. `base <= idx <= n`이어야 한다. | `O(log N)` amortized |
+| `node get(int rt, ll idx)` | 버전 `rt`의 인덱스 `idx` 값을 반환한다. 범위 밖이면 `id()`를 반환한다. | `O(log N)` |
+| `node query(int rt, ll l, ll r)` | 버전 `rt`에서 양 끝을 포함한 `[l, r]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
+| `ll max_right(int rt, ll l, const F& f)` | `f(query(rt, l, r))`가 참인 가장 큰 오른쪽 끝 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
+| `ll min_left(int rt, ll r, const F& f)` | `f(query(rt, l, r))`가 참인 가장 작은 왼쪽 끝 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log N)` |
 | `node op(const node& l, const node& r)` | 두 집계값을 `policy::op(l, r)`로 결합한다. | `O(1)` |
 | `node id()` | `policy::id()`를 반환한다. | `O(1)` |
 
@@ -297,10 +297,10 @@ assert(pst.min_left(b, 5, fits) == 3); // [3, 5]의 합은 4
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_pst_diff(ll n = 0, bool base = 1)` | `_pst<policy>`와 같은 초기 버전 `0`을 만든다. | `O(1)` |
-| `node diff_get(int rt1, int rt2, ll idx)` | 인덱스 `idx`의 차이를 반환한다. 범위 밖이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `node diff_query(int rt1, int rt2, ll l, ll r)` | 양 끝을 포함한 `[l, r]`과 유효 범위가 겹치는 부분의 차이를 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log(N + 2))` |
-| `ll diff_max_right(int rt1, int rt2, ll l, const F& f)` | `f(diff_query(rt1, rt2, l, r))`가 참인 가장 큰 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log(N + 2))` |
-| `ll diff_min_left(int rt1, int rt2, ll r, const F& f)` | `f(diff_query(rt1, rt2, l, r))`가 참인 가장 작은 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log(N + 2))` |
+| `node diff_get(int rt1, int rt2, ll idx)` | 인덱스 `idx`의 차이를 반환한다. 범위 밖이면 `id()`를 반환한다. | `O(log N)` |
+| `node diff_query(int rt1, int rt2, ll l, ll r)` | 양 끝을 포함한 `[l, r]`과 유효 범위가 겹치는 부분의 차이를 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
+| `ll diff_max_right(int rt1, int rt2, ll l, const F& f)` | `f(diff_query(rt1, rt2, l, r))`가 참인 가장 큰 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
+| `ll diff_min_left(int rt1, int rt2, ll r, const F& f)` | `f(diff_query(rt1, rt2, l, r))`가 참인 가장 작은 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log N)` |
 | `node inv(const node& a)` | `policy::inv(a)`를 반환한다. | `O(1)` |
 
 경계 탐색에서 `f(id())`는 참이어야 하며, 탐색 방향으로 차이 구간을 늘리다가 `f`가 거짓이 되면 이후에도 거짓이어야 한다. 예를 들어 각 위치의 차이가 음이 아닐 때 `sum <= limit`으로 차이의 합을 탐색할 수 있다.
@@ -335,15 +335,15 @@ assert(pst.diff_min_left(before, after, 5, fits) == 3); // [3, 5]의 차이 합�
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_fw(int n = 0, bool base = 1)` | 각 원소를 `id()`로 초기화한다. 기본 생성 시 빈 트리다. | `O(N + 1)` |
-| `_fw(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O(N + 1)` |
-| `void clear(int n, bool base = 1)` | 인덱스 범위를 바꾸고 각 원소를 `id()`로 초기화한다. | `O(N + 1)` |
-| `void make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`를 인덱스 `i`에 넣는다. `base = 1`이면 `arr[0]`을 건너뛴다. 빈 입력은 빈 트리를 만든다. | `O(N + 1)` |
-| `void update(int idx, const node& v)` | 인덱스 `idx`의 기존 값에 `v`를 `op()`로 누적한다. | `O(log(N + 2))` |
-| `void set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. `has_inv<policy>`가 필요하다. | `O(log(N + 2))` |
-| `node pre(int idx) const` | `[base, idx]`의 집계값을 반환한다. | `O(log(N + 2))` |
-| `node query(int idx) const` | 인덱스 `idx`의 값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log(N + 2))` |
-| `node query(int l, int r) const` | 양 끝을 포함한 `[l, r]`의 집계값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log(N + 2))` |
+| `_fw(int n = 0, bool base = 1)` | 각 원소를 `id()`로 초기화한다. 기본 생성 시 빈 트리다. | `O(N)` |
+| `_fw(span<const node> arr, bool base = 1)` | `base`를 저장하고 `make(arr)`로 구성한다. | `O(N)` |
+| `void clear(int n, bool base = 1)` | 인덱스 범위를 바꾸고 각 원소를 `id()`로 초기화한다. | `O(N)` |
+| `void make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`를 인덱스 `i`에 넣는다. `base = 1`이면 `arr[0]`을 건너뛴다. 빈 입력은 빈 트리를 만든다. | `O(N)` |
+| `void update(int idx, const node& v)` | 인덱스 `idx`의 기존 값에 `v`를 `op()`로 누적한다. | `O(log N)` |
+| `void set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. `has_inv<policy>`가 필요하다. | `O(log N)` |
+| `node pre(int idx) const` | `[base, idx]`의 집계값을 반환한다. | `O(log N)` |
+| `node query(int idx) const` | 인덱스 `idx`의 값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N)` |
+| `node query(int l, int r) const` | 양 끝을 포함한 `[l, r]`의 집계값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N)` |
 | `node op(const node& l, const node& r) const` | 두 값을 `policy::op(l, r)`로 결합한다. | `O(1)` |
 | `node id() const` | `policy::id()`를 반환한다. | `O(1)` |
 
@@ -381,17 +381,17 @@ assert(fw.query(3).v == 5);
 
 ### 2D Fenwick Tree API
 
-좌표는 `(y, x)` 순서이며, `n`과 `m`은 각각 행과 열의 최대 인덱스다. 유효 범위는 `[base, n] × [base, m]`이며 두 축에 같은 `base`를 사용한다. 기본은 `base = 1`이다. `N`과 `M`은 행과 열의 개수다. 정책 연산이 `O(1)`일 때 아래 시간 복잡도를 따르며 공간은 `O((N + 1)(M + 1))`이다.
+좌표는 `(y, x)` 순서이며, `n`과 `m`은 각각 행과 열의 최대 인덱스다. 유효 범위는 `[base, n] × [base, m]`이며 두 축에 같은 `base`를 사용한다. 기본은 `base = 1`이다. `N`과 `M`은 행과 열의 개수다. 정책 연산이 `O(1)`일 때 아래 시간 복잡도를 따르며 공간은 `O((N + 1)(M + 1))`이다. 크기가 1인 축의 로그 비용은 상수로 본다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_fw2d(int n = 0, int m = 0, bool base = 1)` | 각 칸을 `id()`로 초기화한다. 기본 생성 시 빈 격자다. | `O((N + 1)(M + 1))` |
-| `void clear(int n, int m, bool base = 1)` | 좌표 범위를 바꾸고 각 칸을 `id()`로 초기화한다. | `O((N + 1)(M + 1))` |
-| `void update(int y, int x, const node& v)` | `(y, x)`의 기존 값에 `v`를 `op()`로 누적한다. | `O(log(N + 2) log(M + 2))` |
-| `void set(int y, int x, const node& v)` | `(y, x)`의 값을 `v`로 바꾼다. `has_inv<policy>`가 필요하다. | `O(log(N + 2) log(M + 2))` |
-| `node pre(int y, int x) const` | `[base, y] × [base, x]`의 집계값을 반환한다. | `O(log(N + 2) log(M + 2))` |
-| `node query(int y, int x) const` | `(y, x)`의 값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log(N + 2) log(M + 2))` |
-| `node query(int y1, int x1, int y2, int x2) const` | 양 끝을 포함한 `[y1, y2] × [x1, x2]`의 집계값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log(N + 2) log(M + 2))` |
+| `_fw2d(int n = 0, int m = 0, bool base = 1)` | 각 칸을 `id()`로 초기화한다. 기본 생성 시 빈 격자다. | `O(NM + N + M)` |
+| `void clear(int n, int m, bool base = 1)` | 좌표 범위를 바꾸고 각 칸을 `id()`로 초기화한다. | `O(NM + N + M)` |
+| `void update(int y, int x, const node& v)` | `(y, x)`의 기존 값에 `v`를 `op()`로 누적한다. | `O(log N log M)` |
+| `void set(int y, int x, const node& v)` | `(y, x)`의 값을 `v`로 바꾼다. `has_inv<policy>`가 필요하다. | `O(log N log M)` |
+| `node pre(int y, int x) const` | `[base, y] × [base, x]`의 집계값을 반환한다. | `O(log N log M)` |
+| `node query(int y, int x) const` | `(y, x)`의 값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N log M)` |
+| `node query(int y1, int x1, int y2, int x2) const` | 양 끝을 포함한 `[y1, y2] × [x1, x2]`의 집계값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N log M)` |
 | `node op(const node& l, const node& r) const` | 두 값을 `policy::op(l, r)`로 결합한다. | `O(1)` |
 | `node id() const` | `policy::id()`를 반환한다. | `O(1)` |
 
