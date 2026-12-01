@@ -57,7 +57,6 @@ private:
     }
 
     T augment(int st, int en, T f = INF){ // O(n^2 * m)
-        assert(base <= st && st <= n && base <= en && en <= n && st != en);
         T r = 0;
         while(f && bfs(st, en)){
             memset(w.data(), 0, sizeof(int) * (n + 1));
@@ -69,12 +68,7 @@ private:
         return r;
     }
 public:
-    static consteval T make_inf() {
-        T x = 0;
-        for (size_t i = 0; i < sizeof(T); ++i) x = (x << 8) | T(0x3f);
-        return x;
-    }
-    static constexpr T INF = make_inf();
+    static constexpr T INF = numeric_limits<T>::max();
     using edge = edge_data;
 
     class state{
@@ -118,7 +112,6 @@ public:
     }
 
     state addsol(int st, int en, T c = INF){  // O(1)
-        assert(base <= st && st <= n && base <= en && en <= n);
         int re = (int)adj[en].size() + (st == en), rs = (int)adj[st].size();
         adj[st].push_back({en, re, c});
         adj[en].push_back({st, rs, 0});

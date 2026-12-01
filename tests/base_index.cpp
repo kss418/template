@@ -635,6 +635,11 @@ void check_flow_build_api(bool base){
     h.set_cap(7);f.build(first,n);CHECK(read.ret()==7);
     f.addsol(first,n,4);f.build(first,n);CHECK(read.ret()==11);
     f.clear(n,base);f.addsol(first,n,9);f.build(first,n);CHECK(read.ret()==9);
+    flows::_flow<int> full(n,base);
+    auto default_edge=full.addsol(first,n);
+    CHECK(default_edge.get_cap()==numeric_limits<int>::max());
+    full.build(first,n);
+    CHECK(full.ret()==numeric_limits<int>::max() && default_edge.get_flow()==full.ret());
     flows::_flow<__int128_t> wide(n,base);__int128_t big=(__int128_t)1<<80;
     wide.addsol(first,n,big);wide.build(first,n);CHECK(wide.ret()==big);
 }

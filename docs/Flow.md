@@ -2,11 +2,11 @@
 
 ## Flow
 
-`_flow<T = ll>`은 Dinic으로 최대 유량을 구한다. 용량과 유량 타입 `T`는 부호 있는 정수 타입이다. 기본 용량과 유량 한도는 `make_inf()`가 만든 `_flow<T>::INF`이며, 각 바이트가 `0x3f`인 값이다. [소스](../Flow.cpp#L14) · [VS Code 스니펫 `>>flow`](../snippets/flow.code-snippets)
+`_flow<T = ll>`은 Dinic으로 최대 유량을 구한다. 용량과 유량 타입 `T`는 부호 있는 정수 타입이다. 기본 용량과 유량 한도는 `_flow<T>::INF`이며, 값은 `numeric_limits<T>::max()`다. [소스](../Flow.cpp#L14) · [VS Code 스니펫 `>>flow`](../snippets/flow.code-snippets)
 
 ### Flow API
 
-`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. `V`는 정점 수, `E`는 추가한 방향 간선 수다. 공간은 `O(1 + V + E)`다.
+`n`은 최대 정점 번호이며 정점 인자는 `[base, n]`에 있어야 한다. `V`는 정점 수, `E`는 추가한 방향 간선 수다. 공간은 `O(1 + V + E)`다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ assert(g.ret() == 1 && g.reachable(1, 4));
 
 ## MCMF
 
-`_mcmf<F = ll, C = ll>`은 한도 안에서 최대 유량을 흘리고, 그 유량을 보내는 최소 비용을 구한다. `F`는 용량·유량, `C`는 단위 비용·총비용의 부호 있는 정수 타입이다. `make_inf<T>()`는 각 바이트가 `0x3f`인 값을 만든다. `FINF`는 기본 유량 한도, `CINF`는 거리의 무한대다. [소스](../Flow.cpp#L167) · [VS Code 스니펫 `>>mcmf`](../snippets/mcmf.code-snippets)
+`_mcmf<F = ll, C = ll>`은 한도 안에서 최대 유량을 흘리고, 그 유량을 보내는 최소 비용을 구한다. `F`는 용량·유량, `C`는 단위 비용·총비용의 부호 있는 정수 타입이다. `make_inf<T>()`는 각 바이트가 `0x3f`인 값을 만든다. `FINF`는 기본 유량 한도, `CINF`는 거리의 무한대다. [소스](../Flow.cpp#L160) · [VS Code 스니펫 `>>mcmf`](../snippets/mcmf.code-snippets)
 
 ### MCMF API
 
