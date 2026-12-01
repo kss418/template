@@ -361,21 +361,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 | `build()` | 저장한 탑과 모듈러로 각 나머지와 CRT 결과를 다시 계산한다. | `O(k + k(h√Q + log M))` |
 | `ret()` | 전처리 결과를 `const _crt::result&`로 반환한다. 등록 모듈러가 없으면 `0 mod 1`이다. | `O(1)` |
 
-공개 입력 벡터 `arr`와 `mods`에는 각각 탑의 항과 개별 모듈러가 들어 있다. `crt`는 매번 `build()`에서 각 나머지로 다시 채운다. `result`의 `get_value()`와 `get_mod()`는 각각 `[0, M)` 범위의 나머지와 `M`을 `ll`로 반환한다. `inconsistent()`는 CRT의 나머지 조건이 서로 충돌하는지 확인한다. 세 조회는 `O(1)`이다.
-
-### 보조 함수
-
-`cur`는 0부터 시작하는 유효한 탑 인덱스다. `tower_le()`의 상한은 `0 <= num < LLONG_MAX`다.
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `mul_cap(ll a, ll b, ll cap)` | 음이 아닌 `a`, `b`와 양의 `cap`으로 `min(a * b, cap)`을 구해 `i128`로 반환한다. | `O(1)` |
-| `pow_cap(ll a, ll b, ll cap)` | `a^b`를 `cap`으로 잘라 반환한다. `a, b >= 0`, `cap > 0`이어야 한다. | `O(log b)` |
-| `pow_mod(ll a, ll b, ll p)` | `a^b mod p`를 반환한다. `b >= 0`, `p > 0`이어야 한다. | `O(log b)` |
-| `cal_phi(ll m)` | 시험 나눗셈으로 양의 `m`의 오일러 피 함수를 계산한다. | `O(√m)` |
-| `cal_exact(int cur)` | `arr[cur]`부터 맨 위까지 역순으로 값을 계산한다. 마지막 항은 그대로 쓰고 각 거듭제곱의 상한은 100이다. | `O(h + log arr.back())` |
-| `tower_le(int cur, ll num)` | `arr[cur]`부터 맨 위까지의 탑이 `num` 이하인지 검사한다. 비교할 거듭제곱은 `num + 1`까지만 계산한다. | `O(log num)` |
-| `cal(int cur, ll mod)` | `arr[cur]`부터 맨 위까지의 탑을 양의 `mod`로 나눈 나머지를 계산한다. | `O(h√mod)` |
+`ret()`의 결과에서 `get_value()`와 `get_mod()`는 각각 `[0, M)` 범위의 나머지와 `M`을 `ll`로 반환한다. `inconsistent()`는 나머지 조건의 충돌 여부를 반환한다. [CRT 결과 API](#result-api)
 
 ### 사용 예시
 
