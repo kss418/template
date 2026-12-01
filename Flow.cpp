@@ -13,49 +13,15 @@ constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 template <signed_integral T = ll>
 class _flow{
 private:
-    bool base;
-public:
-    static consteval T make_inf() {
-        T x = 0;
-        for (size_t i = 0; i < sizeof(T); ++i) x = (x << 8) | T(0x3f);
-        return x;
-    }
-    static constexpr T INF = make_inf();
-    class edge{
+    class edge_data{
     public:
         int nxt, rev; T c, cap;
-        edge(int nxt, int rev, T c) : nxt(nxt), rev(rev), c(c), cap(c) {}
+        edge_data(int nxt, int rev, T c) : nxt(nxt), rev(rev), c(c), cap(c) {}
     };
 
-    class state{
-    private:
-        friend class _flow;
-        _flow* owner;
-        int cur, idx;
-        state(_flow* owner, int cur, int idx) : owner(owner), cur(cur), idx(idx){}
-    public:
-        int from() const{ return cur; } // O(1)
-        int to() const{ return owner->adj[cur][idx].nxt; } // O(1)
-        bool operator==(const state& a) const = default; // O(1)
-
-        T get_flow() const{ auto& e = owner->adj[cur][idx]; return e.cap - e.c; } // O(1)
-        void add_flow(T delta){ set_flow(get_flow() + delta); } // O(1)
-        void set_flow(T f){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            e.c = e.cap - f; re.c = f;
-        }
-
-        T get_cap() const{ return owner->adj[cur][idx].cap; } // O(1)
-        void add_cap(T delta){ set_cap(get_cap() + delta); } // O(1)
-        void set_cap(T cap){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            T f = e.cap - e.c; e.cap = cap;
-            e.c = cap - f; re.c = f;
-        }
-    };
-private:
+    bool base;
     vector <int> d, w; int n; T result;
-    vector <vector<edge>> adj;
+    vector <vector<edge_data>> adj;
     vector <vector<int>> ids;
     bool bfs(int st, int en) { 
         memset(d.data(), -1, sizeof(int) * (n + 1));
@@ -103,6 +69,41 @@ private:
         return r;
     }
 public:
+    static consteval T make_inf() {
+        T x = 0;
+        for (size_t i = 0; i < sizeof(T); ++i) x = (x << 8) | T(0x3f);
+        return x;
+    }
+    static constexpr T INF = make_inf();
+    using edge = edge_data;
+
+    class state{
+    private:
+        friend class _flow;
+        _flow* owner;
+        int cur, idx;
+        state(_flow* owner, int cur, int idx) : owner(owner), cur(cur), idx(idx){}
+    public:
+        int from() const{ return cur; } // O(1)
+        int to() const{ return owner->adj[cur][idx].nxt; } // O(1)
+        bool operator==(const state& a) const = default; // O(1)
+
+        T get_flow() const{ auto& e = owner->adj[cur][idx]; return e.cap - e.c; } // O(1)
+        void add_flow(T delta){ set_flow(get_flow() + delta); } // O(1)
+        void set_flow(T f){ // O(1)
+            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
+            e.c = e.cap - f; re.c = f;
+        }
+
+        T get_cap() const{ return owner->adj[cur][idx].cap; } // O(1)
+        void add_cap(T delta){ set_cap(get_cap() + delta); } // O(1)
+        void set_cap(T cap){ // O(1)
+            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
+            T f = e.cap - e.c; e.cap = cap;
+            e.c = cap - f; re.c = f;
+        }
+    };
+
     _flow(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     void clear(int n, bool base = 1){ // O(n)
         this->n = n; this->base = base; adj.assign(n + 1, {}); ids.assign(n + 1, {});
