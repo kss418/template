@@ -1436,7 +1436,8 @@ void check_crt_dependents(){
     numeric_templates::_pt tower;tower.add(2);tower.add(3);tower.add(2);tower.add_mod(72);tower.build();
     const auto& read=tower;static_assert(same_as<decltype(read.ret()),const crt::result&>);
     CHECK(read.ret().status==crt::state::known && read.ret().get_value()==8 && read.ret().get_mod()==72);
-    tower.arr[0]=3;tower.build();CHECK(read.ret().get_value()==27);tower.build();CHECK(read.ret().get_value()==27);
+    tower.clear();tower.add(3);tower.add(3);tower.add(2);tower.add_mod(72);
+    tower.build();CHECK(read.ret().get_value()==27);tower.build();CHECK(read.ret().get_value()==27);
     tower.add_mod(5);tower.build();CHECK(read.ret().get_value()==243 && read.ret().get_mod()==360);
     tower.clear();tower.add(2);tower.add_mod(8);tower.add(3);tower.build();CHECK(read.ret().get_value()==0 && read.ret().get_mod()==8);
     tower.clear();tower.add(3);tower.add_mod(3,3);tower.build();CHECK(read.ret().get_value()==3 && read.ret().get_mod()==27);
@@ -1444,10 +1445,10 @@ void check_crt_dependents(){
     for(int v : {2, 2, 2, 2, 2, 0}) tower.add(v);
     tower.add_mod(2, 17);tower.build();
     CHECK(read.ret().get_value()==65536 && read.ret().get_mod()==131072);
-    CHECK(tower.tower_le(1, 16) && !tower.tower_le(1, 15));
     tower.clear();
     for(int v : {2, 2, 2, 2, 1}) tower.add(v);
-    CHECK(tower.tower_le(0, 65536) && !tower.tower_le(0, 65535));
+    tower.add_mod(2, 17);tower.build();
+    CHECK(read.ret().get_value()==65536 && read.ret().get_mod()==131072);
 }
 
 class predecessor_kmp_policy{

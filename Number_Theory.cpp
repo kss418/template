@@ -647,29 +647,9 @@ public:
 // Prime Tower
 // https://github.com/kss418/template/blob/master/docs/Number_Theory.md#prime-tower
 class _pt{
-public:
+private:
     using result = _crt::result;
     vector <ll> arr, mods; _crt crt;
-    void add(ll v){ // O(1) 
-        if(!arr.empty() && arr.back() <= 1) return;
-        arr.push_back(v); 
-    }
-
-    void add_mod(ll p, ll e){ // O(e)
-        ll mod = 1;
-        for(int i = 1;i <= e;i++) mod *= p;
-        mods.push_back(mod);
-    }
-
-    void add_mod(ll m){ // O(sqrt(m))
-        for(ll i = 2;i * i <= m;i++){
-            if(m % i) continue; ll c = 0;
-            while(m % i == 0) m /= i, c++;
-            add_mod(i, c);
-        }
-        if(m > 1) add_mod(m, 1);
-    }
-
     i128 mul_cap(ll a, ll b, ll cap){
         if(!a || !b) return 0;
         if(a >= cap) return cap;
@@ -725,6 +705,26 @@ public:
         if(tower_le(cur + 1, 100)) return pow_mod(arr[cur], cal_exact(cur + 1), mod);
         ll phi = cal_phi(mod), e = cal(cur + 1, phi) + 100 * phi;
         return pow_mod(arr[cur], e, mod);
+    }
+public:
+    void add(ll v){ // O(1)
+        if(!arr.empty() && arr.back() <= 1) return;
+        arr.push_back(v);
+    }
+
+    void add_mod(ll p, ll e){ // O(e)
+        ll mod = 1;
+        for(int i = 1;i <= e;i++) mod *= p;
+        mods.push_back(mod);
+    }
+
+    void add_mod(ll m){ // O(sqrt(m))
+        for(ll i = 2;i * i <= m;i++){
+            if(m % i) continue; ll c = 0;
+            while(m % i == 0) m /= i, c++;
+            add_mod(i, c);
+        }
+        if(m > 1) add_mod(m, 1);
     }
 
     void clear(){ arr.clear(); mods.clear(); crt.clear(); } // O(n)
