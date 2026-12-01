@@ -78,25 +78,25 @@ assert(g.ret() == 1 && g.reachable(1, 4));
 
 ### MCMF API
 
-`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. `V`는 정점 수, `E`는 추가한 방향 간선 수, `K`는 실제로 흘린 유량이다. 공간은 `O(1 + V + E)`다.
+`n`은 최대 정점 번호이고 정점 범위는 `[base, n]`이다. `V`는 정점 수, `E`는 추가한 방향 간선 수, `K`는 실제로 흘린 유량이다. 공간은 `O(V + E)`다.
 
 초기 그래프에서 양의 용량을 가진 간선에 음수 비용이 있으면 `use_spfa = true`를 사용한다. 이 간선들로 이루어진 그래프에 음수 비용 사이클이 없어야 한다. 거리와 비용의 중간 계산은 `i128` 범위에 있어야 한다. 역간선을 포함한 간선 비용, 저장할 포텐셜, 최종 총비용은 `C` 범위에 있어야 하며, 탐색에 쓰는 유효한 거리는 `CINF`보다 작아야 한다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_mcmf(int n = 0, bool use_spfa = true, bool base = 1)` | 간선이 없는 그래프를 생성한다. `use_spfa`는 빌드 시작 시 SPFA로 포텐셜을 초기화할지 정한다. | `O(1 + V)` |
+| `_mcmf(int n = 0, bool use_spfa = true, bool base = 1)` | 간선이 없는 그래프를 생성한다. `use_spfa`는 빌드 시작 시 SPFA로 포텐셜을 초기화할지 정한다. | `O(V)` |
 | `clear(int n, bool use_spfa = true, bool base = 1)` | 간선을 지우고 정점 범위와 SPFA 설정을 초기화한다. | 기존 그래프와 새 정점 수에 선형 |
-| `reset()` | 간선·용량·비용을 유지하고 유량과 저장된 결과를 `0`으로 돌린다. | `O(1 + V + E)` |
+| `reset()` | 간선·용량·비용을 유지하고 유량과 저장된 결과를 `0`으로 돌린다. | `O(V + E)` |
 | `addsol(int st, int en, F cap, C cost)` | `st → en` 간선의 용량과 단위 비용을 지정하고 `state`를 반환한다. `cap >= 0`이어야 한다. | `O(1)` amortized |
 | `add(int st, int en, F cap, C cost)` | 두 방향에 같은 용량과 단위 비용의 간선을 추가하고 `{정방향 state, 반대 방향 state}`를 반환한다. | `O(1)` amortized |
-| `build(int st, int en, F limit = FINF)` | 유량을 초기화한 뒤 `st`에서 `en`으로 최대 `limit`만큼 흘리며 최소 비용을 계산한다. 반환 타입은 `void`이며 `st != en`, `limit >= 0`이어야 한다. | `O((K + 1)(V + E log(E + 1)))` + 초기 SPFA `O(VE)` |
+| `build(int st, int en, F limit = FINF)` | 유량을 초기화한 뒤 `st`에서 `en`으로 최대 `limit`만큼 흘리며 최소 비용을 계산한다. 반환 타입은 `void`이며 `st != en`, `limit >= 0`이어야 한다. | `O((K + 1)(V + E log(E + 1)))`. `use_spfa && limit > 0`이면 `O(VE)` 추가 |
 | `ret()` | 마지막 `build()`의 `{유량, 총비용}`을 `pair<F, C>`로 반환한다. 그래프의 입력을 바꾸면 다시 빌드한 뒤 조회한다. | `O(1)` |
-| `it_idx(int idx, const T& f)` | `idx`에서 나가는 추가 간선마다 삽입 순서대로 `f(state h)`를 호출한다. | `O(1 + outdegree(idx))` + 콜백 비용 |
-| `it_all(const T& f)` | 정점 번호 순으로 각 정점의 추가 간선을 순회한다. | `O(1 + V + E)` + 콜백 비용 |
-| `get_edge(const state& h)` | `h`가 가리키는 간선을 `const edge&`로 반환한다. | `O(1)` |
-| `get_rev(const state& h)` | `h`에 대응하는 잔여망의 역간선을 `const edge&`로 반환한다. 역간선의 단위 비용은 `-h.get_cost()`다. | `O(1)` |
+| `it_idx(int idx, const T& f)` | `idx`에서 나가는 추가 간선마다 삽입 순서대로 `f(state h)`를 호출한다. | `O(outdegree(idx))` + 콜백 비용 |
+| `it_all(const T& f)` | 정점 번호 순으로 각 정점의 추가 간선을 순회한다. | `O(V + E)` + 콜백 비용 |
+| `get_edge(const state& h)` | `h`가 가리키는 간선을 `const edge&`로 반환한다. 간선 추가나 `clear()`로 참조가 무효화될 수 있다. | `O(1)` |
+| `get_rev(const state& h)` | `h`의 유량을 되돌리는 잔여 역간선을 `const edge&`로 반환한다. 역간선의 단위 비용은 `-h.get_cost()`다. 간선 추가나 `clear()`로 참조가 무효화될 수 있다. | `O(1)` |
 
-순회에는 용량 `0`인 추가 간선도 포함된다. 순회 중에는 간선 구성을 유지한다. `edge`의 `nxt`, `rev`, `c`, `cap`은 `_flow`와 같은 의미이고, `cost`는 해당 방향의 단위 비용이다. 간선을 추가하거나 `clear()`를 호출하면 `edge` 참조가 무효화될 수 있다.
+순회에는 용량 `0`인 추가 간선도 포함된다. 순회 중에는 간선 구성을 유지한다. `edge`의 `nxt`, `rev`, `c`, `cap`은 `_flow`와 같은 의미이고, `cost`는 해당 방향의 단위 비용이다.
 
 ### State API
 
