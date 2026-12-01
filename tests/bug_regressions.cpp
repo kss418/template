@@ -1440,6 +1440,14 @@ void check_crt_dependents(){
     tower.add_mod(5);tower.build();CHECK(read.ret().get_value()==243 && read.ret().get_mod()==360);
     tower.clear();tower.add(2);tower.add_mod(8);tower.add(3);tower.build();CHECK(read.ret().get_value()==0 && read.ret().get_mod()==8);
     tower.clear();tower.add(3);tower.add_mod(3,3);tower.build();CHECK(read.ret().get_value()==3 && read.ret().get_mod()==27);
+    tower.clear();
+    for(int v : {2, 2, 2, 2, 2, 0}) tower.add(v);
+    tower.add_mod(2, 17);tower.build();
+    CHECK(read.ret().get_value()==65536 && read.ret().get_mod()==131072);
+    CHECK(tower.tower_le(1, 16) && !tower.tower_le(1, 15));
+    tower.clear();
+    for(int v : {2, 2, 2, 2, 1}) tower.add(v);
+    CHECK(tower.tower_le(0, 65536) && !tower.tower_le(0, 65535));
 }
 
 class predecessor_kmp_policy{

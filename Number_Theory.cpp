@@ -710,7 +710,6 @@ public:
     }
 
     bool tower_le(int cur, ll num){
-        if((int)arr.size() - cur > 4) return 0;
         ll now = arr.back();
         for(int i = (int)arr.size() - 2;i >= cur;i--){
             if(now > num) return 0;
