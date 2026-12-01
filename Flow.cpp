@@ -161,14 +161,8 @@ class _mcmf{
 private:
     bool base;
 public:
-    template <class T>
-    static consteval T make_inf() {
-        T x = 0;
-        for (size_t i = 0; i < sizeof(T); ++i) x = (x << 8) | T(0x3f);
-        return x;
-    }
-    static constexpr F FINF = make_inf<F>();
-    static constexpr C CINF = make_inf<C>();
+    static constexpr F FINF = numeric_limits<F>::max();
+    static constexpr C CINF = numeric_limits<C>::max();
     class edge{
     public:
         int nxt, rev; F c, cap; C cost;
@@ -202,16 +196,18 @@ public:
         }
 
         C get_cost() const{ return owner->adj[cur][idx].cost; } // O(1)
-        void add_cost(C delta){ set_cost(get_cost() + delta); } // O(1)
+        void add_cost(C delta){ set_cost((C)((i128)get_cost() + delta)); } // O(1)
         void set_cost(C cost){ // O(1)
             auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            e.cost = cost; re.cost = -cost;
+            e.cost = cost; re.cost = (C)(-(i128)cost);
         }
     };
 private:
     vector<vector<edge>> adj; vector<C> dist, pot; 
     vector<int> work, lv; int n; bool use_spfa;
     vector<vector<int>> ids; pair<F, C> result;
+    i128 reduced_cost(int cur, const edge& e) const{ return (i128)e.cost + pot[cur] - pot[e.nxt]; }
+
     void spfa(int st) {
         fill(all(pot), CINF);
         vector <bool> in(n + 1, 0); queue <int> q;
@@ -220,8 +216,9 @@ private:
             int cur = q.front(); q.pop(); in[cur] = 0;
             for(auto &e : adj[cur]){
                 if (e.c <= 0) continue; int nxt = e.nxt;
-                if (pot[nxt] <= pot[cur] + e.cost) continue;
-                pot[nxt] = pot[cur] + e.cost;
+                i128 nd = (i128)pot[cur] + e.cost;
+                if (nd >= pot[nxt]) continue;
+                pot[nxt] = (C)nd;
                 if (!in[nxt]) q.push(nxt), in[nxt] = 1;
             }
         }
@@ -239,14 +236,14 @@ private:
             for (int i = 0;i < (int)adj[cur].size();i++) {
                 auto &e = adj[cur][i];
                 if(e.c <= 0) continue; int nxt = e.nxt;
-                C nd = cd + e.cost + pot[cur] - pot[nxt];
+                i128 nd = (i128)cd + reduced_cost(cur, e);
                 if(nd >= dist[nxt]) continue;
-                dist[nxt] = nd; pq.push({nd, nxt});
+                dist[nxt] = (C)nd; pq.push({dist[nxt], nxt});
             }
         }
         if (dist[en] >= CINF) return false;
         for (int i = base;i <= n;i++) {
-            if (dist[i] < CINF) pot[i] += dist[i];
+            if (dist[i] < CINF) pot[i] = (C)((i128)pot[i] + dist[i]);
         }
         return true;
     }
@@ -259,7 +256,7 @@ private:
             for(auto& e : adj[cur]){
                 if(e.c <= 0) continue;
                 int nxt = e.nxt;
-                if(lv[nxt] != -1 || e.cost + pot[cur] - pot[nxt] != 0) continue;
+                if(lv[nxt] != -1 || reduced_cost(cur, e) != 0) continue;
                 lv[nxt] = lv[cur] + 1;
                 if(nxt == en) return true;
                 q.push(nxt);
@@ -273,7 +270,7 @@ private:
         for(int &i = work[cur]; i < (int)adj[cur].size(); i++){
             auto &e = adj[cur][i];
             if(e.c <= 0) continue; int nxt = e.nxt;
-            if(e.cost + pot[cur] - pot[nxt] != 0) continue;
+            if(reduced_cost(cur, e) != 0) continue;
             if(lv[nxt] != lv[cur] + 1) continue; 
             F now = dfs(nxt, en, min(f, e.c));
             if(now <= 0) continue;
@@ -285,7 +282,7 @@ private:
 
     pair<F, C> augment(int st, int en, F limit = FINF){
         assert(base <= st && st <= n && base <= en && en <= n && st != en);
-        F flow = 0; C cost = 0;
+        F flow = 0; i128 cost = 0;
         if(limit && use_spfa) spfa(st);
         while(flow < limit && dijkstra(st, en)) {
             while(flow < limit && bfs(st, en)){
@@ -293,11 +290,11 @@ private:
                 while(flow < limit){
                     F now = dfs(st, en, limit - flow);
                     if(now <= 0) break;
-                    flow += now; cost += now * (pot[en] - pot[st]);
+                    flow += now; cost += (i128)now * ((i128)pot[en] - pot[st]);
                 }
             }
         }
-        return {flow, cost};
+        return {flow, (C)cost};
     }
 public:
     _mcmf(int n = 0, bool use_spfa = true, bool base = 1){ clear(n, use_spfa, base); } // O(n)
@@ -322,7 +319,7 @@ public:
         assert(base <= st && st <= n && base <= en && en <= n);
         int a = (int)adj[st].size(), b = (int)adj[en].size() + (st == en);
         adj[st].push_back({en, b, cap, cost});
-        adj[en].push_back({st, a, 0, -cost});
+        adj[en].push_back({st, a, 0, (C)(-(i128)cost)});
         ids[st].push_back(a);
         return {this, st, a};
     }
