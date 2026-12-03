@@ -321,29 +321,29 @@ public:
 class _dlog{
 private:
     struct table{
-        ll p, mx, pk;
-        map <ll, ll> num;
+        ll p, pk;
+        int mx;
+        map <u64, int> num;
         _dynamic_mint step;
     };
 
     vector <table> tables;
-    vector <ll> primes;
     _dynamic_mint a_mod, inv_a;
     ll m = 0, order = 0;
-    void factor(ll p){ // O(sqrt(p))
-        primes.clear();
+    static vector<ll> factor(ll p){ // O(sqrt(p))
+        vector<ll> primes;
         for(ll i = 2;i <= p / i;i++){
             if(p % i) continue;
             primes.push_back(i);
             while(p % i == 0) p /= i;
         }
         if(p > 1) primes.push_back(p);
+        return primes;
     }
 
-    ll phi(ll p){ // O(sqrt(p))
+    static ll phi(ll p){ // O(sqrt(p))
         ll ret = p;
-        factor(p);
-        for(ll i : primes) ret /= i, ret *= i - 1;
+        for(ll i : factor(p)) ret /= i, ret *= i - 1;
         return ret;
     }
 
@@ -358,22 +358,23 @@ private:
     }
 
     ll bsgs(_dynamic_mint cur, const table& t) const{ // O(sqrt(p) log p)
-        for(ll i = 0;i < t.mx;i++){
+        for(int i = 0;i < t.mx;i++){
             auto it = t.num.find(cur.v);
-            if(it != t.num.end()) return i * t.mx + it->y;
+            if(it != t.num.end()) return 1LL * i * t.mx + it->y;
             cur *= t.step;
         }
         return -1;
     }
 
     void build_table(ll p){ // O(log m + sqrt(p) log p)
-        ll mx = sqrt(p) + 1, pk = 1;
+        int mx = (int)(sqrt(p) + 1);
+        ll pk = 1;
         for(ll i = order;i % p == 0;i /= p) pk *= p;
 
         auto base = a_mod.pow(order / p);
-        auto& t = tables.emplace_back(table{p, mx, pk, {}, base.pow(mx).inv()});
+        auto& t = tables.emplace_back(table{p, pk, mx, {}, base.pow(mx).inv()});
         _dynamic_mint cur(1, m);
-        for(ll i = 0;i < mx;i++){
+        for(int i = 0;i < mx;i++){
             t.num.try_emplace(cur.v, i);
             cur *= base;
         }
@@ -391,7 +392,8 @@ private:
         return sum;
     }
 public:
-    _dlog(ll a = 0, ll m = 0){ build(a, m); }
+    _dlog() = default;
+    _dlog(ll a, ll m){ build(a, m); }
     void build(ll a, ll m){
         this->m = m;
         order = 0; tables.clear();
@@ -401,7 +403,8 @@ public:
         if(gcd(a_mod.v, a_mod.mod) != 1) return;
         inv_a = a_mod.inv();
 
-        order = phi(m); factor(order);
+        order = phi(m);
+        auto primes = factor(order);
         for(ll p : primes){
             while(order % p == 0 && a_mod.pow(order / p) == 1) order /= p;
         }
