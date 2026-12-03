@@ -228,7 +228,9 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L321) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L321) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
+
+스니펫은 `>>dynamic_mint` → `>>crt` → `>>dlog` 순서로 넣는다.
 
 ### Discrete Logarithm API
 
