@@ -1821,6 +1821,10 @@ void check_pollard_one(){
     constexpr array<pair<uint64_t,int>,3> factors{{{2,3},{3,2},{5,1}}};
     static_assert(pr::phi(factors)==96 && pr::mobius(factors)==0);
     static_assert(pr::divisor_num(factors)==24 && pr::divisor_sum(factors)==1170);
+    static_assert(same_as<decltype(pr::divisor_num(factors)),int>);
+    static_assert(same_as<decltype(declval<pr&>().divisor_num(1)),int>);
+    static_assert(same_as<decltype(pr::divisor_sum(factors)),__uint128_t>);
+    static_assert(same_as<decltype(declval<pr&>().divisor_sum(1)),__uint128_t>);
     constexpr span<const pair<uint64_t,int>> empty;
     static_assert(pr::phi(empty)==1 && pr::mobius(empty)==1);
     static_assert(pr::divisor_num(empty)==1 && pr::divisor_sum(empty)==1);
@@ -1830,7 +1834,8 @@ void check_pollard_one(){
     CHECK(p.phi(1) == 1); CHECK(p.divisor_num(1) == 1); CHECK(p.divisor_sum(1) == 1);
     array<int,81> mu{}; mu[1]=1;
     for(uint64_t n = 1; n <= 80; ++n){
-        uint64_t phi = 0, count = 0, sum = 0;
+        uint64_t phi = 0, sum = 0;
+        int count = 0;
         for(uint64_t d = 1; d <= n; ++d){
             phi += gcd(n, d) == 1;
             if(n % d == 0){ ++count; sum += d; if(d<n)mu[n]-=mu[d]; }
@@ -1844,7 +1849,12 @@ void check_pollard_one(){
     auto fc=p.factorize_cnt(UINT64_MAX);
     CHECK(p.phi(fc)==9208981628670443520ull);
     CHECK(p.mobius(fc)==-1); CHECK(p.divisor_num(fc)==128);
-    CHECK(p.divisor_sum(fc)==12975236915480337152ull);
+    CHECK(p.divisor_sum(fc)==(__uint128_t(1) << 64) + 12975236915480337152ull);
+
+    constexpr array<pair<uint64_t,int>,2> large_sum_factors{{{2,62},{3,1}}};
+    constexpr __uint128_t large_sum = (__uint128_t(1) << 65) - 4;
+    static_assert(pr::divisor_sum(large_sum_factors)==large_sum);
+    CHECK(p.divisor_sum(3ull << 62)==large_sum);
 }
 
 template<class T>
@@ -1855,8 +1865,9 @@ concept pollard_public_internal = requires(T& p,vector<uint64_t>& v){p.dnc(2,v);
 void check_pollard_brent(){
     using pr=numeric_templates::_pr;
     static_assert(!pollard_public_internal<pr>);
-    static_assert(!pr::isprime(0) && !pr::isprime(1) && pr::isprime(2));
-    static_assert(pr::isprime(18446744073709551557ull) && !pr::isprime(3825123056546413051ull));
+    static_assert(default_initializable<pr> && !constructible_from<pr,uint64_t>);
+    static_assert(!pr::is_prime(0) && !pr::is_prime(1) && pr::is_prime(2));
+    static_assert(pr::is_prime(18446744073709551557ull) && !pr::is_prime(3825123056546413051ull));
 
     const vector<pair<uint64_t,vector<uint64_t>>> cases{
         {82861,{41,43,47}}, {41*41*41,{41,41,41}}, {10403,{101,103}},
@@ -1865,13 +1876,14 @@ void check_pollard_brent(){
         {UINT64_MAX,{3,5,17,257,641,65537,6700417}},
         {18446744073709551557ull,{18446744073709551557ull}}
     };
-    for(uint64_t seed:{0,1,9,418}){
-        pr p(seed);
+    pr p;
+    for(int i = 0;i < 4;i++){
         for(const auto& [n,expected]:cases)CHECK(p.factorize(n)==expected);
-        CHECK((p.factorize_cnt(41*41*43)==vector<pair<uint64_t,int>>{{41,2},{43,1}}));
-        CHECK(p.factorize(1).empty());
-        CHECK(p.phi(0)==0 && p.mobius(0)==0 && p.divisor_num(0)==0 && p.divisor_sum(0)==0);
     }
+    CHECK((p.factorize_cnt(41*41*43)==vector<pair<uint64_t,int>>{{41,2},{43,1}}));
+    CHECK(p.factorize(0).empty() && p.factorize_cnt(0).empty());
+    CHECK(p.factorize(1).empty());
+    CHECK(p.phi(0)==0 && p.mobius(0)==0 && p.divisor_num(0)==0 && p.divisor_sum(0)==0);
 }
 
 template<class T>
