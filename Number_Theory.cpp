@@ -525,7 +525,7 @@ public:
         return 1;
     }
 
-    vector <u64> factorize(u64 n){
+    vector <u64> factorize(u64 n){ // Expected O(n^(1/4) + k log k)
         if(n <= 1) return {};
         vector<u64> ret;
         dnc(n, ret);
@@ -533,7 +533,7 @@ public:
         return ret;
     }
 
-    vector <pair<u64, int>> factorize_cnt(u64 n){
+    vector <pair<u64, int>> factorize_cnt(u64 n){ // Expected O(n^(1/4) + k log k)
         auto f = factorize(n);
         vector<pair<u64, int>> ret;
         for(u64& p : f){
