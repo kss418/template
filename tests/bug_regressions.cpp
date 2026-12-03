@@ -3188,30 +3188,41 @@ void check_ccw_large_coordinates(){
     CHECK(ccw::ret({LLONG_MIN,0},{LLONG_MAX,1},{0,2})==1);
 }
 
-void check_dlog_phi(){
+void check_dlog_small_moduli(){
     numeric_templates::_dlog d;
-    for(auto [n,expected]:vector<pair<long long,long long>>{{1,1},{2,1},{7,6},{12,4},{36,12},{49,42},{100,40},{1000000007,1000000006}})
-        CHECK(d.phi(n)==expected);
-    d.factor(60);CHECK(d.prime==vector<long long>({2,3,5}));
-    d.factor(7);CHECK(d.prime==vector<long long>({7}));
+    CHECK(d.ret(1)==-1);
+    d.build(0,1);
+    CHECK(d.ret(-2)==0);
+    for(int m = 2;m <= 40;m++)for(int a = 0;a < m;a++){
+        d.build(a,m);
+        vector<int> expected(m,-1);
+        if(gcd(a,m)==1){
+            int cur = 1, exponent = 0;
+            do{
+                expected[cur] = exponent++;
+                cur = cur * a % m;
+            }while(cur != 1);
+        }
+        for(int b = 0;b < m;b++)CHECK(d.ret(b)==expected[b]);
+    }
 }
 
 void check_dlog_large_arithmetic(){
-    numeric_templates::_dlog d;
-    CHECK(d.pow(4294967290LL,2,4294967291LL)==1);
-    CHECK(d.pow(LLONG_MAX-1,2,LLONG_MAX)==1);
-    CHECK(d.sqrt(LLONG_MAX)==3037000499LL);
-    CHECK(d.sqrt(0)==0);CHECK(d.sqrt(1)==0);CHECK(d.sqrt(4)==1);CHECK(d.sqrt(9)==2);CHECK(d.sqrt(10)==3);
-    CHECK(d.ret(4294967290LL,4294967290LL,4294967291LL)==1);
-    CHECK(d.ret(4294967290LL,1,4294967291LL)==0);
-    for(long long p:{2,3,5,7,11,13,17,19,23,29,31})for(long long a=1;a<p;a++)for(long long b=0;b<p;b++){
-        long long expected=-1,cur=1;
-        for(long long exponent=0;exponent<p-1;exponent++){
-            if(cur==b){expected=exponent;break;}
-            cur=cur*a%p;
-        }
-        CHECK(d.ret(a,b,p)==expected);
-    }
+    constexpr long long p = 4294967291LL, q = 2147483647LL;
+    numeric_templates::_dlog d(-1,p*q);
+    CHECK(d.ret(p*q-1)==1);
+    CHECK(d.ret(1)==0);
+    CHECK(d.ret(2)==-1);
+    CHECK(d.ret(q)==-1);
+
+    d.build(p-1,p);
+    CHECK(d.ret(p-1)==1);
+    CHECK(d.ret(1)==0);
+
+    d.build(5,1LL<<62);
+    CHECK(d.ret(1776141834606079005LL)==(1LL<<59)+123);
+    CHECK(d.ret(1)==0);
+    CHECK(d.ret(3)==-1);
 }
 
 void check_dlog_normalized_target(){
@@ -3221,8 +3232,10 @@ void check_dlog_normalized_target(){
         {2,9,7,1},{2,-5,7,1},{2,11,7,2},{2,-3,7,2},
         {2,10,7,-1},{2,-4,7,-1},{2,7,7,-1},
         {2,LLONG_MAX-6,7,0},{2,LLONG_MIN+2,7,0},
-        {2,14,13,0},{2,-11,13,1},{3,16,13,1},{3,-4,13,2},{3,15,13,-1}})
-        CHECK(d.ret(a,b,p)==expected);
+        {2,14,13,0},{2,-11,13,1},{3,16,13,1},{3,-4,13,2},{3,15,13,-1}}){
+        d.build(a,p);
+        CHECK(d.ret(b)==expected);
+    }
 }
 
 void check_dot_api(){
@@ -3354,7 +3367,7 @@ int main(){
         {"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
         {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"inter_regressions",check_inter_regressions},{"inter_locations",check_inter_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"dot_api",check_dot_api},
-        {"dlog_phi",check_dlog_phi},{"dlog_large_arithmetic",check_dlog_large_arithmetic},
+        {"dlog_small_moduli",check_dlog_small_moduli},{"dlog_large_arithmetic",check_dlog_large_arithmetic},
         {"dlog_normalized_target",check_dlog_normalized_target},{"area_translated",check_area_translated},
         {"suffix_array_bytes",check_suffix_array_bytes},{"string_build_api",check_string_build_api},{"lcs_build_api",check_lcs_build_api}}){
         try { test(); cout << "PASS " << name << '\n'; }
