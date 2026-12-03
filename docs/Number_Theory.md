@@ -299,7 +299,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L572) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L564) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -344,7 +344,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L694) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L686) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 
