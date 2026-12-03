@@ -319,27 +319,35 @@ public:
 //이산 로그
 // https://github.com/kss418/template/blob/master/docs/Number_Theory.md#discrete-logarithm
 class _dlog{
-public:
-    map<ll, ll> num; vector <ll> prime;
-    _dlog(){};
+private:
+    struct table{
+        ll p, mx, pk;
+        map <ll, ll> num;
+        _dynamic_mint step;
+    };
 
-    void factor(ll p){ // 소인수분해
-        prime.clear();  
+    vector <table> tables;
+    vector <ll> primes;
+    _dynamic_mint a_mod, inv_a;
+    ll m = 0, order = 0;
+    void factor(ll p){ // O(sqrt(p))
+        primes.clear();
         for(ll i = 2;i <= p / i;i++){
             if(p % i) continue;
-            prime.push_back(i);
+            primes.push_back(i);
             while(p % i == 0) p /= i;
         }
-        if(p > 1) prime.push_back(p);
+        if(p > 1) primes.push_back(p);
     }
 
-    ll phi(ll p){ 
-        factor(p); ll ret = p;
-        for(auto& i : prime) ret /= i, ret *= i - 1;
+    ll phi(ll p){ // O(sqrt(p))
+        ll ret = p;
+        factor(p);
+        for(ll i : primes) ret /= i, ret *= i - 1;
         return ret;
     }
 
-    ll sqrt(ll num){
+    ll sqrt(ll num){ // O(log num)
         ll lo = 0, hi = num;
         while(hi > lo){
             ll mid = midpoint(hi, lo);
@@ -349,31 +357,78 @@ public:
         return lo;
     }
 
-    ll pow(ll a, ll b, ll p){
-        ll ret = 1 % p; a %= p;
-        if(a < 0) a += p;
-        while(b){
-            if(b & 1) ret = (i128)ret * a % p;
-            a = (i128)a * a % p; b >>= 1;
-        }      
-        return ret;
-    }
-    
-    ll ret(ll a, ll b, ll p) { // a^x = b (mod p), ret x
-        b %= p;
-        if(b < 0) b += p;
-        ll mx = sqrt(phi(p)) + 1; num.clear();
-        ll inv = pow(a, p - 2, p), cur = b;
-        for(ll i = 0;i < mx;i++) {
-            if(num.find(cur) == num.end()) num[cur] = i;
-            cur = (i128)cur * inv % p;
-        }
-        ll step = pow(a, mx, p);
-        cur = 1; for(ll i = 0;i < mx;i++){
-            if(num.find(cur) != num.end()) return i * mx + num[cur];
-            cur = (i128)cur * step % p;
+    ll bsgs(_dynamic_mint cur, const table& t) const{ // O(sqrt(p) log p)
+        for(ll i = 0;i < t.mx;i++){
+            auto it = t.num.find(cur.v);
+            if(it != t.num.end()) return i * t.mx + it->y;
+            cur *= t.step;
         }
         return -1;
+    }
+
+    void build_table(ll p){ // O(log m + sqrt(p) log p)
+        ll mx = sqrt(p) + 1, pk = 1;
+        for(ll i = order;i % p == 0;i /= p) pk *= p;
+
+        auto base = a_mod.pow(order / p);
+        auto& t = tables.emplace_back(table{p, mx, pk, {}, base.pow(mx).inv()});
+        _dynamic_mint cur(1, m);
+        for(ll i = 0;i < mx;i++){
+            t.num.try_emplace(cur.v, i);
+            cur *= base;
+        }
+    }
+
+    ll lift(const _dynamic_mint& b_mod, const table& t) const{
+        ll p = t.p, sum = 0;
+        for(ll mul = 1;mul < t.pk;mul *= p){
+            auto shifted = b_mod * inv_a.pow(sum);
+            auto target = shifted.pow(order / (mul * p));
+            ll now = bsgs(target, t);
+            if(now == -1) return -1;
+            sum += now * mul;
+        }
+        return sum;
+    }
+public:
+    _dlog(ll a = 0, ll m = 0){ build(a, m); }
+    void build(ll a, ll m){
+        this->m = m;
+        order = 0; tables.clear();
+        if(m <= 1) return;
+
+        a_mod = _dynamic_mint(a, m);
+        if(gcd(a_mod.v, a_mod.mod) != 1) return;
+        inv_a = a_mod.inv();
+
+        order = phi(m); factor(order);
+        for(ll p : primes){
+            while(order % p == 0 && a_mod.pow(order / p) == 1) order /= p;
+        }
+
+        for(ll p : primes){
+            if(order % p) continue;
+            build_table(p);
+        }
+    }
+
+    ll ret(ll b) const{ 
+        if(m == 1) return 0;
+        if(!order) return -1;
+
+        _dynamic_mint b_mod(b, m);
+        if(gcd(b_mod.v, b_mod.get_mod()) != 1) return -1;
+
+        _crt crt;
+        for(const auto& t : tables){
+            ll sum = lift(b_mod, t);
+            if(sum == -1) return -1;
+            crt.add(sum, t.pk);
+        }
+
+        crt.build();
+        ll result = crt.ret().get_value();
+        return a_mod.pow(result) == b_mod ? result : -1;
     }
 };
 
