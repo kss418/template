@@ -228,38 +228,37 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 소수 모듈러에서 `a^x ≡ b (mod p)`를 만족하는 가장 작은 음이 아닌 지수 `x`를 baby-step giant-step으로 구한다. [소스](../Number_Theory.cpp#L321) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L321) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
 
 ### Discrete Logarithm API
 
-`ret(a, b, p)`는 소수 `2 <= p <= LLONG_MAX`와 `a % p != 0`인 밑을 받는다. `a`, `b`는 음수도 가능하며 모듈러 나머지로 처리한다. 해가 있으면 결과는 `0 <= x < ord_p(a)`이고, `ord_p(a)`는 `a`의 곱셈 위수다. `a`가 원시근이면 모든 0이 아닌 나머지에 해가 있다. `b ≡ 0 (mod p)`를 포함해 해가 없으면 `-1`을 반환한다.
+`m > 1`에서 밑 `a`와 `m`은 서로소여야 한다. 합성수 모듈러도 쓸 수 있다. `a`와 `b`는 음수도 허용하며 `[0, m)`의 나머지로 정규화한다. 같은 `(a, m)`에 대해 전처리한 표를 여러 `ret(b)` 호출에서 재사용한다.
 
-`ret()`은 호출마다 소인수와 탐색 표를 다시 계산한다. `K`는 호출 직전에 `num`에 들어 있던 항목 수다. 입력이 유효하면 탐색 표의 공간은 `O(sqrt(p))`다.
+표의 합은 `a`의 곱셈 위수에 포함된 서로 다른 소인수 `p`에 대해 계산하며, `e`는 각 소인수의 지수다. 전처리한 탐색 표는 `O(Σ √p)` 공간을 쓴다.
 
-| 함수·멤버 | 동작 | 시간 |
+| 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_dlog()` | 빈 소인수 목록과 탐색 표를 만든다. | `O(1)` |
-| `ret(ll a, ll b, ll p)` | 최소 지수 또는 `-1`을 `ll`로 반환한다. | 최악 `O(K + √p log p)` |
-| `factor(ll p)` | `p >= 1`의 서로 다른 소인수를 시험 나눗셈으로 구해 `prime`에 오름차순으로 저장한다. | `O(√p)` |
-| `phi(ll p)` | `p >= 1`의 오일러 피 함수 값을 `ll`로 반환하고 `prime`을 갱신한다. | `O(√p)` |
-| `sqrt(ll num)` | `num > 0`이면 `r² < num`인 가장 큰 음이 아닌 정수 `r`을 반환한다. `num == 0`이면 `0`이다. | `O(log num)` |
-| `pow(ll a, ll b, ll p)` | `a^b mod p`를 `[0, p)` 범위의 `ll`로 반환한다. `b >= 0`, `p >= 1`이어야 한다. | `O(log b)` |
-| `prime` | 마지막 소인수분해의 서로 다른 소인수를 담는 `vector<ll>`이다. | 벡터 연산에 따름 |
-| `num` | 마지막 `ret()`에서 만든 `map<ll, ll>` 탐색 표다. 나머지 `b · a^(-j) mod p`마다 탐색 범위 안의 가장 작은 `j`를 저장한다. | 맵 연산에 따름 |
+| `_dlog()` | 빈 객체를 생성한다. `build(a, m)`으로 전처리할 수 있다. | `O(1)` |
+| `_dlog(ll a, ll m)` | 생성하면서 `build(a, m)`을 호출한다. | `build()`와 동일 |
+| `build(ll a, ll m)` | 밑과 모듈러를 교체하고 탐색 표를 다시 만든다. `m`과 `φ(m)`은 시험 나눗셈으로 분해한다. | `O(√m + log² m + Σ √p log p)` + 기존 표 정리 비용 |
+| `ret(ll b) const` | 가장 작은 음이 아닌 지수를 `ll`로 반환한다. `m = 1`이면 `0`, 해가 없거나 유효한 전처리가 없으면 `-1`을 반환한다. | `O(log m + Σ e(log m + √p log p))` |
 
 ### 사용 예시
 
 ```cpp
-_dlog d;
-assert(d.ret(2, -3, 7) == 2);
-assert(d.ret(-2, 4, 7) == 2);
-assert(d.ret(2, 8, 7) == 0);
-assert(d.ret(2, 3, 7) == -1);
+_dlog d(2, 7);
+assert(d.ret(-3) == 2);
+assert(d.ret(8) == 0);
+assert(d.ret(3) == -1);
+
+d.build(2, 15); // 합성수 모듈러로 다시 전처리
+assert(d.ret(8) == 3);
+assert(d.ret(7) == -1);
 ```
 
 ## Pollard Rho
 
-`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L382) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
+`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L440) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
 
 ### Pollard Rho API
 
@@ -299,7 +298,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L527) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L585) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -344,7 +343,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L649) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L707) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 
