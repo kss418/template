@@ -487,7 +487,7 @@ private:
 
     void dnc(u64 n, vector<u64>& ret){
         if(n == 1) return;
-        if(isprime(n)){
+        if(is_prime(n)){
             ret.push_back(n);
             return;
         }
@@ -496,10 +496,9 @@ private:
         dnc(p, ret); dnc(n / p, ret);
     }
 public:
-    _pr() : _pr((u64)chrono::steady_clock::now().time_since_epoch().count()){}
-    explicit _pr(u64 seed) : rnd(seed){}
+    _pr() : rnd((u64)chrono::steady_clock::now().time_since_epoch().count()){}
 
-    static constexpr bool isprime(u64 n){
+    static constexpr bool is_prime(u64 n){
         if(n < 2) return 0;
         for(u64 i : small_primes){
             if(n == i) return 1;
@@ -526,7 +525,8 @@ public:
         return 1;
     }
 
-    vector <u64> factorize(u64 n){ // 소인수분해 (n >= 1)
+    vector <u64> factorize(u64 n){
+        if(n <= 1) return {};
         vector<u64> ret;
         dnc(n, ret);
         sort(all(ret));
@@ -559,15 +559,15 @@ public:
         return fc.size() % 2 ? -1 : 1;
     }
 
-    u64 divisor_num(u64 n){ return n ? divisor_num(factorize_cnt(n)) : 0; }
-    static constexpr u64 divisor_num(span<const pair<u64, int>> fc){ // O(fc.size())
-        u64 ret = 1;
+    int divisor_num(u64 n){ return n ? divisor_num(factorize_cnt(n)) : 0; }
+    static constexpr int divisor_num(span<const pair<u64, int>> fc){ // O(fc.size())
+        int ret = 1;
         for(auto [p, c] : fc) ret *= c + 1;
         return ret;
     }
 
-    u64 divisor_sum(u64 n){ return n ? divisor_sum(factorize_cnt(n)) : 0; }
-    static constexpr u64 divisor_sum(span<const pair<u64, int>> fc){ // O(sum of exponents)
+    u128 divisor_sum(u64 n){ return n ? divisor_sum(factorize_cnt(n)) : 0; }
+    static constexpr u128 divisor_sum(span<const pair<u64, int>> fc){ // O(sum of exponents)
         u128 ret = 1;
         for(auto [p, c] : fc){
             u128 now = 1, cur = 1;
@@ -577,7 +577,7 @@ public:
             }
             ret *= now;
         }
-        return (u64)ret;
+        return ret;
     }
 };
 

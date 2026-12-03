@@ -264,15 +264,14 @@ assert(d.ret(7) == -1);
 
 ### Pollard Rho API
 
-`u64`는 `uint64_t`다. 소수 판정은 `0`부터 `UINT64_MAX`까지, 소인수분해는 `1`부터 `UINT64_MAX`까지 받는다. `1`의 분해는 빈 벡터이고 소수 `p`는 `{p}`로 분해된다. 부호 있는 입력을 다룰 때는 호출자가 절댓값을 `u64`로 만들고 부호를 따로 처리한다.
+`factorize()`와 `factorize_cnt()`는 `0`과 `1`에서 빈 벡터를 반환한다. 부호 있는 입력은 절댓값을 `u64`로 넘긴다.
 
 `k`는 중복을 포함한 소인수 개수다. 분해 과정의 소수 판정 비용은 `O(k log n)`이다. 합성수에서 인수를 찾는 시간은 Pollard Rho의 난수 선택과 재시도 횟수에 따라 달라진다. 표의 분해 비용에는 이 탐색과 분해 결과의 정렬이 들어간다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_pr()` | 시계값을 난수 생성기의 시드로 쓴다. | `O(1)` |
-| `explicit _pr(u64 seed)` | 지정한 시드로 난수 생성기를 초기화한다. | `O(1)` |
-| `isprime(u64 n)` | 정적 `constexpr` 함수로 소수 여부를 반환한다. `0`과 `1`은 `false`다. | `O(log n)` |
+| `is_prime(u64 n)` | 정적 `constexpr` 함수로 소수 여부를 반환한다. `0`과 `1`은 `false`다. | `O(log n)` |
 | `factorize(u64 n)` | 소인수를 중복을 포함해 오름차순인 `vector<u64>`로 반환한다. | Pollard Rho 탐색 및 소수 판정에 정렬 `O(k log k)` 추가 |
 | `factorize_cnt(u64 n)` | 서로 다른 소수 `p`의 지수 `e`를 묶어 `vector<pair<u64, int>>`로 반환한다. 쌍은 `p`의 오름차순이다. | 분해 비용에 `O(k)` 추가 |
 
@@ -282,14 +281,14 @@ assert(d.ret(7) == -1);
 | --- | --- | --- |
 | `phi(n)` / `phi(fc)` | 오일러 피 함수 `φ(n)`을 `u64`로 반환한다. | `O(k)` |
 | `mobius(n)` / `mobius(fc)` | 제곱 소인수가 있으면 `0`, 그 외에는 서로 다른 소인수가 홀수 개면 `-1`, 짝수 개면 `1`을 `int`로 반환한다. | `O(fc.size())` |
-| `divisor_num(n)` / `divisor_num(fc)` | 양의 약수 개수를 `u64`로 반환한다. | `O(fc.size())` |
-| `divisor_sum(n)` / `divisor_sum(fc)` | 양의 약수 합을 `u64`로 반환한다. 합이 범위를 넘으면 하위 64비트가 반환된다. | `O(k)` |
+| `divisor_num(n)` / `divisor_num(fc)` | 양의 약수 개수를 `int`로 반환한다. | `O(fc.size())` |
+| `divisor_sum(n)` / `divisor_sum(fc)` | 양의 약수 합을 `__uint128_t`로 반환한다. | `O(k)` |
 
 ### 사용 예시
 
 ```cpp
-_pr factorizer(42);
-static_assert(_pr::isprime(18446744073709551557ULL));
+_pr factorizer;
+static_assert(_pr::is_prime(18446744073709551557ULL));
 assert((factorizer.factorize(82861) == vector<u64>{41, 43, 47}));
 
 auto factors = factorizer.factorize_cnt(360);
