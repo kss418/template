@@ -22,23 +22,23 @@ private:
         mint key, inv;
         _core() = default;
         _core(int key) : key(key){ // O(n)
-            assert(mod > 1); assert(this->key.v > 0);
+            assert(mod > 1); assert(this->key.get_value() > 0);
             pre.clear(); pw.clear(); ipw.clear();
             pw.push_back(1); ipw.push_back(1); inv = this->key.inv();
         }
 
         void ensure_pw(int k){
             while((int)pw.size() <= k){
-                pw.push_back((mint(pw.back()) * key).v);
-                ipw.push_back((mint(ipw.back()) * inv).v);
+                pw.push_back((mint(pw.back()) * key).get_value());
+                ipw.push_back((mint(ipw.back()) * inv).get_value());
             }
         }
 
         int size() const{ return (int)pre.size(); }
         void push_back(int v){ // O(1)
             mint now = v; ensure_pw(size());
-            if(pre.empty()) pre.push_back(now.v);
-            else pre.push_back((mint(pre.back()) + now * pw[size()]).v);
+            if(pre.empty()) pre.push_back(now.get_value());
+            else pre.push_back((mint(pre.back()) + now * pw[size()]).get_value());
         }
 
         void pop_back(){ // O(1)
@@ -50,7 +50,7 @@ private:
             mint ret = pre[r];
             if(l > 0) ret -= pre[l - 1];
             ret *= ipw[l];
-            return ret.v;
+            return ret.get_value();
         }
     }; pair <_core<mod1>, _core<mod2>> arr;
 public:
@@ -101,8 +101,8 @@ private:
             bit.assign(n, 0); arr.assign(n, 0);
             pw.assign(n, 1); ipw.assign(n, 1);
             for(int i = 1;i < n;i++){
-                pw[i] = (mint(pw[i - 1]) * this->key).v;
-                ipw[i] = (mint(ipw[i - 1]) * inv).v;
+                pw[i] = (mint(pw[i - 1]) * this->key).get_value();
+                ipw[i] = (mint(ipw[i - 1]) * inv).get_value();
             }
         }
 
@@ -110,22 +110,22 @@ private:
         void build(int size, const F& value){ // O(n)
             n = max(n, 2 * size + 5); s = 0; sz = size;
             while((int)pw.size() < n){
-                pw.push_back((mint(pw.back()) * key).v);
-                ipw.push_back((mint(ipw.back()) * inv).v);
+                pw.push_back((mint(pw.back()) * key).get_value());
+                ipw.push_back((mint(ipw.back()) * inv).get_value());
             }
             bit.assign(n, 0); arr.assign(n, 0);
             for(int i = 0;i < size;i++){
-                mint now = value(i); arr[i] = now.v; bit[i] = (now * pw[i]).v;
+                mint now = value(i); arr[i] = now.get_value(); bit[i] = (now * pw[i]).get_value();
             }
             for(int i = 0;i < n;i++){
                 int j = i | (i + 1);
-                if(j < n) bit[j] = (mint(bit[j]) + bit[i]).v;
+                if(j < n) bit[j] = (mint(bit[j]) + bit[i]).get_value();
             }
         }
 
         void set(int idx, ll v){ // O(log n)
             mint now = v, diff = now - arr[idx];
-            arr[idx] = now.v; add(idx, diff * pw[idx]);
+            arr[idx] = now.get_value(); add(idx, diff * pw[idx]);
         }
 
         void clear(int idx){ // O(log n)
@@ -135,7 +135,7 @@ private:
 
         void add(int idx, mint v){ // O(log n)
             for(int i = idx;i < n;i = (i | (i + 1))){
-                bit[i] = (mint(bit[i]) + v).v;
+                bit[i] = (mint(bit[i]) + v).get_value();
             }
         }
     private:
@@ -159,8 +159,8 @@ private:
 
         int ret(int l, int r) const{ // O(log n)
             l = (s + l) % n; r = (s + r) % n;
-            if(l <= r) return range(l, r).v;
-            return (range(l, n - 1) + range(0, r) * pw[n - l]).v;
+            if(l <= r) return range(l, r).get_value();
+            return (range(l, n - 1) + range(0, r) * pw[n - l]).get_value();
         }
     }; pair <_core<mod1>, _core<mod2>> arr;
 public:

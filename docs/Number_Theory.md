@@ -12,8 +12,9 @@
 
 | 함수·연산 | 동작 | 시간 |
 | --- | --- | --- |
-| `_mint(T x = 0)`, `a = x` | 정수 `x`를 정규화해 생성하거나 대입한다. 기본 생성값은 `0`이다. | `O(1)` |
-| `get_mod()`, `a.v` | 정적 함수 `get_mod()`로 모듈러를, 공개 멤버 `v`로 저장된 나머지를 읽는다. 둘 다 `u64`다. | `O(1)` |
+| `_mint(i128 x = 0)`, `a = x` | 정수 `x`를 정규화해 생성하거나 대입한다. 기본 생성값은 `0`이다. | `O(1)` |
+| `get_mod()` | 컴파일 타임 모듈러를 `u64`로 반환하는 정적 함수다. | `O(1)` |
+| `a.get_value()` | 저장된 나머지를 `u64`로 반환한다. | `O(1)` |
 | `norm(i128 x)` | 정수 `x`의 정규화된 나머지를 `u64`로 반환하는 정적 함수다. | `O(1)` |
 | `gcd(u64 a, u64 b)` | 확장 유클리드 알고리즘으로 `{g, x, y}`를 반환한다. `g = gcd(a, b)`는 `u64`이고 `a*x + b*y = g`를 만족하는 계수는 `i128`이다. | `O(log min(a, b))` |
 | `a.inv()` | `a`의 모듈러 역원을 반환한다. | `O(log mod)` |
@@ -32,7 +33,7 @@ static_assert(mint::get_mod() == 12);
 static_assert(mint(5).inv() == 5);
 
 mint a = -5;
-assert(a.v == 7 && 3 + a == 10);
+assert(a.get_value() == 7 && 3 + a == 10);
 assert(a / 5 == 11 && a.pow(2) == 1);
 
 istringstream in("-9");
@@ -48,16 +49,17 @@ assert(out.str() == "3");
 
 ### Dynamic Modint API
 
-각 객체는 공개 `u64` 멤버 `mod`와 `[0, mod)`의 나머지 `v`를 갖는다. 모듈러를 바꿀 때는 원래 정수와 새 모듈러로 만든 객체를 대입한다. 다른 객체와 이전 복사본은 각각 저장된 모듈러로 계속 계산한다.
+각 객체는 모듈러와 `[0, mod)`의 나머지를 저장한다. 모듈러를 바꿀 때는 원래 정수와 새 모듈러로 만든 객체를 대입한다. 다른 객체와 이전 복사본은 각각 저장된 모듈러로 계속 계산한다.
 
 정수 인자의 범위는 고정 모듈러 정수와 같다. 산술에서는 두 모듈러 정수의 `mod`가 같아야 하며, 구현은 이를 `assert`로 확인한다. 한쪽이 정수이면 상대 객체의 모듈러로 정규화한다. 역원과 나눗셈에는 정규화된 대상 값이 `0`이 아니고 모듈러와 서로소여야 한다. 입출력 외의 계산은 `constexpr`에서 사용할 수 있다. 아래의 `L`은 입출력에서 처리하는 문자 수다. [Modint](#modint)
 
 | 함수·연산 | 동작 | 시간 |
 | --- | --- | --- |
 | `_dynamic_mint()` | 모듈러 `1`, 나머지 `0`으로 생성한다. | `O(1)` |
-| `_dynamic_mint(T x, u64 mod)` | 양의 `mod`와 정수 `x`를 받아 정규화된 값을 생성한다. | `O(1)` |
+| `_dynamic_mint(i128 x, u64 mod)` | 양의 `mod`와 정수 `x`를 받아 정규화된 값을 생성한다. | `O(1)` |
 | `a = x`, `a = b` | 정수 `x`를 대입하면 `a`의 모듈러를 사용한다. 객체 `b`를 대입하면 `b`의 모듈러와 나머지를 복사한다. | `O(1)` |
-| `a.get_mod()`, `a.v` | 현재 모듈러와 저장된 나머지를 각각 `u64`로 읽는다. | `O(1)` |
+| `a.get_mod()` | 현재 모듈러를 `u64`로 반환한다. | `O(1)` |
+| `a.get_value()` | 저장된 나머지를 `u64`로 반환한다. | `O(1)` |
 | `norm(i128 x, u64 mod)` | 양의 `mod`로 정규화한 `x`의 나머지를 `u64`로 반환하는 정적 함수다. | `O(1)` |
 | `gcd(u64 a, u64 b)` | 고정 모듈러 정수와 같은 정적 확장 유클리드 함수다. | `O(log min(a, b))` |
 | `a.inv()`, `a / b`, `a /= b` | 역원을 반환하거나 역원을 곱해 나눈다. `/=`는 `a`에 대입하고 참조를 반환한다. | `O(log mod)` |
@@ -74,8 +76,8 @@ using mint = _dynamic_mint;
 mint a(-1, 7);
 mint old = a;
 a = mint(-1, 11);
-assert(a.get_mod() == 11 && a.v == 10);
-assert(old.get_mod() == 7 && old.v == 6);
+assert(a.get_mod() == 11 && a.get_value() == 10);
+assert(old.get_mod() == 7 && old.get_value() == 6);
 assert(old != mint(6, 11));
 assert(9 / old == 5);
 
@@ -191,7 +193,7 @@ assert(!_gcd::solve(6, 5, 14)); // gcd(6, 14)는 5를 나누지 못한다.
 | --- | --- | --- |
 | `add(ll a, ll m)` | 합동식 `x ≡ a (mod m)`을 추가한다. | `O(1)` amortized |
 | `add(pll a)` | `{나머지, 모듈러}` 순서로 합동식을 추가한다. | `O(1)` amortized |
-| `add(const _dynamic_mint& a)` | `a.v`를 나머지, `a.mod`를 모듈러로 사용해 합동식을 추가한다. | `O(1)` amortized |
+| `add(const _dynamic_mint& a)` | `a`의 나머지와 모듈러로 합동식을 추가한다. | `O(1)` amortized |
 | `arr` | 저장한 합동식을 담는 `vector<_dynamic_mint>`다. | 벡터 연산에 따름 |
 | `clear()` | 조건을 모두 지우고 저장된 결과를 `{known, 0, 1}`로 초기화한다. | `O(k)` 상한 |
 | `build()` | 저장한 조건을 처음부터 차례대로 합치며, 모순이 생기면 중단한다. 조건이 없으면 `0 mod 1`을 저장한다. | 최악 `O(k + k log B)` |
@@ -228,7 +230,7 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L467) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L468) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
 
 스니펫은 `>>dynamic_mint` → `>>crt` → `>>pr` → `>>dlog` 순서로 넣는다. [Pollard Rho](#pollard-rho)
 
@@ -260,7 +262,7 @@ assert(d.ret(7) == -1);
 
 ## Pollard Rho
 
-`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L321) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
+`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L322) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
 
 ### Pollard Rho API
 
@@ -299,7 +301,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L564) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L565) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -344,7 +346,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L686) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L687) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 

@@ -298,7 +298,7 @@ public:
         for(int i = 0; i < n; i++){
             for(int k = 0; k < m; k++){
                 const mint v = at(i, k);
-                if(!v.v) continue;
+                if(!v.get_value()) continue;
                 for(int j = 0; j < ot.m; j++) ret.at(i, j) += v * ot.at(k, j);
             }
         }

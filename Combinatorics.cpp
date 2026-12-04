@@ -28,12 +28,12 @@ public:
 
     u64 comb(int n, int r) const{ // O(1)
         if(n < 0 || r < 0 || n < r) return 0;
-        return (fac[n] * ifac[r] * ifac[n - r]).v;
+        return (fac[n] * ifac[r] * ifac[n - r]).get_value();
     }
 
     u64 perm(int n, int r) const{ // O(1)
         if(n < 0 || r < 0 || n < r) return 0;
-        return (fac[n] * ifac[n - r]).v;
+        return (fac[n] * ifac[n - r]).get_value();
     }
 
     u64 multicomb(int n, int r) const{ // O(1)
@@ -43,8 +43,8 @@ public:
         return comb((int)total, r);
     }
 
-    u64 factorial(int n) const{ return fac[n].v; } // O(1)
-    u64 inv_factorial(int n) const{ return ifac[n].v; } // O(1)
+    u64 factorial(int n) const{ return fac[n].get_value(); } // O(1)
+    u64 inv_factorial(int n) const{ return ifac[n].get_value(); } // O(1)
 };
 
 // https://github.com/kss418/template/blob/master/docs/Combinatorics.md#lucas
@@ -64,7 +64,7 @@ public:
         this->mod = mod; fac.resize(mod); ifac.resize(mod);
         fac[0] = 1;
         for(int i = 1;i < mod;i++) fac[i] = (ll)fac[i - 1] * i % mod;
-        ifac[mod - 1] = _dynamic_mint(fac[mod - 1], mod).pow(mod - 2).v;
+        ifac[mod - 1] = _dynamic_mint(fac[mod - 1], mod).pow(mod - 2).get_value();
         for(int i = mod - 2;i >= 0;i--) ifac[i] = (ll)ifac[i + 1] * (i + 1) % mod;
     }
 
@@ -117,8 +117,8 @@ private:
         }
 
         int cal(int numerator, int denominator, int power) const{ // O(log mod + log power)
-            int inv = _dynamic_mint(denominator, mod).inv().v;
-            int factor = _dynamic_mint(p, mod).pow(power).v;
+            int inv = _dynamic_mint(denominator, mod).inv().get_value();
+            int factor = _dynamic_mint(p, mod).pow(power).get_value();
             return mul(mul(numerator, inv), factor);
         }
     public:
