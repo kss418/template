@@ -8,11 +8,11 @@
     "private:",
     "    using mint = _mint;",
     "    using u128 = __uint128_t;",
-    "public:",
     "    u64 v;",
-    "    template <integral T = int>",
-    "    constexpr _mint(T v = 0) : v(norm((i128)v)){}",
+    "public:",
+    "    constexpr _mint(i128 v = 0) : v(norm(v)){}",
     "    static constexpr u64 get_mod(){ return mod; }",
+    "    constexpr u64 get_value() const{ return v; }",
     "    static constexpr u64 norm(i128 x){ x %= mod; return (u64)(x < 0 ? x + mod : x); }",
     "    static constexpr tuple <u64, i128, i128> gcd(u64 a, u64 b){",
     "        if(!b) return {a, 1, 0};",
@@ -63,6 +63,6 @@
     "    friend istream& operator>>(istream& in, mint& a){ ll v; if(in >> v) a = v; return in; }",
     "};"
   ],
-  "description": "Fixed modular integer _mint<mod>: positive u64 compile-time modulus, constexpr integer construction/default zero, get_mod(), constexpr scalar arithmetic on both sides, inverse/pow(u64), equality/unary signs and streams. Independent of dynamic_mint; signed ll stream input domain."
+  "description": "Fixed modular integer _mint<mod>: positive u64 compile-time modulus, constexpr construction from i128 (default zero), get_mod()/get_value(), constexpr scalar arithmetic on both sides, inverse/pow(u64), equality/unary signs and streams. Independent of dynamic_mint; signed ll stream input domain."
 }
 }

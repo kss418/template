@@ -15,11 +15,11 @@ class _mint{
 private:
     using mint = _mint;
     using u128 = __uint128_t;
-public:
     u64 v;
-    template <integral T = int>
-    constexpr _mint(T v = 0) : v(norm((i128)v)){}
+public:
+    constexpr _mint(i128 v = 0) : v(norm(v)){}
     static constexpr u64 get_mod(){ return mod; }
+    constexpr u64 get_value() const{ return v; }
     static constexpr u64 norm(i128 x){ x %= mod; return (u64)(x < 0 ? x + mod : x); }
     static constexpr tuple <u64, i128, i128> gcd(u64 a, u64 b){
         if(!b) return {a, 1, 0};
@@ -75,6 +75,7 @@ class _dynamic_mint{
 private:
     using mint = _dynamic_mint;
     using u128 = __uint128_t;
+    u64 mod = 1, v = 0;
     template <class T> static constexpr bool arg = integral<T> || same_as<T, mint>;
     template <class A, class B> static constexpr bool args = arg<A> && arg<B> && (same_as<A, mint> || same_as<B, mint>);
     static constexpr u64 val(i128 a, u64 mod){ return norm(a, mod); }
@@ -85,11 +86,10 @@ private:
         else return mint((i128)a, b.mod);
     }
 public:
-    u64 mod = 1, v = 0;
     constexpr _dynamic_mint() = default;
-    template <integral T>
-    constexpr _dynamic_mint(T v, u64 mod) : mod(mod), v(norm((i128)v, mod)){}
+    constexpr _dynamic_mint(i128 v, u64 mod) : mod(mod), v(norm(v, mod)){}
     constexpr u64 get_mod() const{ return mod; }
+    constexpr u64 get_value() const{ return v; }
     static constexpr u64 norm(i128 x, u64 m){ x %= m; return (u64)(x < 0 ? x + m : x); }
     static constexpr tuple <u64, i128, i128> gcd(u64 a, u64 b){
         if(!b) return {a, 1, 0};
@@ -290,11 +290,12 @@ private:
     }
 
     static result merge(const result& a, const _dynamic_mint& b){
-        auto [g, cx, cy] = gcd(a.mod, (ll)b.mod);
-        ll diff = (ll)b.v - a.value;
+        ll b_mod = b.get_mod();
+        auto [g, cx, cy] = gcd(a.mod, b_mod);
+        ll diff = (ll)b.get_value() - a.value;
         if(diff % g) return {state::inconsistent, 0, 0};
-        i128 mod = (i128)a.mod / g * b.mod;
-        ll m = b.mod / g, k = (ll)((i128)(diff / g) * cx % m);
+        i128 mod = (i128)a.mod / g * b_mod;
+        ll m = b_mod / g, k = (ll)((i128)(diff / g) * cx % m);
         if(k < 0) k += m;
         ll v = (ll)((i128)a.value + (i128)a.mod * k);
         return {state::known, v, (ll)mod};
@@ -479,7 +480,7 @@ private:
 
     ll bsgs(_dynamic_mint cur, const table& t) const{ // O(sqrt(p) log p)
         for(int i = 0;i < t.mx;i++){
-            auto it = t.num.find(cur.v);
+            auto it = t.num.find(cur.get_value());
             if(it != t.num.end()) return 1LL * i * t.mx + it->y;
             cur *= t.step;
         }
@@ -497,7 +498,7 @@ private:
         auto& t = tables.emplace_back(table{p, pk, mx, {}, base.pow(mx).inv()});
         _dynamic_mint cur(1, m);
         for(int i = 0;i < mx;i++){
-            t.num.try_emplace(cur.v, i);
+            t.num.try_emplace(cur.get_value(), i);
             cur *= base;
         }
     }
@@ -522,7 +523,7 @@ public:
         if(m <= 1) return;
 
         a_mod = _dynamic_mint(a, m);
-        if(gcd(a_mod.v, a_mod.mod) != 1) return;
+        if(gcd(a_mod.get_value(), a_mod.get_mod()) != 1) return;
         inv_a = a_mod.inv();
 
         _pr pr;
@@ -545,7 +546,7 @@ public:
         if(!order) return -1;
 
         _dynamic_mint b_mod(b, m);
-        if(gcd(b_mod.v, b_mod.get_mod()) != 1) return -1;
+        if(gcd(b_mod.get_value(), b_mod.get_mod()) != 1) return -1;
 
         _crt crt;
         for(const auto& t : tables){
@@ -709,7 +710,7 @@ private:
         return ret;
     }
 
-    ll pow_mod(ll a, ll b, ll p){ return _dynamic_mint(a, p).pow(b).v; }
+    ll pow_mod(ll a, ll b, ll p){ return _dynamic_mint(a, p).pow(b).get_value(); }
     ll cal_phi(ll x){
         ll ret = x;
         for(ll i = 2;i * i <= x;i++){
@@ -738,7 +739,7 @@ private:
     ll cal(int cur, ll mod){
         if(mod == 1) return 0;
         if(arr[cur] == 1) return 1;
-        if(cur + 1 == arr.size()) return _dynamic_mint(arr[cur], mod).v;
+        if(cur + 1 == arr.size()) return _dynamic_mint(arr[cur], mod).get_value();
         if(tower_le(cur + 1, 100)) return pow_mod(arr[cur], cal_exact(cur + 1), mod);
         ll phi = cal_phi(mod), e = cal(cur + 1, phi) + 100 * phi;
         return pow_mod(arr[cur], e, mod);

@@ -7,6 +7,7 @@
     "private:",
     "    using mint = _dynamic_mint;",
     "    using u128 = __uint128_t;",
+    "    u64 mod = 1, v = 0;",
     "    template <class T> static constexpr bool arg = integral<T> || same_as<T, mint>;",
     "    template <class A, class B> static constexpr bool args = arg<A> && arg<B> && (same_as<A, mint> || same_as<B, mint>);",
     "    static constexpr u64 val(i128 a, u64 mod){ return norm(a, mod); }",
@@ -17,11 +18,10 @@
     "        else return mint((i128)a, b.mod);",
     "    }",
     "public:",
-    "    u64 mod = 1, v = 0;",
     "    constexpr _dynamic_mint() = default;",
-    "    template <integral T>",
-    "    constexpr _dynamic_mint(T v, u64 mod) : mod(mod), v(norm((i128)v, mod)){}",
+    "    constexpr _dynamic_mint(i128 v, u64 mod) : mod(mod), v(norm(v, mod)){}",
     "    constexpr u64 get_mod() const{ return mod; }",
+    "    constexpr u64 get_value() const{ return v; }",
     "    static constexpr u64 norm(i128 x, u64 m){ x %= m; return (u64)(x < 0 ? x + m : x); }",
     "    static constexpr tuple <u64, i128, i128> gcd(u64 a, u64 b){",
     "        if(!b) return {a, 1, 0};",
@@ -88,6 +88,6 @@
     "    friend istream& operator>>(istream& in, mint& a){ ll v; if(in >> v) a = v; return in; }",
     "};"
   ],
-  "description": "Dynamic modular integer with u64 modulus/value/pow exponent and get_mod(); constexpr construction/arithmetic/inverse/pow. Value construction/assignment require integral types with signed i128 normalization; unsigned 128-bit products and signed Bezout coefficients. Arithmetic accepts signed/unsigned 64-bit integers on either side. Stream input keeps the signed ll domain; moduli must be positive and divisors invertible."
+  "description": "Dynamic modular integer with u64 modulus/value/pow exponent and get_mod()/get_value(); constexpr construction/arithmetic/inverse/pow. Constructor takes i128; scalar assignment requires integral input; unsigned 128-bit products and signed Bezout coefficients. Arithmetic accepts signed/unsigned 64-bit integers on either side. Stream input keeps the signed ll domain; moduli must be positive and divisors invertible."
 }
 }

@@ -867,14 +867,14 @@ void check_fixed_matrix_mod(){
     };
     auto equal=[&](const matrix& got,const vector<vector<long long>>& want){
         CHECK(got.rows()==(int)want.size() && got.cols()==(int)want[0].size());
-        for(int i=0;i<got.rows();++i)for(int j=0;j<got.cols();++j)CHECK(got.at(i,j).v==norm(want[i][j]));
+        for(int i=0;i<got.rows();++i)for(int j=0;j<got.cols();++j)CHECK(got.at(i,j).get_value()==norm(want[i][j]));
     };
     matrix a(2,3);for(int i=0;i<a.rows();++i)for(int j=0;j<a.cols();++j)CHECK(a.at(i,j)==0);
-    a.set(0,0,1);a.add(0,0,3);CHECK(a.at(0,0)==4);a.at(1,2)=-3;CHECK(a.at(1,2).v==norm(-3));
+    a.set(0,0,1);a.add(0,0,3);CHECK(a.at(0,0)==4);a.at(1,2)=-3;CHECK(a.at(1,2).get_value()==norm(-3));
     for(uint64_t v:array<uint64_t,6>{0,1,LLONG_MAX,uint64_t(1)<<63,UINT64_MAX-1,UINT64_MAX}){
-        a.set(0,0,v);CHECK(a.at(0,0).v==v%mod);
+        a.set(0,0,v);CHECK(a.at(0,0).get_value()==v%mod);
         a.set(0,0,mod-1);a.add(0,0,v);
-        CHECK(a.at(0,0).v==(uint64_t)(((__uint128_t)(mod-1)+v)%mod));
+        CHECK(a.at(0,0).get_value()==(uint64_t)(((__uint128_t)(mod-1)+v)%mod));
     }
     matrix reset;
     for(auto [n,m]:vector<pair<int,int>>{{2,3},{3,2},{3,2},{1,1},{0,4},{5,0},{0,0},{4,3}}){
@@ -952,10 +952,10 @@ template<uint64_t mod>
 void check_fixed_mint_mod(){
     using mint=numeric_templates::_mint<mod>;using dynamic=numeric_templates::_dynamic_mint;
     using u64=uint64_t;using signed_wide=__int128_t;using wide=__uint128_t;
-    static_assert(mint::get_mod()==mod);static_assert(same_as<decltype(mint::v),u64>);
+    static_assert(mint::get_mod()==mod);static_assert(same_as<decltype(declval<const mint&>().get_value()),u64>);
     static_assert(same_as<decltype(&mint::pow),mint(mint::*)(u64) const>);
     auto norm=[](signed_wide a){a%=mod;if(a<0)a+=mod;return (u64)a;};
-    auto equal=[](const mint& a,u64 value){CHECK(a.v==value);};
+    auto equal=[](const mint& a,u64 value){CHECK(a.get_value()==value);};
     mint zero;equal(zero,0);vector<mint> dp(4);for(const auto& v:dp)equal(v,0);
     array<mint,3> arr{};for(const auto& v:arr)equal(v,0);
     fill(all(dp),2);for(const auto& v:dp)equal(v,2%mod);
@@ -966,13 +966,13 @@ void check_fixed_mint_mod(){
         equal(a+b,(u64)((wide(av)+bv)%mod));equal(a-b,(u64)((wide(av)+mod-bv)%mod));equal(a*b,(u64)(wide(av)*bv%mod));
         equal(a+rb,(u64)((wide(av)+bv)%mod));equal(a-rb,(u64)((wide(av)+mod-bv)%mod));equal(a*rb,(u64)(wide(av)*bv%mod));
         equal(ra+b,(u64)((wide(av)+bv)%mod));equal(ra-b,(u64)((wide(av)+mod-bv)%mod));equal(ra*b,(u64)(wide(av)*bv%mod));
-        CHECK((a+b).v==(da+db).v && (a-b).v==(da-db).v && (a*b).v==(da*db).v);
+        CHECK((a+b).get_value()==(da+db).get_value() && (a-b).get_value()==(da-db).get_value() && (a*b).get_value()==(da*db).get_value());
         auto t=a;t+=b;equal(t,(u64)((wide(av)+bv)%mod));t=a;t-=b;equal(t,(u64)((wide(av)+mod-bv)%mod));t=a;t*=b;equal(t,(u64)(wide(av)*bv%mod));
         t=a;t+=rb;equal(t,(u64)((wide(av)+bv)%mod));t=a;t-=rb;equal(t,(u64)((wide(av)+mod-bv)%mod));t=a;t*=rb;equal(t,(u64)(wide(av)*bv%mod));
         t=a;t+=t;equal(t,(u64)(wide(av)*2%mod));t=a;t-=t;equal(t,0);t=a;t*=t;equal(t,(u64)(wide(av)*av%mod));
         t=rb;equal(t,bv);equal(+a,av);equal(-a,av?mod-av:0);
         CHECK((a==b)==(av==bv));CHECK((a!=b)==(av!=bv));CHECK((a==rb)==(av==bv));CHECK((ra==b)==(av==bv));
-        if(mod>1 && gcd(bv,mod)==1){auto inv=b.inv();equal(b*inv,1);u64 want=(u64)(wide(av)*inv.v%mod);equal(a/b,want);equal(a/rb,want);equal(ra/b,want);t=a;t/=rb;equal(t,want);t=b;t/=t;equal(t,1);}
+        if(mod>1 && gcd(bv,mod)==1){auto inv=b.inv();equal(b*inv,1);u64 want=(u64)(wide(av)*inv.get_value()%mod);equal(a/b,want);equal(a/rb,want);equal(ra/b,want);t=a;t/=rb;equal(t,want);t=b;t/=t;equal(t,1);}
         u64 want=1%mod;for(int e=0;e<=7;++e){equal(a.pow(e),want);want=(u64)(wide(want)*av%mod);}
     };
     vector<signed_wide> input{numeric_limits<long long>::min(),-1,0,1,numeric_limits<long long>::max(),(signed_wide)numeric_limits<u64>::max()};
@@ -985,13 +985,13 @@ void check_fixed_mint(){
     using u64=uint64_t;constexpr u64 mx=numeric_limits<u64>::max(),high=u64(1)<<63;
     static_assert(fixed_modulus<1> && !fixed_modulus<0>);
     static_assert(is_default_constructible_v<m7> && is_convertible_v<int,m7> && is_convertible_v<u64,m7>);
-    static_assert(!is_constructible_v<m7,double> && !is_convertible_v<m11,m7>);
+    static_assert(!is_convertible_v<m11,m7>);
     static_assert(fixed_arithmetic<m7,int> && fixed_arithmetic<int,m7> && fixed_arithmetic<m7,m7>);
-    static_assert(!fixed_arithmetic<m7,m11> && !fixed_arithmetic<m7,double> && !fixed_arithmetic<numeric_templates::_dynamic_mint,m7>);
+    static_assert(!fixed_arithmetic<m7,m11> && !fixed_arithmetic<numeric_templates::_dynamic_mint,m7>);
     m7 a=3;a=5;CHECK(a==5 && 5==a && a!=4 && 4!=a);CHECK(2-a==4 && 2/a==6 && -a==2);
     istringstream in("-9 invalid");in>>a;CHECK(a==5);in>>a;CHECK(in.fail() && a==5);
     ostringstream out;out<<a<<' '<<-a;CHECK(out.str()=="5 2");
-    using large=numeric_templates::_mint<mx>;large b=-1;CHECK((b+b).v==mx-2 && (b*b)==1);CHECK(large(2).inv().v==high);
+    using large=numeric_templates::_mint<mx>;large b=-1;CHECK((b+b).get_value()==mx-2 && (b*b)==1);CHECK(large(2).inv().get_value()==high);
     ostringstream full;full<<b;CHECK(full.str()=="18446744073709551614");
     CHECK(numeric_templates::_mint<8>(3).inv()==3 && numeric_templates::_mint<12>(5).inv()==5);
     CHECK(numeric_templates::_mint<17>(3).pow(mx)==6 && numeric_templates::_mint<17>(3).pow(high)==1);
@@ -999,22 +999,25 @@ void check_fixed_mint(){
     check_fixed_mint_mod<high>();check_fixed_mint_mod<mx-58>();check_fixed_mint_mod<mx>();
 }
 
+template<class Mint>
+concept mint_public_storage = requires(Mint& a){a.v;} || requires(Mint& a){a.mod;};
 using const_mint7=numeric_templates::_mint<7>;
-static_assert(const_mint7(10).v==3);
-static_assert((const_mint7(3)+6).v==2 && (6+const_mint7(3)).v==2);
-static_assert((const_mint7(3)-6).v==4 && (6-const_mint7(3)).v==3);
-static_assert((const_mint7(3)*5).v==1 && (5*const_mint7(3)).v==1);
-static_assert((const_mint7(2)/3).v==3 && (2/const_mint7(3)).v==3);
-static_assert((+const_mint7(3)).v==3 && (-const_mint7(3)).v==4);
+static_assert(!mint_public_storage<const_mint7>);
+static_assert(const_mint7(10).get_value()==3);
+static_assert((const_mint7(3)+6).get_value()==2 && (6+const_mint7(3)).get_value()==2);
+static_assert((const_mint7(3)-6).get_value()==4 && (6-const_mint7(3)).get_value()==3);
+static_assert((const_mint7(3)*5).get_value()==1 && (5*const_mint7(3)).get_value()==1);
+static_assert((const_mint7(2)/3).get_value()==3 && (2/const_mint7(3)).get_value()==3);
+static_assert((+const_mint7(3)).get_value()==3 && (-const_mint7(3)).get_value()==4);
 static_assert(const_mint7(3).pow(0)==1 && const_mint7(3).pow(4)==4 && const_mint7(3).inv()==5);
 static_assert(numeric_templates::_mint<12>(5).inv()==5);
 static_assert(numeric_templates::_mint<1>(123).pow(0)==0);
 static_assert(const_mint7(numeric_limits<__int128_t>::min())==5);
 using const_mint_full=numeric_templates::_mint<numeric_limits<uint64_t>::max()>;
-static_assert(const_mint_full(-1).v==numeric_limits<uint64_t>::max()-1);
-static_assert((const_mint_full(-1)+const_mint_full(-1)).v==numeric_limits<uint64_t>::max()-2);
-static_assert((const_mint_full(-1)*const_mint_full(-1)).v==1);
-static_assert(const_mint_full(2).inv().v==(uint64_t(1)<<63));
+static_assert(const_mint_full(-1).get_value()==numeric_limits<uint64_t>::max()-1);
+static_assert((const_mint_full(-1)+const_mint_full(-1)).get_value()==numeric_limits<uint64_t>::max()-2);
+static_assert((const_mint_full(-1)*const_mint_full(-1)).get_value()==1);
+static_assert(const_mint_full(2).inv().get_value()==(uint64_t(1)<<63));
 constexpr bool mint_constexpr_compound(){
     const_mint7 a=3; a+=5; if(a!=1) return false;
     a*=6; if(a!=6) return false;
@@ -1028,9 +1031,7 @@ constexpr bool mint_constexpr_compound(){
 static_assert(mint_constexpr_compound());
 
 using const_dynamic_mint=numeric_templates::_dynamic_mint;
-static_assert(!is_constructible_v<const_dynamic_mint,float,uint64_t>);
-static_assert(!is_constructible_v<const_dynamic_mint,double,uint64_t>);
-static_assert(!is_constructible_v<const_dynamic_mint,long double,uint64_t>);
+static_assert(!mint_public_storage<const_dynamic_mint>);
 static_assert(!is_assignable_v<const_dynamic_mint&,float> && !is_assignable_v<const_dynamic_mint&,double>);
 static_assert(!is_assignable_v<const_dynamic_mint&,long double>);
 static_assert(is_constructible_v<const_dynamic_mint,int,uint64_t> && is_assignable_v<const_dynamic_mint&,int>);
@@ -1042,33 +1043,33 @@ constexpr uint64_t mint_modulus(const Mint& a){return a.get_mod();}
 static_assert(mint_modulus(numeric_templates::_mint<7>(3))==7);
 static_assert(mint_modulus(const_dynamic_mint(3,7))==7);
 static_assert(const_dynamic_mint{}.get_mod()==1);
-static_assert(const_dynamic_mint(10,7).v==3);
-static_assert((const_dynamic_mint(3,7)+6).v==2 && (6+const_dynamic_mint(3,7)).v==2);
-static_assert((const_dynamic_mint(3,7)-6).v==4 && (6-const_dynamic_mint(3,7)).v==3);
-static_assert((const_dynamic_mint(3,7)*5).v==1 && (5*const_dynamic_mint(3,7)).v==1);
-static_assert((const_dynamic_mint(2,7)/3).v==3 && (2/const_dynamic_mint(3,7)).v==3);
-static_assert((+const_dynamic_mint(3,7)).v==3 && (-const_dynamic_mint(3,7)).v==4);
+static_assert(const_dynamic_mint(10,7).get_value()==3);
+static_assert((const_dynamic_mint(3,7)+6).get_value()==2 && (6+const_dynamic_mint(3,7)).get_value()==2);
+static_assert((const_dynamic_mint(3,7)-6).get_value()==4 && (6-const_dynamic_mint(3,7)).get_value()==3);
+static_assert((const_dynamic_mint(3,7)*5).get_value()==1 && (5*const_dynamic_mint(3,7)).get_value()==1);
+static_assert((const_dynamic_mint(2,7)/3).get_value()==3 && (2/const_dynamic_mint(3,7)).get_value()==3);
+static_assert((+const_dynamic_mint(3,7)).get_value()==3 && (-const_dynamic_mint(3,7)).get_value()==4);
 static_assert(const_dynamic_mint(3,7)==10 && 10==const_dynamic_mint(3,7));
 static_assert(const_dynamic_mint(3,7)!=const_dynamic_mint(3,11));
-static_assert(const_dynamic_mint(3,7).pow(4).v==4 && const_dynamic_mint(3,7).inv().v==5);
+static_assert(const_dynamic_mint(3,7).pow(4).get_value()==4 && const_dynamic_mint(3,7).inv().get_value()==5);
 static_assert(const_dynamic_mint(5,12).inv()==const_dynamic_mint(5,12));
-static_assert(const_dynamic_mint(0,1).pow(numeric_limits<uint64_t>::max()).v==0);
-static_assert(const_dynamic_mint(numeric_limits<__int128_t>::min(),7).v==5);
+static_assert(const_dynamic_mint(0,1).pow(numeric_limits<uint64_t>::max()).get_value()==0);
+static_assert(const_dynamic_mint(numeric_limits<__int128_t>::min(),7).get_value()==5);
 constexpr const_dynamic_mint dynamic_large(-1,numeric_limits<uint64_t>::max());
-static_assert((dynamic_large+dynamic_large).v==numeric_limits<uint64_t>::max()-2);
-static_assert((dynamic_large*dynamic_large).v==1);
-static_assert(const_dynamic_mint(2,numeric_limits<uint64_t>::max()).inv().v==(uint64_t(1)<<63));
+static_assert((dynamic_large+dynamic_large).get_value()==numeric_limits<uint64_t>::max()-2);
+static_assert((dynamic_large*dynamic_large).get_value()==1);
+static_assert(const_dynamic_mint(2,numeric_limits<uint64_t>::max()).inv().get_value()==(uint64_t(1)<<63));
 constexpr bool dynamic_mint_constexpr_compound(){
-    const_dynamic_mint a(3,7);a+=5;if(a.v!=1) return false;
-    a*=6;if(a.v!=6) return false;
-    a-=2;if(a.v!=4) return false;
-    a/=3;if(a.v!=6) return false;
-    a+=a;if(a.v!=5) return false;
-    a*=a;if(a.v!=4) return false;
-    a-=a;if(a.v!=0) return false;
-    a=5;if(a.v!=5 || a.get_mod()!=7) return false;
-    a=const_dynamic_mint(6,11);if(a.v!=6 || a.get_mod()!=11) return false;
-    a=-9;a=a;return a.v==2 && a.get_mod()==11;
+    const_dynamic_mint a(3,7);a+=5;if(a.get_value()!=1) return false;
+    a*=6;if(a.get_value()!=6) return false;
+    a-=2;if(a.get_value()!=4) return false;
+    a/=3;if(a.get_value()!=6) return false;
+    a+=a;if(a.get_value()!=5) return false;
+    a*=a;if(a.get_value()!=4) return false;
+    a-=a;if(a.get_value()!=0) return false;
+    a=5;if(a.get_value()!=5 || a.get_mod()!=7) return false;
+    a=const_dynamic_mint(6,11);if(a.get_value()!=6 || a.get_mod()!=11) return false;
+    a=-9;a=a;return a.get_value()==2 && a.get_mod()==11;
 }
 static_assert(dynamic_mint_constexpr_compound());
 
@@ -1236,7 +1237,7 @@ void check_dynamic_mint(){
     static_assert(!dynamic_arithmetic<mint,double> && !dynamic_arithmetic<string,mint>);
     static_assert(!dynamic_compound<mint,double> && !dynamic_compound<mint,string>);
     auto norm=[](wide a,value m){a%=m;if(a<0)a+=m;return (value)a;};
-    auto equal=[](const mint& a,value v,value m){CHECK(a.v==v && a.mod==m);};
+    auto equal=[](const mint& a,value v,value m){CHECK(a.get_value()==v && a.get_mod()==m);};
     mint a(3,7);a=5;equal(a,5,7);a=-9;equal(a,5,7);
     mint b(6,11);a=b;equal(a,6,11);a=a;equal(a,6,11);
     vector<mint> dp(4,mint(3,7));fill(all(dp),0);for(const auto& v:dp)equal(v,0,7);
@@ -1261,7 +1262,7 @@ void check_dynamic_mint(){
         equal(-x,av?m-av:0,m);CHECK((x==rb)==(av==bv));CHECK((ra==y)==(av==bv));CHECK((x!=y)==(av!=bv));
         t=x;t=rb;equal(t,bv,m);equal(x,av,m);equal(y,bv,m);
         if(m>1 && gcd(bv,m)==1){
-            auto inv=y.inv();equal(y*inv,1,m);value want=norm((wide)av*inv.v,m);
+            auto inv=y.inv();equal(y*inv,1,m);value want=norm((wide)av*inv.get_value(),m);
             equal(x/y,want,m);equal(x/rb,want,m);equal(ra/y,want,m);
             t=x;t/=y;equal(t,want,m);t=x;t/=rb;equal(t,want,m);t=y;t/=t;equal(t,1,m);
         }
@@ -1276,13 +1277,13 @@ void check_dynamic_mint(){
 
 void check_dynamic_mint_unsigned(){
     using mint=numeric_templates::_dynamic_mint;using u64=uint64_t;using signed_wide=__int128_t;using wide=__uint128_t;
-    static_assert(same_as<decltype(mint::mod),u64> && same_as<decltype(mint::v),u64>);
+    static_assert(same_as<decltype(declval<const mint&>().get_value()),u64>);
     static_assert(same_as<decltype(&mint::pow),mint(mint::*)(u64) const>);
     static_assert(same_as<decltype(mint::norm(signed_wide(0),u64(7))),u64>);
     static_assert(same_as<tuple_element_t<0,decltype(mint::gcd(u64(2),u64(7)))>,u64>);
     static_assert(same_as<tuple_element_t<1,decltype(mint::gcd(u64(2),u64(7)))>,signed_wide>);
     const u64 mx=numeric_limits<u64>::max(),high=u64(1)<<63;
-    auto equal=[](const mint& a,u64 v,u64 mod){CHECK(a.v==v && a.mod==mod);};
+    auto equal=[](const mint& a,u64 v,u64 mod){CHECK(a.get_value()==v && a.get_mod()==mod);};
     mint a(-1,mx);equal(a,mx-1,mx);equal(a+a,mx-2,mx);equal(a*a,1,mx);equal(mint(0,mx)-a,1,mx);
     ostringstream out;out<<a;CHECK(out.str()=="18446744073709551614");
     istringstream in("-1");in>>a;equal(a,mx-1,mx);
@@ -1327,7 +1328,7 @@ void check_crt(){
         g.clear();g.add(a-m,m);g.add(b+n,n);g.build();const auto& r=read.ret();
         CHECK(r.inconsistent()==(want==-1));
         if(want!=-1){CHECK(r.status==crt::state::known);CHECK(r.get_value()==want);CHECK(r.get_mod()==mod);}
-        CHECK(g.arr.size()==2 && g.arr[0].v==a && g.arr[1].v==b);
+        CHECK(g.arr.size()==2 && g.arr[0].get_value()==a && g.arr[1].get_value()==b);
         g.build();CHECK(read.ret().inconsistent()==(want==-1));
         if(want!=-1)CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
     }

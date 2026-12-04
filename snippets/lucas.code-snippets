@@ -19,7 +19,7 @@
     "        this->mod = mod; fac.resize(mod); ifac.resize(mod);",
     "        fac[0] = 1;",
     "        for(int i = 1;i < mod;i++) fac[i] = (ll)fac[i - 1] * i % mod;",
-    "        ifac[mod - 1] = _dynamic_mint(fac[mod - 1], mod).pow(mod - 2).v;",
+    "        ifac[mod - 1] = _dynamic_mint(fac[mod - 1], mod).pow(mod - 2).get_value();",
     "        for(int i = mod - 2;i >= 0;i--) ifac[i] = (ll)ifac[i + 1] * (i + 1) % mod;",
     "    }",
     "",
