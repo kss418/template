@@ -7,14 +7,6 @@ namespace automata_life {
 namespace strings_life {
 #include "../String.cpp"
 }
-namespace numbers_life {
-#include "../Number_Theory.cpp"
-}
-namespace geometry_life {
-using numbers_life::_mint;
-using numbers_life::_dynamic_mint;
-#include "../Geometry.cpp"
-}
 class external_mo {
 public:
     using node=sum_mo::node;using ret=node;

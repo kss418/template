@@ -15,7 +15,16 @@ namespace flows {
 namespace paths {
 #include "../Shortest_Path.cpp"
 }
+namespace numbers_life {
+#include "../Number_Theory.cpp"
+}
+namespace geometry_life {
+using numbers_life::_mint;
+using numbers_life::_dynamic_mint;
+#include "../Geometry.cpp"
+}
 namespace offline {
+using geometry_life::_frac;
 #include "../Others.cpp"
 }
 using namespace std;

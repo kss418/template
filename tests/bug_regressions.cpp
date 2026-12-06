@@ -23,6 +23,7 @@ namespace strings {
 #include "../String.cpp"
 }
 namespace offline {
+using geometry::_frac;
 #include "../Others.cpp"
 }
 namespace graph_sets {
@@ -2830,6 +2831,47 @@ void check_real_ternary_search_large_bounds(){
 template<class T>
 concept frac_public_parts=requires(T& value){value.p;value.q;};
 
+void check_gauss(){
+    using solver = offline::_gauss<>;
+    using F = solver::F;
+    array<F, 2> equation{2, 4};
+    array<span<const F>, 1> rows{equation};
+    solver g;
+    g.make(rows);
+    g.build();
+    CHECK(g.ret().unique());
+    CHECK(g.ret().get_value() == vector<F>({2}));
+    g.build();
+    CHECK(g.ret().get_value() == vector<F>({2}));
+    g.set_b(0, 6);
+    g.build();
+    CHECK(g.ret().get_value() == vector<F>({3}));
+    g.set_a(0, 0, 4);
+    g.build();
+    CHECK(g.ret().get_value() == vector<F>({F(3, 2)}));
+
+    g.clear(2, 2);
+    g.set_a(0, 1, 2);
+    g.set_b(0, 1);
+    g.set_a(1, 1, 4);
+    g.set_b(1, 2);
+    g.build();
+    CHECK(g.ret().multiple());
+    CHECK(g.ret().get_value() == vector<F>({0, F(1, 2)}));
+    g.set_b(1, 3);
+    g.build();
+    CHECK(g.ret().inconsistent());
+
+    g.clear(0, 2);
+    g.build();
+    CHECK(g.ret().multiple());
+    CHECK(g.ret().get_value() == vector<F>({0, 0}));
+    g.make({});
+    g.build();
+    CHECK(g.ret().unique());
+    CHECK(g.ret().get_value().empty());
+}
+
 void check_frac_api(){
     using frac=geometry::_frac<>;using wide=__int128_t;
     static_assert(!frac_public_parts<frac>);
@@ -3363,6 +3405,7 @@ void check_suffix_array_bytes(){
 int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
+        {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
         {"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},

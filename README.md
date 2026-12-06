@@ -64,6 +64,7 @@
   - Ternary Search ([`_ts`](docs/Others.md#ternary-search), [`_fts`](docs/Others.md#real-ternary-search))
   - Convex Hull Trick ([`_cht`](docs/Others.md#convex-hull-trick))
   - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
+  - Gauss-Jordan Elimination ([`_gauss`](docs/Others.md#gauss-jordan-elimination))
 - `Segtree.cpp`
   - Segment Tree ([`_seg`](docs/Segtree.md#segment-tree))
   - Lazy Propagation ([`_prop`](docs/Segtree.md#lazy-segment-tree))
