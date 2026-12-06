@@ -362,6 +362,7 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#gauss-jordan-elimination
 template <signed_integral T = i128>
 class _gauss{
 public:
