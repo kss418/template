@@ -250,3 +250,34 @@ pbs.build();
 assert(pbs.get_result()[a] == 3); // 1 + 2 + 3에서 처음 도달
 assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 ```
+
+## Gauss-Jordan Elimination
+
+`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L366) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+
+### Gauss API
+
+`n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
+
+| 함수 | 동작 |
+| --- | --- |
+| `_gauss(n, m)`, `clear(n, m)` | 크기를 설정하고 계수와 우변을 0으로 초기화한다. |
+| `make(span<const span<const F>> v)` | 확대행렬을 복사한다. 모든 행은 같은 길이이며 우변 열을 포함해야 한다. 빈 입력은 방정식과 미지수를 모두 0개로 설정한다. |
+| `set_a(cy, cx, v)`, `set_b(cy, v)` | 계수 또는 우변을 바꾼다. |
+| `build()` | 원본 행렬을 보존하며 다시 계산한다. 소거에 `O(n * m * min(n, m))`회의 분수 연산이 든다. |
+| `ret()` | 마지막 계산 결과를 `const result&`로 반환한다. 입력을 바꾼 뒤에는 다시 `build()`를 호출한다. |
+
+`F`는 `_frac<T>`의 별칭이다. `unique()`이면 유일해를, `multiple()`이면 자유변수를 모두 0으로 둔 해 하나를 `get_value()`로 읽는다. `inconsistent()`이면 해가 없다. 중간 분수 연산 결과도 `T`의 범위에 들어야 한다.
+
+### 사용 예시
+
+```cpp
+_gauss<> g(2, 2);
+g.set_a(0, 0, 2); g.set_a(0, 1, 1); g.set_b(0, 5);
+g.set_a(1, 0, 1); g.set_a(1, 1, -1); g.set_b(1, 1);
+g.build();
+
+const auto& r = g.ret();
+assert(r.unique());
+assert(r.get_value()[0] == 2 && r.get_value()[1] == 1);
+```
