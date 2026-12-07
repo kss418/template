@@ -3063,42 +3063,51 @@ void check_angle_sort_order(){
 namespace li_api=geometry::_li;
 void check_li_api(){
     using point=pair<long long,long long>;using segment=pair<point,point>;using wide=__int128_t;
+    using kind=li_api::kind;
     static_assert(same_as<decltype(li_api::on_segment(point{},point{},point{})),bool>);
     static_assert(same_as<decltype(li_api::on_segment(segment{},point{})),bool>);
-    static_assert(same_as<decltype(li_api::proper_intersect(point{},point{},point{},point{})),bool>);
-    static_assert(same_as<decltype(li_api::proper_intersect(segment{},segment{})),bool>);
+    static_assert(same_as<decltype(li_api::intersect(point{},point{},point{},point{})),li_api::result>);
+    static_assert(same_as<decltype(li_api::intersect(segment{},segment{})),li_api::result>);
+    static_assert((int)kind::none==0 && (int)kind::touch==1 && (int)kind::cross==2 && (int)kind::overlap==3);
     auto on=[](point a,point b,point p){
         wide dx=(wide)b.first-a.first,dy=(wide)b.second-a.second;
         if(!dx && !dy)return p==a;
         wide px=(wide)p.first-a.first,py=(wide)p.second-a.second,dot=px*dx+py*dy;
         return dx*py-dy*px==0 && 0<=dot && dot<=dx*dx+dy*dy;
     };
-    auto intersection=[&](point a,point b,point c,point d)->pair<bool,bool>{
-        if(a==b)return {on(c,d,a),false};if(c==d)return {on(a,b,c),false};
+    auto intersection=[&](point a,point b,point c,point d){
+        if(a==b)return on(c,d,a)?kind::touch:kind::none;
+        if(c==d)return on(a,b,c)?kind::touch:kind::none;
         wide rx=(wide)b.first-a.first,ry=(wide)b.second-a.second,sx=(wide)d.first-c.first,sy=(wide)d.second-c.second;
         wide qx=(wide)c.first-a.first,qy=(wide)c.second-a.second,den=rx*sy-ry*sx;
         if(den){
             auto inside=[&](wide v,bool strict){return den>0?(strict?0<v&&v<den:0<=v&&v<=den):(strict?den<v&&v<0:den<=v&&v<=0);};
             wide t=qx*sy-qy*sx,u=qx*ry-qy*rx;
-            return {inside(t,false)&&inside(u,false),inside(t,true)&&inside(u,true)};
+            if(!inside(t,false) || !inside(u,false))return kind::none;
+            return inside(t,true) && inside(u,true)?kind::cross:kind::touch;
         }
-        if(qx*ry-qy*rx)return {false,false};
-        if(rx)return {max(min(a.first,b.first),min(c.first,d.first))<=min(max(a.first,b.first),max(c.first,d.first)),false};
-        return {max(min(a.second,b.second),min(c.second,d.second))<=min(max(a.second,b.second),max(c.second,d.second)),false};
+        if(qx*ry-qy*rx)return kind::none;
+        auto coordinate=[&](point p){return rx?p.first:p.second;};
+        auto [al,ar]=minmax({coordinate(a),coordinate(b)});
+        auto [cl,cr]=minmax({coordinate(c),coordinate(d)});
+        auto l=max(al,cl),r=min(ar,cr);
+        if(l>r)return kind::none;
+        return l==r?kind::touch:kind::overlap;
     };
     vector<point> grid;for(int i=-1;i<=1;++i)for(int j=-1;j<=1;++j)grid.push_back({i,j});
     for(auto a:grid)for(auto b:grid)for(auto p:grid){
         bool expected=on(a,b,p);
         CHECK(li_api::on_segment(a,b,p)==expected);CHECK(li_api::on_segment(segment{a,b},p)==expected);
         CHECK(li_api::on_segment(b,a,p)==expected);
-        CHECK(li_api::on_segment(a,b,p)==li_api::intersect(a,b,p,p));
+        CHECK(li_api::on_segment(a,b,p)==li_api::intersect(a,b,p,p).touches());
     }
     auto verify=[&](point a,point b,point c,point d){
-        auto [closed,proper]=intersection(a,b,c,d);
-        CHECK(li_api::intersect(a,b,c,d)==closed);CHECK(li_api::intersect(segment{a,b},segment{c,d})==closed);
-        CHECK(li_api::intersect(b,a,c,d)==closed);CHECK(li_api::intersect(c,d,a,b)==closed);
-        CHECK(li_api::proper_intersect(a,b,c,d)==proper);CHECK(li_api::proper_intersect(segment{a,b},segment{c,d})==proper);
-        CHECK(li_api::proper_intersect(b,a,c,d)==proper);CHECK(li_api::proper_intersect(c,d,a,b)==proper);
+        auto expected=intersection(a,b,c,d);
+        auto result=li_api::intersect(a,b,c,d);
+        CHECK(result.type==expected);CHECK(li_api::intersect(segment{a,b},segment{c,d}).type==expected);
+        CHECK(li_api::intersect(b,a,c,d).type==expected);CHECK(li_api::intersect(c,d,a,b).type==expected);
+        CHECK(result.intersects()==(expected!=kind::none));CHECK(result.touches()==(expected==kind::touch));
+        CHECK(result.proper()==(expected==kind::cross));CHECK(result.overlaps()==(expected==kind::overlap));
     };
     for(auto a:grid)for(auto b:grid)for(auto c:grid)for(auto d:grid)verify(a,b,c,d);
     mt19937_64 rng(441);auto p=[&](){return point{(long long)(rng()%2000000000001ULL)-1000000000000LL,(long long)(rng()%2000000000001ULL)-1000000000000LL};};
@@ -3212,12 +3221,12 @@ void check_ccw_api(){
     for(int i=0;i<2000;++i)verify(make_point(),make_point(),make_point());
     verify({LLONG_MIN,0},{LLONG_MAX,1},{0,2});
     CHECK(ccw::cross(-2000000000LL,-2000000000LL,2000000000LL,-2000000000LL,-2000000000LL,2000000000LL)==(wide)16000000000000000000ULL);
-    CHECK(geometry::_li::intersect({-2,-2},{2,2},{-2,2},{2,-2}));
-    CHECK(geometry::_li::intersect({0,0},{2,0},{1,0},{3,0}));
-    CHECK(!geometry::_li::intersect({0,0},{2,0},{3,0},{4,0}));
-    CHECK(geometry::_li::intersect({0,0},{1,1},{1,1},{2,0}));
-    CHECK(geometry::_li::intersect({1,1},{1,1},{0,0},{2,2}));
-    CHECK(!geometry::_li::intersect({1,2},{1,2},{0,0},{2,2}));
+    CHECK(geometry::_li::intersect({-2,-2},{2,2},{-2,2},{2,-2}).proper());
+    CHECK(geometry::_li::intersect({0,0},{2,0},{1,0},{3,0}).overlaps());
+    CHECK(!geometry::_li::intersect({0,0},{2,0},{3,0},{4,0}).intersects());
+    CHECK(geometry::_li::intersect({0,0},{1,1},{1,1},{2,0}).touches());
+    CHECK(geometry::_li::intersect({1,1},{1,1},{0,0},{2,2}).touches());
+    CHECK(!geometry::_li::intersect({1,2},{1,2},{0,0},{2,2}).intersects());
     for(point p:vector<point>{{-2,0},{0,-2},{2,0},{0,2},{0,0},{-2,0}})hull.add(p);
     hull.build();CHECK(hull.ret()==vector<point>({{-2,0},{0,-2},{2,0},{0,2}}));
     hull.build();CHECK(hull.ret()==vector<point>({{-2,0},{0,-2},{2,0},{0,2}}));
