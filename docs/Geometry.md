@@ -63,7 +63,7 @@ assert((shifted == array<pll, 4>{{{2, 3}, {1, 2}, {0, 3}, {1, 4}}}));
 
 ## Linear Intersection
 
-`_li`는 정수 좌표의 점이 선분 위에 있는지, 두 선분이 교차하는지 판정한다. `pll`로 끝점을 넘기거나 `pair<pll, pll>`로 선분을 넘길 수 있다. 스니펫은 `>>ccw` 다음에 `>>li`를 넣는다. [소스](../Geometry.cpp#L79) · [VS Code 스니펫 `>>li`](../snippets/li.code-snippets)
+`_li`는 정수 좌표 선분의 교차 유형과 점의 선분 포함 여부를 판정한다. 스니펫은 `>>ccw` 다음에 `>>li`를 넣는다. [소스](../Geometry.cpp#L79) · [VS Code 스니펫 `>>li`](../snippets/li.code-snippets)
 
 ### Linear Intersection API
 
@@ -74,10 +74,19 @@ assert((shifted == array<pll, 4>{{{2, 3}, {1, 2}, {0, 3}, {1, 4}}}));
 | `ccw(const pll& v1, const pll& v2, const pll& v3)` | `_ccw::ret()`으로 세 점의 방향을 `1`, `-1`, `0`으로 반환한다. | `O(1)` |
 | `on_segment(pll a, pll b, pll p)` | 점 `p`가 선분 `ab` 위에 있으면 `true`다. 끝점도 포함한다. | `O(1)` |
 | `on_segment(pair<pll, pll> a, pll p)` | `a.first`와 `a.second`를 끝점으로 사용해 `p`의 포함 여부를 판정한다. | `O(1)` |
-| `intersect(pll av1, pll av2, pll bv1, pll bv2)` | 두 선분에 공통점이 하나라도 있으면 `true`다. 끝점 접촉과 일직선 위의 겹침을 포함한다. | `O(1)` |
-| `intersect(pair<pll, pll> a, pair<pll, pll> b)` | 두 선분을 끝점 쌍으로 받아 공통점이 있는지 판정한다. | `O(1)` |
-| `proper_intersect(pll av1, pll av2, pll bv1, pll bv2)` | 서로 다른 직선 위의 두 선분이 양쪽 선분의 내부에서 교차하면 `true`다. | `O(1)` |
-| `proper_intersect(pair<pll, pll> a, pair<pll, pll> b)` | 두 선분을 끝점 쌍으로 받아 같은 내부 교차 조건을 판정한다. | `O(1)` |
+| `intersect(pll av1, pll av2, pll bv1, pll bv2)` | 두 선분의 끝점 네 개를 받아 교차 유형을 `result`로 반환한다. | `O(1)` |
+| `intersect(pair<pll, pll> a, pair<pll, pll> b)` | 두 선분을 끝점 쌍으로 받아 교차 유형을 `result`로 반환한다. | `O(1)` |
+
+### Result API
+
+`result.type`으로 교차 유형을 읽는다. `intersects()`는 공통점이 하나 이상이면 `true`다. 모든 조회는 `O(1)`이다.
+
+| `type` | 동작 | 확인 함수 |
+| --- | --- | --- |
+| `kind::none` (`0`) | 공통점이 없다. | `!intersects()` |
+| `kind::touch` (`1`) | 공통점이 하나이고 그 점이 적어도 한 선분의 끝점이다. 점 선분이 다른 선분에 포함되는 경우도 해당한다. | `touches()` |
+| `kind::cross` (`2`) | 공통점이 하나이고 두 선분 모두에서 내부에 있다. | `proper()` |
+| `kind::overlap` (`3`) | 양의 길이를 갖는 구간을 공유한다. | `overlaps()` |
 
 ### 사용 예시
 
@@ -85,20 +94,22 @@ assert((shifted == array<pll, 4>{{{2, 3}, {1, 2}, {0, 3}, {1, 4}}}));
 using segment = pair<pll, pll>;
 segment a{{0, 0}, {4, 0}};
 segment crossing{{2, -1}, {2, 1}};
-segment touching{{4, 0}, {5, 1}};
+segment touching{{2, 0}, {2, 1}};
 segment overlap{{2, 0}, {6, 0}};
+segment disjoint{{5, 0}, {6, 0}};
 segment point{{2, 0}, {2, 0}};
 
 assert(_li::on_segment(a, {4, 0})); // 끝점도 포함
-assert(_li::intersect(a, crossing) && _li::proper_intersect(a, crossing));
-assert(_li::intersect(a, touching) && !_li::proper_intersect(a, touching));
-assert(_li::intersect(a, overlap) && !_li::proper_intersect(a, overlap));
-assert(_li::intersect(a, point) && !_li::proper_intersect(a, point));
+assert(_li::intersect(a, crossing).type == _li::kind::cross);
+assert(_li::intersect(a, touching).touches()); // T자로 닿음
+assert(_li::intersect(a, overlap).overlaps());
+assert(!_li::intersect(a, disjoint).intersects());
+assert(_li::intersect(a, point).touches());
 ```
 
 ## Frac
 
-`_frac<T = i128>`은 분모가 양수인 기약분수를 저장한다. `T`는 부호 있는 정수 타입이고, `0`은 항상 `0/1`로 저장한다. [소스](../Geometry.cpp#L113) · [VS Code 스니펫 `>>frac`](../snippets/frac.code-snippets)
+`_frac<T = i128>`은 분모가 양수인 기약분수를 저장한다. `T`는 부호 있는 정수 타입이고, `0`은 항상 `0/1`로 저장한다. [소스](../Geometry.cpp#L118) · [VS Code 스니펫 `>>frac`](../snippets/frac.code-snippets)
 
 ### Frac API
 
@@ -156,7 +167,7 @@ assert(a == 0 && a.den() == 1); // 0/1
 
 ## Convex Hull
 
-`_ch`는 정수 좌표 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>ccw` 다음에 `>>ch`를 넣는다. [소스](../Geometry.cpp#L191) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch`는 정수 좌표 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>ccw` 다음에 `>>ch`를 넣는다. [소스](../Geometry.cpp#L196) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -198,7 +209,7 @@ assert(id == 6 && hull.idx()[1].idx == id);
 
 ## Mod Matrix
 
-`_mod_matrix<mod = 998244353>`은 고정 모듈러로 행렬의 덧셈, 뺄셈, 곱셈과 거듭제곱을 계산한다. `mod`는 양의 컴파일 타임 `u64` 값이며 합성수와 `1`도 쓸 수 있다. 원소 타입 `mint`는 `_mint<mod>`의 별칭이다. 스니펫은 `>>mint` 다음에 `>>mod_matrix`를 넣는다. [소스](../Geometry.cpp#L255) · [VS Code 스니펫 `>>mod_matrix`](../snippets/mod_matrix.code-snippets) · [VS Code 스니펫 `>>mint`](../snippets/mint.code-snippets)
+`_mod_matrix<mod = 998244353>`은 고정 모듈러로 행렬의 덧셈, 뺄셈, 곱셈과 거듭제곱을 계산한다. `mod`는 양의 컴파일 타임 `u64` 값이며 합성수와 `1`도 쓸 수 있다. 원소 타입 `mint`는 `_mint<mod>`의 별칭이다. 스니펫은 `>>mint` 다음에 `>>mod_matrix`를 넣는다. [소스](../Geometry.cpp#L260) · [VS Code 스니펫 `>>mod_matrix`](../snippets/mod_matrix.code-snippets) · [VS Code 스니펫 `>>mint`](../snippets/mint.code-snippets)
 
 ### Mod Matrix API
 
@@ -253,7 +264,7 @@ assert(a.at(0, 0) == 0);
 
 ## Area
 
-`_area`는 단순 다각형 넓이의 두 배를 구한다. 꼭짓점은 경계를 따라 시계 또는 반시계 순서로 넣는다. 마지막 점에서 첫 점으로 돌아가는 변은 함수가 포함한다. [소스](../Geometry.cpp#L342) · [VS Code 스니펫 `>>area`](../snippets/area.code-snippets)
+`_area`는 단순 다각형 넓이의 두 배를 구한다. 꼭짓점은 경계를 따라 시계 또는 반시계 순서로 넣는다. 마지막 점에서 첫 점으로 돌아가는 변은 함수가 포함한다. [소스](../Geometry.cpp#L347) · [VS Code 스니펫 `>>area`](../snippets/area.code-snippets)
 
 ### Area API
 
@@ -275,7 +286,7 @@ assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어
 
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac` 다음에 `>>line`을 넣는다. [소스](../Geometry.cpp#L358) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac` 다음에 `>>line`을 넣는다. [소스](../Geometry.cpp#L363) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac)
 
 ### Line API
 
@@ -318,7 +329,7 @@ assert(diagonal.same(line(frac(1, 2), {4, 2})));
 
 ## Inter
 
-`_inter`는 점이 단순 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 각 변에서 경계 포함 여부를 확인하고, 점에서 오른쪽으로 뻗는 수평 반직선과 변의 교차 횟수의 홀짝으로 내부를 판정한다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L426) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
+`_inter`는 점이 단순 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 각 변에서 경계 포함 여부를 확인하고, 점에서 오른쪽으로 뻗는 수평 반직선과 변의 교차 횟수의 홀짝으로 내부를 판정한다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L431) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
 
 ### Inter API
 
@@ -346,7 +357,7 @@ assert(_inter::locate(span<const pll>{}, {0, 0}) == location::outside);
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L446) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L451) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -386,7 +397,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## Dot
 
-`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L522) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
+`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L527) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
 
 ### Dot API
 
@@ -410,7 +421,7 @@ assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L539) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L544) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -468,7 +479,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L612) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L617) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
