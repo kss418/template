@@ -714,20 +714,19 @@ private:
     using edge = pair<int, int>;
     bool base;
     int n, cnt;
-    vector<edge> edges, lines;
+    vector<edge> edges;
     vector<vector<int>> adj, block_edges, memberships, vertices;
     vector<int> points, mn, seq, num;
     vector<int> bridges, component, mark;
-    vector<vector<edge>> blocks;
     stack<int> st;
 
     void make_block(int last){
-        int cid = blocks.size();
-        blocks.emplace_back(); block_edges.emplace_back(); vertices.emplace_back();
+        int cid = block_edges.size();
+        block_edges.emplace_back(); vertices.emplace_back();
         while(true){
             int id = st.top(); st.pop();
             auto [s, e] = edges[id];
-            blocks.back().push_back({s, e}); block_edges.back().push_back(id); component[id] = cid;
+            block_edges.back().push_back(id); component[id] = cid;
             for(int v : {s, e}) if(mark[v] != cid){
                 mark[v] = cid; vertices.back().push_back(v); memberships[v].push_back(cid);
             }
@@ -749,9 +748,7 @@ private:
 
             st.push(id); dfs(nxt, id);
             mn[cur] = min(mn[cur], mn[nxt]);
-            if(mn[nxt] > seq[cur]){
-                lines.push_back({min(cur, nxt), max(cur, nxt)}); bridges.push_back(id);
-            }
+            if(mn[nxt] > seq[cur]) bridges.push_back(id);
             if(mn[nxt] >= seq[cur]){ num[cur]++; make_block(id); }
         }
         if(num[cur] > 1) points.push_back(cur);
@@ -771,7 +768,7 @@ public:
         seq.assign(n + 1, 0); mn.assign(n + 1, 0); num.assign(n + 1, 0); cnt = 0;
         mark.assign(n + 1, -1); component.assign(edges.size(), -1); memberships.assign(n + 1, {});
         while(!st.empty()) st.pop();
-        points.clear(); lines.clear(); blocks.clear(); bridges.clear(); block_edges.clear(); vertices.clear();
+        points.clear(); bridges.clear(); block_edges.clear(); vertices.clear();
     }
 
     void build(){ // O(n + m)
@@ -779,15 +776,13 @@ public:
         for(int i = base;i <= n;i++) if(!seq[i]) dfs(i);
     }
     const vector<int>& point() const{ return points; } // O(1)
-    const vector<edge>& line() const{ return lines; } // O(1)
-    const vector<vector<edge>>& ret() const{ return blocks; } // O(1)
 
     bool is_cut(int v) const{ return num[v] > 1; } // O(1)
     int split_count(int v) const{ return num[v]; } // O(1)
     const edge& get_edge(int id) const{ return edges[id]; } // O(1)
     const vector<int>& bridge_ids() const{ return bridges; } // O(1)
     int edge_block(int id) const{ return component[id]; } // O(1)
-    int block_count() const{ return blocks.size(); } // O(1)
+    int block_count() const{ return block_edges.size(); } // O(1)
     const vector<int>& get_block(int cid) const{ return block_edges[cid]; } // O(1)
     const vector<int>& block_vertices(int cid) const{ return vertices[cid]; } // O(1)
     const vector<int>& vertex_blocks(int v) const{ return memberships[v]; } // O(1)
