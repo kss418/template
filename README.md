@@ -44,6 +44,7 @@
   - BCC ([`_bcc`](docs/Graph.md#bcc))
   - 3/4-cycle Search ([`_3cycle`](docs/Graph.md#3-cycle), [`_4cycle`](docs/Graph.md#4-cycle))
   - Compressed Edge List ([`_clist`](docs/Graph.md#compressed-edge-list))
+  - Grid ([`_grid`](docs/Graph.md#grid))
 - `Hash.cpp`
   - Rolling Hash (Prefix) ([`_hash`](docs/Hash.md#hash))
   - Deque Rolling Hash ([`_deque_hash`](docs/Hash.md#deque-hash))

@@ -1037,3 +1037,42 @@ public:
         return -col[0];
     }
 };
+
+// https://github.com/kss418/template/blob/master/docs/Graph.md#grid
+class _grid{
+private:
+    static constexpr int dy4[4] = {-1, 0, 1, 0}, dx4[4] = {0, 1, 0, -1};
+    static constexpr int dy8[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    static constexpr int dx8[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    ll mn_y = 0, mn_x = 0, mx_y = -1, mx_x = -1;
+    ll width() const{ return mx_x - mn_x + 1; }
+
+    template <int N, class F>
+    void it_neighbors(ll cy, ll cx, const int (&dy)[N], const int (&dx)[N], const F& f) const{
+        for(int i = 0;i < N;i++){
+            i128 ny = (i128)cy + dy[i], nx = (i128)cx + dx[i];
+            if(ny < mn_y || ny > mx_y || nx < mn_x || nx > mx_x) continue;
+            f((ll)ny, (ll)nx);
+        }
+    }
+public:
+    _grid() = default;
+    _grid(ll mx_y, ll mx_x){ clear(mx_y, mx_x); }
+    _grid(ll mn_y, ll mn_x, ll mx_y, ll mx_x){ clear(mn_y, mn_x, mx_y, mx_x); }
+
+    void clear(ll mx_y, ll mx_x){ clear(0, 0, mx_y, mx_x); }
+    void clear(ll mn_y, ll mn_x, ll mx_y, ll mx_x){
+        this->mn_y = mn_y; this->mn_x = mn_x;
+        this->mx_y = mx_y; this->mx_x = mx_x;
+    }
+
+    bool contains(ll cy, ll cx) const{ return mn_y <= cy && cy <= mx_y && mn_x <= cx && cx <= mx_x; }
+    ll id(ll cy, ll cx) const{ return (cy - mn_y) * width() + (cx - mn_x); }
+    pll pos(ll id) const{ return {mn_y + id / width(), mn_x + id % width()}; }
+
+    template <class F>
+    void it4(ll cy, ll cx, const F& f) const{ it_neighbors(cy, cx, dy4, dx4, f); }
+
+    template <class F>
+    void it8(ll cy, ll cx, const F& f) const{ it_neighbors(cy, cx, dy8, dx8, f); }
+};
