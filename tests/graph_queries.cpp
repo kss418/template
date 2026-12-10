@@ -12,9 +12,9 @@ namespace paths {
 using namespace std;
 static int checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) throw runtime_error(string("line ") + to_string(__LINE__) + ": " + #c); } while (0)
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().point()), const vector<long long>&>);
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().line()), const vector<pair<long long,long long>>&>);
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().ret()), const vector<vector<pair<long long,long long>>>&>);
+static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().point()), const vector<int>&>);
+static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().line()), const vector<pair<int,int>>&>);
+static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().ret()), const vector<vector<pair<int,int>>>&>);
 static_assert(is_same_v<decltype(graphs::lca_policy::cost::v),long long>);
 static_assert(!is_default_constructible_v<graphs::lca_policy::node>);
 template<class T>
@@ -307,7 +307,7 @@ void check_bcc(bool base){
     int a = base, b = base+1, c = base+2;
     graphs::_bcc graph(c,base); graph.add(a,b); graph.add(b,c); graph.build();
     const auto& read = graph;
-    CHECK(read.point() == vector<long long>{b});
+    CHECK(read.point() == vector<int>{b});
     CHECK(read.line().size() == 2); CHECK(read.ret().size() == 2); CHECK(read.split_count(b) == 2);
     auto points = read.point();
     auto bridges = read.line(); auto blocks = read.ret();
@@ -320,10 +320,10 @@ void check_bcc(bool base){
     graph.build(); CHECK(read.point() == points); CHECK(read.line() == bridges); CHECK(read.ret() == blocks);
     graph.add(a,c); graph.build();
     CHECK(read.point().empty()); CHECK(read.line().empty()); CHECK(read.ret().size() == 1); CHECK(read.ret()[0].size() == 3);
-    CHECK(read.split_count(b) == 1); CHECK(!read.is_cut(b)); CHECK(points == vector<long long>{b});
+    CHECK(read.split_count(b) == 1); CHECK(!read.is_cut(b)); CHECK(points == vector<int>{b});
     graph.clear(c,base); graph.add(a,b); graph.add(a,c); graph.build();
-    CHECK(read.point() == vector<long long>{a}); CHECK(read.split_count(a) == 2);
-    graph.clear(); graph.build(); CHECK(read.point() == vector<long long>{a}); CHECK(read.line().size() == 2);
+    CHECK(read.point() == vector<int>{a}); CHECK(read.split_count(a) == 2);
+    graph.clear(); graph.build(); CHECK(read.point() == vector<int>{a}); CHECK(read.line().size() == 2);
     graph.clear(base,base); graph.build(); CHECK(read.point().empty()); CHECK(read.line().empty()); CHECK(read.ret().empty());
     graphs::_bcc empty(0,base); empty.build(); CHECK(empty.point().empty()); CHECK(empty.line().empty()); CHECK(empty.ret().empty());
 }
@@ -1232,10 +1232,11 @@ template<class T>
 concept bcc_public_storage=requires(T& t){t.adj;} || requires(T& t){t.mn;} || requires(T& t){t.seq;}
     || requires(T& t){t.num;} || requires(T& t){t.n;} || requires(T& t){t.cnt;} || requires(T& t){t.st;};
 static_assert(!bcc_public_storage<graphs::_bcc>);
-static_assert(is_same_v<decltype(declval<graphs::_bcc&>().add(0,1)),int>);
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().get_edge(0)),const pair<long long,long long>&>);
+static_assert(is_same_v<decltype(&graphs::_bcc::add),int (graphs::_bcc::*)(int,int)>);
+static_assert(is_same_v<decltype(&graphs::_bcc::split_count),int (graphs::_bcc::*)(int) const>);
+static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().get_edge(0)),const pair<int,int>&>);
 static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().get_block(0)),const vector<int>&>);
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().block_vertices(0)),const vector<long long>&>);
+static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().block_vertices(0)),const vector<int>&>);
 static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().vertex_blocks(0)),const vector<int>&>);
 
 int bcc_components(int n,const vector<pair<int,int>>& edges,int skip_vertex=-1,int skip_edge=-1){
@@ -1267,16 +1268,16 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
     }
     for(int repeat=0;repeat<2;repeat++){
         graph.build(); const auto& g=as_const(graph);
-        vector<long long> cuts; vector<int> bridges,seen(m),component(m,-1);
+        vector<int> cuts; vector<int> bridges,seen(m),component(m,-1);
         for(int v=0;v<n;v++){
             int split=bcc_components(n,edges,v)-before+1;
             CHECK(g.split_count(base+v)==split); CHECK(g.is_cut(base+v)==(split>1));
             if(split>1) cuts.push_back(base+v);
         }
         auto got_cuts=g.point(); sort(got_cuts.begin(),got_cuts.end()); CHECK(got_cuts==cuts);
-        vector<pair<long long,long long>> bridge_pairs;
+        vector<pair<int,int>> bridge_pairs;
         for(int id=0;id<m;id++){
-            auto[a,b]=edges[id]; CHECK((g.get_edge(id)==pair<long long,long long>{base+a,base+b}));
+            auto[a,b]=edges[id]; CHECK((g.get_edge(id)==pair<int,int>{base+a,base+b}));
             if(bcc_components(n,edges,-1,id)>before){bridges.push_back(id); bridge_pairs.emplace_back(base+min(a,b),base+max(a,b));}
         }
         auto got_bridges=g.bridge_ids(); sort(got_bridges.begin(),got_bridges.end()); CHECK(got_bridges==bridges);
@@ -1284,7 +1285,7 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
         CHECK(g.block_count()==(int)g.ret().size()); vector<vector<int>> memberships(n);
         for(int cid=0;cid<g.block_count();cid++){
             const auto& block=g.get_block(cid); CHECK(!block.empty());
-            vector<pair<long long,long long>> pairs; set<long long> vertices;
+            vector<pair<int,int>> pairs; set<int> vertices;
             for(int id:block){
                 CHECK(id>=0 && id<m); CHECK(!seen[id]++); component[id]=cid; CHECK(g.edge_block(id)==cid);
                 auto[a,b]=edges[id]; pairs.emplace_back(base+min(a,b),base+max(a,b)); vertices.insert(base+a); vertices.insert(base+b);
@@ -1292,8 +1293,8 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
             auto stored=g.ret()[cid]; for(auto&[a,b]:stored) if(a>b) swap(a,b);
             sort(stored.begin(),stored.end()); sort(pairs.begin(),pairs.end()); CHECK(stored==pairs);
             const auto& values=g.block_vertices(cid);
-            CHECK(set<long long>(values.begin(),values.end())==vertices); CHECK(values.size()==vertices.size());
-            for(long long v:vertices) memberships[v-base].push_back(cid);
+            CHECK(set<int>(values.begin(),values.end())==vertices); CHECK(values.size()==vertices.size());
+            for(int v:vertices) memberships[v-base].push_back(cid);
         }
         for(int id=0;id<m;id++) CHECK(seen[id]==1);
         for(int a=0;a<m;a++) for(int b=0;b<m;b++) CHECK((component[a]==component[b])==(root(a)==root(b)));
