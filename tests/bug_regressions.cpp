@@ -324,7 +324,7 @@ void check_rc_split(){
         CHECK(input[i]==a && input[j]==b);CHECK(distance(a,b)==mx);
     };
     auto run=[&](const vector<point>& input){
-        hull_type hull;long long id=0;for(auto p:input)CHECK(hull.add(p)==id++);
+        hull_type hull;int id=0;for(auto p:input)CHECK(hull.add(p)==id++);
         hull.build();
         hull_type bulk;bulk.make(input);bulk.build();CHECK(bulk.ret()==hull.ret());
         for(size_t i=0;i<hull.idx().size();++i)CHECK(bulk.idx()[i].idx==hull.idx()[i].idx);
@@ -442,8 +442,8 @@ concept ch_public_storage=requires(T& v){v.arr;} || requires(T& v){v.st;} || req
 void check_ch_api(){
     using hull_type=geometry::_ch;using point=pair<long long,long long>;using wide=__int128_t;
     static_assert(!ch_public_storage<hull_type>);
-    static_assert(same_as<decltype(declval<hull_type&>().add(point{})),long long>);
-    static_assert(same_as<decltype(declval<hull_type&>().add(0LL,0LL)),long long>);
+    static_assert(same_as<decltype(declval<hull_type&>().add(point{})),int>);
+    static_assert(same_as<decltype(declval<hull_type&>().add(0LL,0LL)),int>);
     static_assert(same_as<decltype(declval<const hull_type&>().dist2(point{},point{})),wide>);
     hull_type hull;hull.build();CHECK(hull.ret().empty() && hull.idx().empty());
     const auto& h=as_const(hull);
@@ -3226,7 +3226,7 @@ void check_ccw_api(){
         CHECK(ccw::ret(a,b,c)==sign);
         CHECK(ccw::ret(a.first,a.second,b.first,b.second,c.first,c.second)==sign);
         CHECK(ccw::cross(b,c,a)==value && ccw::cross(a,c,b)==-value);
-        CHECK(geometry::_li::ccw(a,b,c)==sign && hull.ccw(a,b,c)==sign);
+        CHECK(geometry::_li::ccw(a,b,c)==sign);
     };
     vector<point> grid;for(int i=-1;i<=1;++i)for(int j=-1;j<=1;++j)grid.push_back({i,j});
     for(auto a:grid)for(auto b:grid)for(auto c:grid)verify(a,b,c);

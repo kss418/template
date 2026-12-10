@@ -204,48 +204,49 @@ public:
     };
 private:
     vector <node> arr, st;
-    vector <pll> p; ll cnt = 0;
+    vector <pll> p;
 public:
     _ch() {}
-
+    void clear(){ arr.clear(); st.clear(); p.clear(); } // O(n)
     i128 dist2(pll v1, pll v2) const{
         i128 dx = (i128)v1.x - v2.x, dy = (i128)v1.y - v2.y;
         return dx * dx + dy * dy;
     }
 
-    ll ccw(pll v1, pll v2, pll v3){ return _ccw::ret(v1, v2, v3); } // O(1)
-
-    void clear(){ // O(n)
-        arr.clear(); st.clear(); p.clear(); cnt = 0;
-    }
-
     void make(span<const pll> v){ // O(n)
-        arr.clear(); cnt = 0;
+        arr.clear();
         for(const auto& i : v) add(i);
         st.clear(); p.clear();
     }
 
-    ll add(ll a, ll b){ return add({a, b}); }
-    ll add(pll a){ arr.push_back({a, cnt}); return cnt++; }
+    int add(ll a, ll b){ return add({a, b}); }
+    int add(pll a){
+        int idx = (int)arr.size();
+        arr.push_back({a, idx});
+        return idx;
+    }
 
     void build(){ // O(n log n)
         st.clear(); p.clear();
-        auto v = arr;
-        sort(all(v), [&](const node& a, const node& b){
-            return tie(a.x, a.y, a.idx) < tie(b.x, b.y, b.idx);
+        vector <int> v(arr.size());
+        iota(all(v), 0);
+        sort(all(v), [&](int a, int b){
+            return tie(arr[a].x, arr[a].y, a) < tie(arr[b].x, arr[b].y, b);
         });
-        v.erase(unique(all(v), [&](const node& a, const node& b){
-            return a.x == b.x && a.y == b.y;
+        v.erase(unique(all(v), [&](int a, int b){
+            return arr[a].x == arr[b].x && arr[a].y == arr[b].y;
         }), v.end());
         if(v.empty()) return;
-        for(const auto& i : v){
-            while(st.size() >= 2 && ccw(st[st.size() - 2], st.back(), i) <= 0) st.pop_back();
-            st.push_back(i);
+        for(int i : v){
+            const auto& cur = arr[i];
+            while(st.size() >= 2 && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+            st.push_back(cur);
         }
-        ll sz = st.size();
-        for(ll i = (ll)v.size() - 2;i >= 0;i--){
-            while(st.size() > sz && ccw(st[st.size() - 2], st.back(), v[i]) <= 0) st.pop_back();
-            st.push_back(v[i]);
+        auto sz = st.size();
+        for(int i = (int)v.size() - 2;i >= 0;i--){
+            const auto& cur = arr[v[i]];
+            while(st.size() > sz && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+            st.push_back(cur);
         }
         if(st.size() > 1) st.pop_back();
         for(const auto& i : st) p.push_back(i);
