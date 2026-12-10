@@ -2242,10 +2242,15 @@ Edge canonical(int a, int b){ return {min(a,b), max(a,b)}; }
 void check_bcc_parallel(){
     for(bool base : {false,true}){
         graphs::_bcc parallel(base+1, base); parallel.add(base,base+1); parallel.add(base,base+1); parallel.build();
+        auto block_size = [&](int cid){
+            int count = 0;
+            parallel.it_block_edge(cid,[&](int){++count;});
+            return count;
+        };
         parallel.it_bridge_id([](int){CHECK(false);}); parallel.it_point([](int){CHECK(false);});
-        CHECK(parallel.block_count() == 1); CHECK(parallel.get_block(0).size() == 2);
+        CHECK(parallel.block_count() == 1); CHECK(block_size(0) == 2);
         parallel.add(base+1,base); parallel.build(); parallel.it_bridge_id([](int){CHECK(false);});
-        CHECK(parallel.block_count() == 1); CHECK(parallel.get_block(0).size() == 3);
+        CHECK(parallel.block_count() == 1); CHECK(block_size(0) == 3);
         graphs::_bcc joined(base+4, base);
         vector<Edge> fixture = {{0,1},{0,1},{1,2},{2,3},{3,1},{3,4}};
         for(auto [a,b] : fixture) joined.add(a+base,b+base);
