@@ -462,8 +462,6 @@ assert((pairs == vector<pair<int, int>>{{0, 1}, {1, 0}}));
 | `split_count(int v)` | `v`가 속한 연결 요소에서 `v`를 지웠을 때 남는 연결 요소의 개수를 `int`로 반환한다. 2 이상이면 단절점이고, 고립 정점이면 0이다. | `O(1)` |
 | `get_edge(int id)` | 간선의 두 끝점을 삽입할 때 넘긴 순서대로 반환한다. | `O(1)` |
 | `block_count()` | 블록 개수를 반환한다. | `O(1)` |
-| `get_block(int cid)` | 블록 `cid`의 간선 ID 목록을 반환한다. | `O(1)` |
-| `block_vertices(int cid)` | 블록 `cid`에 속한 서로 다른 정점의 목록을 반환한다. | `O(1)` |
 | `edge_block(int id)` | 간선이 속한 블록 번호를 반환한다. | `O(1)` |
 | `vertex_blocks(int v)` | `v`가 속한 블록 번호의 목록을 반환한다. | `O(1)` |
 | `it_point(const F& f)` | 각 단절점에 `f(v)`를 호출한다. | `O(단절점 수)` |
@@ -500,7 +498,7 @@ assert(graph.edge_block(loop) == -1 && graph.vertex_blocks(4).empty());
 
 ## 3 Cycle
 
-`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L809) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
+`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L807) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
 
 ### 3 Cycle API
 
@@ -536,7 +534,7 @@ assert(graph.ret() == 2);
 
 ## 4 Cycle
 
-`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L850) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
+`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L848) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
 
 ### 4 Cycle API
 
@@ -573,7 +571,7 @@ assert(seen == 3);
 
 ## Compressed Edge List
 
-`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L919) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
+`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L917) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
 
 ### Compressed Edge List API
 
@@ -625,7 +623,7 @@ assert(adj[1].empty());
 
 ## Hungarian Algorithm
 
-`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L978) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
+`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L976) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
 
 ### Hungarian Algorithm API
 
