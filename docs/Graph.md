@@ -680,3 +680,41 @@ assignment.set(1, 0, 12);
 best = assignment.build();
 assert(best == 7);
 ```
+
+## Grid
+
+`_grid`는 직사각형 격자에서 좌표와 칸 ID를 변환하고 4방향·8방향 이웃을 순회한다. 좌표는 `(y, x)` 순서이고 양쪽 끝을 포함한다. 격자 범위만 저장하므로 공간은 `O(1)`이다. [소스](../Graph.cpp#L1042) · [VS Code 스니펫 `>>grid`](../snippets/grid.code-snippets)
+
+### Grid API
+
+칸 ID는 왼쪽 위부터 행 우선 순서로 `0`부터 시작한다. `id()`에는 범위 안의 좌표, `pos()`에는 유효한 ID를 넘긴다. 두 변환을 사용할 때는 격자의 너비와 최대 ID가 `ll` 범위에 들어야 한다.
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_grid()` | 빈 격자를 만든다. | `O(1)` |
+| `_grid(ll mx_y, ll mx_x)`, `clear(ll mx_y, ll mx_x)` | 범위를 `[0, mx_y] × [0, mx_x]`로 설정한다. | `O(1)` |
+| `_grid(ll mn_y, ll mn_x, ll mx_y, ll mx_x)`, `clear(ll mn_y, ll mn_x, ll mx_y, ll mx_x)` | 범위를 `[mn_y, mx_y] × [mn_x, mx_x]`로 설정한다. | `O(1)` |
+| `contains(ll cy, ll cx)` | 좌표가 격자 안에 있으면 `true`다. | `O(1)` |
+| `id(ll cy, ll cx)` | 좌표를 `ll` 칸 ID로 변환한다. | `O(1)` |
+| `pos(ll id)` | 칸 ID를 `(y, x)` 좌표 쌍으로 변환한다. | `O(1)` |
+| `it4(ll cy, ll cx, const F& f)` | 위, 오른쪽, 아래, 왼쪽 순서로 격자 안의 이웃에 `f(ny, nx)`를 호출한다. | `O(1)` + 콜백 비용 |
+| `it8(ll cy, ll cx, const F& f)` | 위에서 시작해 대각선을 포함한 시계 방향 순서로 격자 안의 이웃에 `f(ny, nx)`를 호출한다. | `O(1)` + 콜백 비용 |
+
+### 사용 예시
+
+```cpp
+_grid grid(-1, 2, 1, 4); // y는 -1~1, x는 2~4
+assert(grid.id(-1, 2) == 0); // 범위의 왼쪽 위
+assert(grid.id(0, 3) == 4);
+assert((grid.pos(4) == pll{0, 3}));
+assert(!grid.contains(-2, 2));
+
+vector<pll> neighbors;
+auto collect = [&](ll ny, ll nx){ neighbors.emplace_back(ny, nx); };
+grid.it4(-1, 2, collect); // 모서리에서 방문 가능한 상하좌우 이웃
+assert((neighbors == vector<pll>{{-1, 3}, {0, 2}}));
+
+neighbors.clear();
+grid.it8(-1, 2, collect); // 오른쪽 아래 칸도 순회
+assert((neighbors == vector<pll>{{-1, 3}, {0, 3}, {0, 2}}));
+```
