@@ -474,26 +474,48 @@ assert((pairs == vector<pair<int, int>>{{0, 1}, {1, 0}}));
 ### 사용 예시
 
 ```cpp
-_bcc graph(4);
-int first = graph.add(1, 2);
-int parallel = graph.add(2, 1);
-int bridge = graph.add(3, 2);
-int loop = graph.add(3, 3);
+_bcc graph(6); // 6번은 고립 정점
+int first = graph.add(1, 2); // 1–2–3–1 삼각형
+graph.add(2, 3);
+graph.add(3, 1);
+graph.add(3, 4); // 삼각형과 4–5 구간을 잇는 단절선
+graph.add(4, 5);
+graph.add(4, 5); // 같은 끝점에 간선 두 개
+int loop = graph.add(5, 5);
 graph.build();
 
-assert(graph.block_count() == 2 && graph.is_cut(2));
-assert(graph.split_count(2) == 2 && graph.split_count(4) == 0);
-graph.it_point([](int v){ assert(v == 2); });
-graph.it_bridge_id([&](int id){ assert((id == bridge && graph.get_edge(id) == pair{3, 2})); });
+vector<int> cuts;
+graph.it_point([&](int v){ cuts.push_back(v); }); // 단절점의 정점 번호
+sort(cuts.begin(), cuts.end());
+assert((cuts == vector<int>{3, 4}));
+assert(graph.split_count(3) == 2); // 3을 지우면 {1, 2}와 {4, 5}로 분리
 
-int cid = graph.edge_block(first);
-vector<int> ids, vertices;
-graph.it_block_edge(cid, [&](int id){ ids.push_back(id); });
-graph.it_block_vertex(cid, [&](int v){ vertices.push_back(v); });
-sort(ids.begin(), ids.end());
-assert((ids == vector<int>{first, parallel}));
-assert(vertices.size() == 2);
-assert(graph.edge_block(loop) == -1 && graph.vertex_blocks(4).empty());
+vector<pair<int, int>> bridges;
+graph.it_bridge_id([&](int id){
+    bridges.push_back(graph.get_edge(id)); // 간선 ID로 끝점 조회
+});
+assert((bridges == vector<pair<int, int>>{{3, 4}}));
+
+vector<int> sizes;
+for(int cid = 0;cid < graph.block_count();cid++){
+    int count = 0;
+    graph.it_block_edge(cid, [&](int id){
+        assert(graph.edge_block(id) == cid);
+        count++; // 같은 끝점의 평행 간선도 각각 한 번 방문
+    });
+    sizes.push_back(count);
+}
+sort(sizes.begin(), sizes.end());
+assert((sizes == vector<int>{1, 2, 3})); // 단절선, 평행 간선, 삼각형 블록
+
+int triangle = graph.edge_block(first); // 간선 하나로 블록 번호 조회
+vector<int> vertices;
+graph.it_block_vertex(triangle, [&](int v){ vertices.push_back(v); });
+sort(vertices.begin(), vertices.end());
+assert((vertices == vector<int>{1, 2, 3})); // 블록 안에서 정점은 중복 없이 방문
+assert(graph.vertex_blocks(3).size() == 2); // 삼각형과 단절선 블록
+assert(graph.vertex_blocks(6).empty()); // 고립 정점
+assert(graph.edge_block(loop) == -1); // 자기 루프
 ```
 
 ## 3 Cycle
