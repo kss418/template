@@ -1249,6 +1249,7 @@ static_assert(is_same_v<decltype(&graphs::_bcc::add),int (graphs::_bcc::*)(int,i
 static_assert(is_same_v<decltype(&graphs::_bcc::split_count),int (graphs::_bcc::*)(int) const>);
 static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().get_edge(0)),const pair<int,int>&>);
 static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().vertex_blocks(0)),const vector<int>&>);
+static_assert(is_same_v<decltype(&graphs::_bcc::is_cycle),bool (graphs::_bcc::*)(int) const>);
 
 int bcc_components(int n,const vector<pair<int,int>>& edges,int skip_vertex=-1,int skip_edge=-1){
     vector<vector<int>> adj(n);
@@ -1266,6 +1267,7 @@ int bcc_components(int n,const vector<pair<int,int>>& edges,int skip_vertex=-1,i
 void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges,int base){
     int m=edges.size(),before=bcc_components(n,edges);
     vector<int> parent(m); iota(parent.begin(),parent.end(),0);
+    vector<bool> cycles(1<<m);
     auto root=[&](int v){while(parent[v]!=v) v=parent[v]; return v;};
     for(int mask=1;mask<(1<<m);mask++){
         vector<int> degree(n); vector<pair<int,int>> cycle; int first=-1;
@@ -1275,6 +1277,7 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
         bool valid=popcount(unsigned(mask))>=2; int used=0;
         for(int d:degree){used+=d!=0; if(d && d!=2) valid=false;}
         if(!valid || bcc_components(n,cycle)!=n-used+1) continue;
+        cycles[mask]=true;
         for(int i=0;i<m;i++) if(mask&(1<<i)) parent[root(i)]=root(first);
     }
     for(int repeat=0;repeat<2;repeat++){
@@ -1296,11 +1299,13 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
         vector<vector<int>> memberships(n);
         for(int cid=0;cid<g.block_count();cid++){
             auto block=bcc_values([&](const auto& f){g.it_block_edge(cid,f);}); CHECK(!block.empty());
-            set<int> vertices;
+            set<int> vertices; int mask=0;
             for(int id:block){
                 CHECK(id>=0 && id<m); CHECK(!seen[id]++); component[id]=cid; CHECK(g.edge_block(id)==cid);
+                mask|=1<<id;
                 auto[a,b]=edges[id]; vertices.insert(base+a); vertices.insert(base+b);
             }
+            CHECK(g.is_cycle(cid)==cycles[mask]);
             auto values=bcc_values([&](const auto& f){g.it_block_vertex(cid,f);});
             CHECK(set<int>(values.begin(),values.end())==vertices); CHECK(values.size()==vertices.size());
             for(int v:vertices) memberships[v-base].push_back(cid);

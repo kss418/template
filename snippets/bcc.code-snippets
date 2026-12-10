@@ -74,6 +74,7 @@
     "    const edge& get_edge(int id) const{ return edges[id]; } // O(1)",
     "    int edge_block(int id) const{ return component[id]; } // O(1)",
     "    int block_count() const{ return block_edges.size(); } // O(1)",
+    "    bool is_cycle(int cid) const{ return block_edges[cid].size() == vertices[cid].size(); } // O(1)",
     "    const vector<int>& vertex_blocks(int v) const{ return memberships[v]; } // O(1)",
     "",
     "    template <class F>",
