@@ -2242,9 +2242,9 @@ Edge canonical(int a, int b){ return {min(a,b), max(a,b)}; }
 void check_bcc_parallel(){
     for(bool base : {false,true}){
         graphs::_bcc parallel(base+1, base); parallel.add(base,base+1); parallel.add(base,base+1); parallel.build();
-        CHECK(parallel.bridge_ids().empty()); CHECK(parallel.point().empty());
+        parallel.it_bridge_id([](int){CHECK(false);}); parallel.it_point([](int){CHECK(false);});
         CHECK(parallel.block_count() == 1); CHECK(parallel.get_block(0).size() == 2);
-        parallel.add(base+1,base); parallel.build(); CHECK(parallel.bridge_ids().empty());
+        parallel.add(base+1,base); parallel.build(); parallel.it_bridge_id([](int){CHECK(false);});
         CHECK(parallel.block_count() == 1); CHECK(parallel.get_block(0).size() == 3);
         graphs::_bcc joined(base+4, base);
         vector<Edge> fixture = {{0,1},{0,1},{1,2},{2,3},{3,1},{3,4}};
@@ -2253,10 +2253,10 @@ void check_bcc_parallel(){
         vector<vector<Edge>> actual;
         for(int cid = 0; cid < joined.block_count(); ++cid){
             vector<Edge> normalized;
-            for(int id : joined.get_block(cid)){
+            joined.it_block_edge(cid,[&](int id){
                 auto [a,b] = joined.get_edge(id);
                 normalized.push_back(canonical(a-base,b-base));
-            }
+            });
             sort(normalized.begin(),normalized.end()); actual.push_back(normalized);
         }
         vector<vector<Edge>> expected = {{{0,1},{0,1}},{{1,2},{1,3},{2,3}},{{3,4}}};
@@ -2274,22 +2274,22 @@ void check_bcc_parallel(){
             vector<Edge> want_bridges, got_bridges;
             for(int i = 0; i < (int)edges.size(); ++i) if(components(count,edges,i) > before)
                 want_bridges.push_back(canonical(edges[i].first,edges[i].second));
-            for(int id : graph.bridge_ids()){
+            graph.it_bridge_id([&](int id){
                 auto [a,b] = graph.get_edge(id);
                 got_bridges.push_back(canonical(a-base,b-base));
-            }
+            });
             sort(want_bridges.begin(),want_bridges.end()); sort(got_bridges.begin(),got_bridges.end());
             CHECK(got_bridges == want_bridges);
             vector<int> want_points, got_points;
             for(int v = 0; v < count; ++v) if(components(count,edges,-1,v) > before) want_points.push_back(v);
-            for(auto v : graph.point()) got_points.push_back(v-base);
+            graph.it_point([&](int v){got_points.push_back(v-base);});
             sort(got_points.begin(),got_points.end()); CHECK(got_points == want_points);
             vector<Edge> all_edges, normalized_edges;
             for(auto [a,b] : edges) normalized_edges.push_back(canonical(a,b));
-            for(int cid = 0; cid < graph.block_count(); ++cid) for(int id : graph.get_block(cid)){
+            for(int cid = 0; cid < graph.block_count(); ++cid) graph.it_block_edge(cid,[&](int id){
                 auto [a,b] = graph.get_edge(id);
                 all_edges.push_back(canonical(a-base,b-base));
-            }
+            });
             sort(all_edges.begin(),all_edges.end()); sort(normalized_edges.begin(),normalized_edges.end());
             CHECK(all_edges == normalized_edges);
         }

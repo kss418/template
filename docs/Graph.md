@@ -458,18 +458,20 @@ assert((pairs == vector<pair<int, int>>{{0, 1}, {1, 0}}));
 | `clear()` | 저장한 간선과 정점 범위를 유지하고 전처리 결과를 비운다. | `O(V + E)` |
 | `add(int s, int e)` | 무방향 간선을 추가하고 삽입 순서대로 간선 ID를 반환한다. | `O(1)` amortized |
 | `build()` | 저장한 간선으로 모든 연결 요소를 다시 전처리한다. 블록 번호는 이번 DFS에서 블록을 찾은 순서대로 붙인다. | `O(V + E)` |
-| `point()` | 단절점 목록을 반환한다. | `O(1)` |
 | `is_cut(int v)` | `v`가 단절점이면 `true`를 반환한다. | `O(1)` |
 | `split_count(int v)` | `v`가 속한 연결 요소에서 `v`를 지웠을 때 남는 연결 요소의 개수를 `int`로 반환한다. 2 이상이면 단절점이고, 고립 정점이면 0이다. | `O(1)` |
-| `bridge_ids()` | 단절선 ID를 DFS에서 확인한 순서로 반환한다. | `O(1)` |
 | `get_edge(int id)` | 간선의 두 끝점을 삽입할 때 넘긴 순서대로 반환한다. | `O(1)` |
 | `block_count()` | 블록 개수를 반환한다. | `O(1)` |
 | `get_block(int cid)` | 블록 `cid`의 간선 ID 목록을 반환한다. | `O(1)` |
 | `block_vertices(int cid)` | 블록 `cid`에 속한 서로 다른 정점의 목록을 반환한다. | `O(1)` |
 | `edge_block(int id)` | 간선이 속한 블록 번호를 반환한다. | `O(1)` |
 | `vertex_blocks(int v)` | `v`가 속한 블록 번호의 목록을 반환한다. | `O(1)` |
+| `it_point(const F& f)` | 각 단절점에 `f(v)`를 호출한다. | `O(단절점 수)` |
+| `it_bridge_id(const F& f)` | 각 단절선에 `f(id)`를 호출한다. | `O(단절선 수)` |
+| `it_block_edge(int cid, const F& f)` | 블록 `cid`의 각 간선에 `f(id)`를 호출한다. | `O(블록의 간선 수)` |
+| `it_block_vertex(int cid, const F& f)` | 블록 `cid`의 서로 다른 정점에 각각 `f(v)`를 호출한다. | `O(블록의 정점 수)` |
 
-목록과 끝점 쌍을 반환하는 함수는 const 참조를 돌려준다. 블록이나 단절선의 끝점이 필요하면 `get_block()`이나 `bridge_ids()`에서 얻은 ID를 `get_edge()`에 넘긴다.
+목록과 끝점 쌍을 반환하는 함수는 const 참조를 돌려준다. 순회 시간에는 콜백 실행 비용이 추가된다. 간선 ID를 `get_edge()`에 넘기면 끝점을 읽을 수 있다.
 
 ### 사용 예시
 
@@ -483,16 +485,22 @@ graph.build();
 
 assert(graph.block_count() == 2 && graph.is_cut(2));
 assert(graph.split_count(2) == 2 && graph.split_count(4) == 0);
-assert(graph.bridge_ids() == vector<int>{bridge});
-assert((graph.get_edge(graph.bridge_ids().front()) == pair{3, 2}));
-assert(graph.edge_block(first) == graph.edge_block(parallel));
-assert(graph.get_block(graph.edge_block(first)).size() == 2);
+graph.it_point([](int v){ assert(v == 2); });
+graph.it_bridge_id([&](int id){ assert((id == bridge && graph.get_edge(id) == pair{3, 2})); });
+
+int cid = graph.edge_block(first);
+vector<int> ids, vertices;
+graph.it_block_edge(cid, [&](int id){ ids.push_back(id); });
+graph.it_block_vertex(cid, [&](int v){ vertices.push_back(v); });
+sort(ids.begin(), ids.end());
+assert((ids == vector<int>{first, parallel}));
+assert(vertices.size() == 2);
 assert(graph.edge_block(loop) == -1 && graph.vertex_blocks(4).empty());
 ```
 
 ## 3 Cycle
 
-`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L792) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
+`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L809) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
 
 ### 3 Cycle API
 
@@ -528,7 +536,7 @@ assert(graph.ret() == 2);
 
 ## 4 Cycle
 
-`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L833) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
+`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L850) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
 
 ### 4 Cycle API
 
@@ -565,7 +573,7 @@ assert(seen == 3);
 
 ## Compressed Edge List
 
-`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L902) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
+`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L919) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
 
 ### Compressed Edge List API
 
@@ -617,7 +625,7 @@ assert(adj[1].empty());
 
 ## Hungarian Algorithm
 
-`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L961) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
+`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L978) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
 
 ### Hungarian Algorithm API
 

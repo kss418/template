@@ -12,7 +12,6 @@ namespace paths {
 using namespace std;
 static int checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) throw runtime_error(string("line ") + to_string(__LINE__) + ": " + #c); } while (0)
-static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().point()), const vector<int>&>);
 static_assert(is_same_v<decltype(graphs::lca_policy::cost::v),long long>);
 static_assert(!is_default_constructible_v<graphs::lca_policy::node>);
 template<class T>
@@ -301,31 +300,41 @@ void check_mst_oracle(bool base,bool is_max=false){
     }
 }
 
+template<class F>
+vector<int> bcc_values(const F& visit){
+    vector<int> values;
+    visit([&](int v){ values.push_back(v); });
+    return values;
+}
+
 void check_bcc(bool base){
     int a = base, b = base+1, c = base+2;
     graphs::_bcc graph(c,base); graph.add(a,b); graph.add(b,c); graph.build();
     const auto& read = graph;
-    CHECK(read.point() == vector<int>{b});
-    CHECK(read.bridge_ids().size() == 2); CHECK(read.block_count() == 2); CHECK(read.split_count(b) == 2);
-    auto points = read.point();
-    auto bridges = read.bridge_ids(); auto first_block = read.get_block(0); auto second_block = read.get_block(1);
-    const auto* stored_points = &read.point(); const auto* stored_bridges = &read.bridge_ids(); const auto* stored_block = &read.get_block(0);
+    auto points = [&]{return bcc_values([&](const auto& f){read.it_point(f);});};
+    auto bridges = [&]{return bcc_values([&](const auto& f){read.it_bridge_id(f);});};
+    CHECK(points() == vector<int>{b});
+    CHECK(bridges().size() == 2); CHECK(read.block_count() == 2); CHECK(read.split_count(b) == 2);
+    auto saved_points = points(); auto saved_bridges = bridges();
+    auto first_block = read.get_block(0); auto second_block = read.get_block(1);
+    const auto* stored_block = &read.get_block(0);
     for(int i = 0; i < 10; ++i){
-        CHECK(&read.point() == stored_points); CHECK(&read.bridge_ids() == stored_bridges); CHECK(&read.get_block(0) == stored_block);
-        CHECK(read.point() == points); CHECK(read.bridge_ids() == bridges);
+        CHECK(&read.get_block(0) == stored_block);
+        CHECK(points() == saved_points); CHECK(bridges() == saved_bridges);
         CHECK(read.get_block(0) == first_block); CHECK(read.get_block(1) == second_block);
         CHECK(read.split_count(b) == 2); CHECK(read.is_cut(b));
     }
-    graph.build(); CHECK(read.point() == points); CHECK(read.bridge_ids() == bridges); CHECK(read.block_count() == 2);
+    graph.build(); CHECK(points() == saved_points); CHECK(bridges() == saved_bridges); CHECK(read.block_count() == 2);
     CHECK(read.get_block(0) == first_block); CHECK(read.get_block(1) == second_block);
     graph.add(a,c); graph.build();
-    CHECK(read.point().empty()); CHECK(read.bridge_ids().empty()); CHECK(read.block_count() == 1); CHECK(read.get_block(0).size() == 3);
-    CHECK(read.split_count(b) == 1); CHECK(!read.is_cut(b)); CHECK(points == vector<int>{b});
+    CHECK(points().empty()); CHECK(bridges().empty()); CHECK(read.block_count() == 1); CHECK(read.get_block(0).size() == 3);
+    CHECK(read.split_count(b) == 1); CHECK(!read.is_cut(b)); CHECK(saved_points == vector<int>{b});
     graph.clear(c,base); graph.add(a,b); graph.add(a,c); graph.build();
-    CHECK(read.point() == vector<int>{a}); CHECK(read.split_count(a) == 2);
-    graph.clear(); graph.build(); CHECK(read.point() == vector<int>{a}); CHECK(read.bridge_ids().size() == 2);
-    graph.clear(base,base); graph.build(); CHECK(read.point().empty()); CHECK(read.bridge_ids().empty()); CHECK(read.block_count() == 0);
-    graphs::_bcc empty(0,base); empty.build(); CHECK(empty.point().empty()); CHECK(empty.bridge_ids().empty()); CHECK(empty.block_count() == 0);
+    CHECK(points() == vector<int>{a}); CHECK(read.split_count(a) == 2);
+    graph.clear(); graph.build(); CHECK(points() == vector<int>{a}); CHECK(bridges().size() == 2);
+    graph.clear(base,base); graph.build(); CHECK(points().empty()); CHECK(bridges().empty()); CHECK(read.block_count() == 0);
+    graphs::_bcc empty(0,base); empty.build(); CHECK(empty.block_count() == 0);
+    empty.it_point([](int){CHECK(false);}); empty.it_bridge_id([](int){CHECK(false);});
 }
 
 template<class Cycle>
@@ -1232,9 +1241,10 @@ template<class T>
 concept bcc_public_storage=requires(T& t){t.adj;} || requires(T& t){t.mn;} || requires(T& t){t.seq;}
     || requires(T& t){t.num;} || requires(T& t){t.n;} || requires(T& t){t.cnt;} || requires(T& t){t.st;};
 template<class T>
-concept bcc_endpoint_lists=requires(const T& t){t.line();} || requires(const T& t){t.ret();};
+concept bcc_result_lists=requires(const T& t){t.line();} || requires(const T& t){t.ret();}
+    || requires(const T& t){t.point();} || requires(const T& t){t.bridge_ids();};
 static_assert(!bcc_public_storage<graphs::_bcc>);
-static_assert(!bcc_endpoint_lists<graphs::_bcc>);
+static_assert(!bcc_result_lists<graphs::_bcc>);
 static_assert(is_same_v<decltype(&graphs::_bcc::add),int (graphs::_bcc::*)(int,int)>);
 static_assert(is_same_v<decltype(&graphs::_bcc::split_count),int (graphs::_bcc::*)(int) const>);
 static_assert(is_same_v<decltype(declval<const graphs::_bcc&>().get_edge(0)),const pair<int,int>&>);
@@ -1277,21 +1287,25 @@ void verify_bcc_api(graphs::_bcc& graph,int n,const vector<pair<int,int>>& edges
             CHECK(g.split_count(base+v)==split); CHECK(g.is_cut(base+v)==(split>1));
             if(split>1) cuts.push_back(base+v);
         }
-        auto got_cuts=g.point(); sort(got_cuts.begin(),got_cuts.end()); CHECK(got_cuts==cuts);
+        auto got_cuts=bcc_values([&](const auto& f){g.it_point(f);});
+        sort(got_cuts.begin(),got_cuts.end()); CHECK(got_cuts==cuts);
         for(int id=0;id<m;id++){
             auto[a,b]=edges[id]; CHECK((g.get_edge(id)==pair<int,int>{base+a,base+b}));
             if(bcc_components(n,edges,-1,id)>before) bridges.push_back(id);
         }
-        auto got_bridges=g.bridge_ids(); sort(got_bridges.begin(),got_bridges.end()); CHECK(got_bridges==bridges);
+        auto got_bridges=bcc_values([&](const auto& f){g.it_bridge_id(f);});
+        sort(got_bridges.begin(),got_bridges.end()); CHECK(got_bridges==bridges);
         vector<vector<int>> memberships(n);
         for(int cid=0;cid<g.block_count();cid++){
             const auto& block=g.get_block(cid); CHECK(!block.empty());
+            CHECK(bcc_values([&](const auto& f){g.it_block_edge(cid,f);})==block);
             set<int> vertices;
             for(int id:block){
                 CHECK(id>=0 && id<m); CHECK(!seen[id]++); component[id]=cid; CHECK(g.edge_block(id)==cid);
                 auto[a,b]=edges[id]; vertices.insert(base+a); vertices.insert(base+b);
             }
             const auto& values=g.block_vertices(cid);
+            CHECK(bcc_values([&](const auto& f){g.it_block_vertex(cid,f);})==values);
             CHECK(set<int>(values.begin(),values.end())==vertices); CHECK(values.size()==vertices.size());
             for(int v:vertices) memberships[v-base].push_back(cid);
         }
@@ -1325,11 +1339,11 @@ void check_bcc_api(bool base){
         g.clear(); verify_bcc_api(g,n,edges,base);
         g.clear(!base,!base); verify_bcc_api(g,1,{},!base);
         g.clear(!base+1,!base); CHECK(g.add(!base,!base+1)==0); verify_bcc_api(g,2,{{0,1}},!base);
-        g.clear(0,1); g.build(); CHECK(g.block_count()==0); CHECK(g.bridge_ids().empty());
+        g.clear(0,1); g.build(); CHECK(g.block_count()==0); g.it_bridge_id([](int){CHECK(false);});
     }
     graphs::_bcc singleton(base,base); verify_bcc_api(singleton,1,{},base);
     CHECK(singleton.vertex_blocks(base).empty());
-    graphs::_bcc empty; empty.build(); CHECK(empty.block_count()==0); CHECK(empty.point().empty());
+    graphs::_bcc empty; empty.build(); CHECK(empty.block_count()==0); empty.it_point([](int){CHECK(false);});
 }
 
 template<class T>
