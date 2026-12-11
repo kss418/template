@@ -328,16 +328,22 @@ assert(diagonal.same(line(frac(1, 2), {4, 2})));
 
 ## Inter
 
-`_inter`는 점이 단순 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 각 변에서 경계 포함 여부를 확인하고, 점에서 오른쪽으로 뻗는 수평 반직선과 변의 교차 횟수의 홀짝으로 내부를 판정한다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L432) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
+`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L432) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
 
 ### Inter API
 
-`p`는 다각형 경계를 따라 나열한 정수 좌표 꼭짓점이다. 시계·반시계 순서 모두 지원하며 마지막 꼭짓점과 첫 꼭짓점도 변으로 잇는다. 첫 꼭짓점을 끝에 한 번 더 넣어도 된다. 꼭짓점이 3개 미만이면 `outside`다. 꼭짓점이 3개 이상이고 모두 일직선 위에 있으면 변 위의 점은 `boundary`이고 나머지는 `outside`다. 좌표의 계산 범위는 `_ccw`와 같다. 두 함수의 추가 공간은 `O(1)`이다. [CCW](#ccw)
+`p`는 다각형 경계를 따라 나열한 정수 좌표 꼭짓점이다. 마지막 꼭짓점과 첫 꼭짓점도 변으로 잇는다. 꼭짓점이 3개 미만이면 `outside`다. 좌표의 계산 범위는 `_ccw`와 같고, 추가 공간은 `O(1)`이다. [CCW](#ccw)
+
+`locate()`와 `ret()`은 시계·반시계 순서와 마지막에 반복한 시작점을 허용한다. 꼭짓점이 3개 이상이고 모두 일직선 위에 있으면 변 위에 있는 점은 `boundary`, 그 밖의 점은 `outside`다.
+
+`locate_convex()`와 `ret_convex()`에는 볼록 다각형에서 방향이 바뀌는 꼭짓점만 반시계 순서로 한 번씩 넣는다. 시작 꼭짓점은 자유롭게 고를 수 있으며 `_ch::ret()`의 결과를 바로 넘길 수 있다. [볼록 껍질](#convex-hull)
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `locate(span<const pll> p, pll now)` | `location::outside`, `location::boundary`, `location::inside` 중 하나를 반환한다. 변과 꼭짓점 위의 점은 `boundary`다. | 꼭짓점 `n`개에 `O(n)` |
 | `ret(span<const pll> p, pll now)` | 점이 내부 또는 경계에 있으면 `true`를 반환한다. | `O(n)` |
+| `locate_convex(span<const pll> p, pll now)` | 볼록 다각형에서 점의 위치를 `location`으로 반환한다. | `O(log n)` |
+| `ret_convex(span<const pll> p, pll now)` | 점이 볼록 다각형의 내부 또는 경계에 있으면 `true`를 반환한다. | `O(log n)` |
 
 ### 사용 예시
 
@@ -350,13 +356,19 @@ assert(_inter::locate(polygon, {3, 4}) == location::outside);
 assert(_inter::locate(polygon, {3, 2}) == location::boundary);
 assert(_inter::ret(polygon, {2, 2})); // 꼭짓점도 포함
 assert(_inter::locate(span<const pll>{}, {0, 0}) == location::outside);
+
+vector<pll> convex{{0, 0}, {4, 0}, {4, 4}, {0, 4}}; // 반시계 순서
+assert(_inter::locate_convex(convex, {2, 2}) == location::inside);
+assert(_inter::locate_convex(convex, {4, 2}) == location::boundary);
+assert(_inter::locate_convex(convex, {5, 0}) == location::outside); // 변의 연장선
+assert(_inter::ret_convex(convex, {0, 0})); // 꼭짓점도 포함
 ```
 
 <a name="rc"></a>
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L452) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L474) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -396,7 +408,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## Dot
 
-`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L528) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
+`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L550) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
 
 ### Dot API
 
@@ -420,7 +432,7 @@ assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L545) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L567) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -478,7 +490,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L618) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L640) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
