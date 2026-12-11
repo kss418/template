@@ -1751,8 +1751,16 @@ void check_manacher(){
     }
 }
 
+template<class T>
+concept cht_public_internal=requires(T& t){t.v;} || requires(T& t){t.is_min;} || requires(T& t){t.idx;}
+    || requires(const T& t){t.id_line();}
+    || requires(const T& t,typename T::line l){t.chk(l,l,l);}
+    || requires(const T& t,typename T::line l){t.better(l,l,0);}
+    || requires(const T& t,typename T::line l){t.better_same(l,l);};
+
 void check_cht(){
     using line=offline::_cht::line;
+    static_assert(!cht_public_internal<offline::_cht>);
     auto best=[](const vector<line>& lines,long long x,bool is_min){
         line answer=lines.front();
         __int128_t value=(__int128_t)answer.a*x+answer.b;
@@ -1796,13 +1804,18 @@ void check_cht(){
             tree.clear(is_min);lines.clear();
             CHECK(tree.query(7).f(7)==(is_min?offline::INF:offline::MINF));
             CHECK(tree.query_monotone(-1000).f(-1000)==(is_min?offline::INF:offline::MINF));
+            CHECK(as_const(tree).value(7)==(is_min?offline::INF:offline::MINF));
+            CHECK(tree.value_monotone(-1000)==(is_min?offline::INF:offline::MINF));
             long long slope=is_min?100:-100,x=-60;
             for(int step=0;step<65;++step){
                 slope+=(is_min?-1:1)*(long long)(rng()%4);
                 line cur{slope,(int)(rng()%4001)-2000};tree.add(cur);lines.push_back(cur);
                 long long arbitrary=(int)(rng()%301)-150;
                 compare(as_const(tree).query(arbitrary),best(lines,arbitrary,is_min),arbitrary);
-                x+=rng()%4;compare(tree.query_monotone(x),best(lines,x,is_min),x);
+                CHECK(as_const(tree).value(arbitrary)==best(lines,arbitrary,is_min).f(arbitrary));
+                x+=rng()%4;auto expected=best(lines,x,is_min);
+                CHECK(tree.value_monotone(x)==expected.f(x));
+                compare(tree.query_monotone(x),expected,x);
             }
             for(int step=0;step<40;++step){
                 x+=rng()%4;compare(tree.query_monotone(x),best(lines,x,is_min),x);
