@@ -3210,6 +3210,33 @@ void check_inter_locations(){
     }
 }
 
+void check_inter_convex(){
+    namespace inter=geometry::_inter; using location=inter::location; using point=geometry::pll;
+    auto verify=[](span<const point> p,point q){
+        auto expected=inter::locate(p,q);
+        CHECK(inter::locate_convex(p,q)==expected);
+        CHECK(inter::ret_convex(p,q)==(expected!=location::outside));
+    };
+    const array<point,2> segment{{{0,0},{2,0}}};
+    for(int n=0;n<=2;n++)verify(span<const point>(segment).first(n),{0,0});
+
+    geometry::_ch hull;
+    for(int mask=0;mask<(1<<9);mask++){
+        hull.clear();
+        for(int i=0;i<9;i++)if(mask&(1<<i))hull.add(2*(i%3),2*(i/3));
+        hull.build();
+        auto p=hull.ret();
+        if(p.size()<3)continue;
+        for(size_t shift=0;shift<p.size();shift++){
+            for(int px=-1;px<=5;px++)for(int py=-1;py<=5;py++)verify(p,{px,py});
+            rotate(p.begin(),p.begin()+1,p.end());
+        }
+    }
+
+    const vector<point> wide{{LLONG_MIN,-1},{LLONG_MAX,-1},{LLONG_MAX,1},{LLONG_MIN,1}};
+    verify(wide,{0,0}); verify(wide,{LLONG_MAX,0}); verify(wide,{0,2});
+}
+
 void check_ccw_api(){
     namespace ccw=geometry::_ccw;using point=pair<long long,long long>;using wide=__int128_t;
     static_assert(same_as<decltype(ccw::ret(point{},point{},point{})),int>);
@@ -3434,6 +3461,7 @@ int main(){
         {"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
         {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"inter_regressions",check_inter_regressions},{"inter_locations",check_inter_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"dot_api",check_dot_api},
+        {"inter_convex",check_inter_convex},
         {"dlog_small_moduli",check_dlog_small_moduli},{"dlog_large_arithmetic",check_dlog_large_arithmetic},
         {"dlog_normalized_target",check_dlog_normalized_target},{"area_translated",check_area_translated},
         {"suffix_array_bytes",check_suffix_array_bytes},{"string_build_api",check_string_build_api},{"lcs_build_api",check_lcs_build_api}}){
