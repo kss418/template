@@ -11,29 +11,26 @@ constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
 
 //Binary Search
 // https://github.com/kss418/template/blob/master/docs/Others.md#binary-search
-namespace _bs{
-    template <class F>
-    constexpr ll max_right(ll l, ll r, const F& f){
-        ll lo = l, hi = r;
-        while(hi > lo){
-            ll mid = midpoint(hi, lo);
-            if(f(mid)) lo = mid;
-            else hi = mid - 1;
+class _bs{
+private:
+    template <bool R, class F>
+    static constexpr ll bisect(ll l, ll r, const F& f){
+        if(l > r) return l;
+        ll ok = R ? l : r, bound = R ? r : l;
+        while(ok != bound){
+            ll mid = midpoint(bound, ok);
+            if(f(mid)) ok = mid;
+            else bound = mid + (R ? -1 : 1);
         }
-        return lo;
+        return ok;
     }
+public:
+    template <class F>
+    static constexpr ll max_right(ll l, ll r, const F& f){ return bisect<true>(l, r, f); }
 
     template <class F>
-    constexpr ll min_left(ll l, ll r, const F& f){
-        ll lo = l, hi = r;
-        while(hi > lo){
-            ll mid = midpoint(lo, hi);
-            if(f(mid)) hi = mid;
-            else lo = mid + 1;
-        }
-        return lo;
-    }
-}
+    static constexpr ll min_left(ll l, ll r, const F& f){ return bisect<false>(l, r, f); }
+};
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#real-binary-search
 namespace _fbs{
