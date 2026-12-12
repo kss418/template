@@ -1235,6 +1235,9 @@ void check_ls(){
                 CHECK(read.is_prime(value)==es_trial_prime(i));
                 if(!value || (flags&ls::with_phi))CHECK(read.phi(value)==phi[i]);
                 if(!value || (flags&ls::with_mobius))CHECK(read.mobius(value)==mu[i]);
+                vector<int> ds;
+                read.it_divisor(value,[&](int d){ds.push_back(d);});
+                sort(all(ds));CHECK(ds==divisors[i]);
                 CHECK(read.divisor(value)==divisors[i]);CHECK(read.divisor_num(value)==(int)divisors[i].size());
                 CHECK(read.divisor_sum(value)==accumulate(all(divisors[i]),0ll));
                 vector<pair<int,int>> seen;
@@ -1483,6 +1486,25 @@ void check_crt_dependents(){
     for(int v : {2, 2, 2, 2, 1}) tower.add(v);
     tower.add_mod(2, 17);tower.build();
     CHECK(read.ret().get_value()==65536 && read.ret().get_mod()==131072);
+    using mint=numeric_templates::_dynamic_mint;
+    for(int m=2;m<=60;++m)for(int a=2;a<=6;++a)for(int b=2;b<=5;++b)for(int c=0;c<=4;++c){
+        tower.clear();tower.add(a);tower.add(b);tower.add(c);tower.add_mod(m);tower.build();
+        int e=1;for(int i=0;i<c;++i)e*=b;
+        CHECK(tower.ret().get_value()==mint(a,m).pow(e).get_value());
+    }
+    for(long long m:{1LL<<62,2305843009213693951LL,4294967291LL*2147483647LL,LLONG_MAX}){
+        for(long long a:{2LL,3LL,LLONG_MAX}){
+            tower.clear();tower.add(a);tower.add(2);tower.add(63);tower.add_mod(m);tower.build();
+            CHECK(tower.ret().get_mod()==m);
+            CHECK(tower.ret().get_value()==mint(a,m).pow(1ULL<<63).get_value());
+        }
+    }
+    tower.clear();tower.add(2);tower.add(61);tower.add_mod(2,62);tower.build();
+    CHECK(tower.ret().get_value()==(1LL<<61));
+    tower.clear();tower.add(2);tower.add(62);tower.add_mod(2,62);tower.build();
+    CHECK(tower.ret().get_value()==0);
+    tower.clear();tower.add(7);tower.add(0);tower.add_mod(2);tower.build();
+    CHECK(tower.ret().get_value()==1);
 }
 
 class predecessor_kmp_policy{
@@ -1900,11 +1922,27 @@ void check_pollard_one(){
     for(uint64_t n=0;n<=80;++n){
         vector<uint64_t> ds;
         for(uint64_t d=1;d<=n;++d)if(n%d==0)ds.push_back(d);
+        vector<uint64_t> seen;
+        p.it_divisor(n,[&](uint64_t d){seen.push_back(d);});
+        sort(all(seen));CHECK(seen==ds);
         CHECK(p.divisor(n)==ds);
         vector<pair<uint64_t,int>> fc;
         p.it_factor(n,[&](uint64_t prime,int e){fc.emplace_back(prime,e);});
         CHECK(fc==p.factorize_cnt(n));
         if(n)CHECK(pr::divisor(fc)==ds);
+    }
+    vector<pair<uint64_t,int>> powers;
+    CHECK(p.order(0,1)==1 && p.order(1,0)==0);
+    CHECK(p.order(UINT64_MAX-1,UINT64_MAX)==2);
+    for(int m=2;m<=80;++m)for(int a=0;a<m;++a){
+        int expected=0;
+        if(gcd(a,m)==1){
+            int v=1;
+            do{v=v*a%m;++expected;}while(v!=1);
+        }
+        CHECK(p.order(a,m,powers)==expected);
+        CHECK(powers==p.factorize_cnt(expected));
+        CHECK(p.order(a,m)==expected);
     }
     CHECK(p.phi(1) == 1); CHECK(p.divisor_num(1) == 1); CHECK(p.divisor_sum(1) == 1);
     array<int,81> mu{}; mu[1]=1;
@@ -3429,6 +3467,18 @@ void check_dlog_large_arithmetic(){
     CHECK(d.ret(p-1)==1);
     CHECK(d.ret(1)==0);
 
+    constexpr long long mod=7450580596923828125LL;
+    d.build(2,mod);
+    for(long long k:{0LL,1LL,mod/5,mod/5*4-1}){
+        auto target=numeric_templates::_dynamic_mint(2,mod).pow(k);
+        CHECK(d.ret(target.get_value())==k);
+    }
+    constexpr long long prime=998244353;
+    d.build(3,prime);
+    for(long long k:{0LL,1LL,17LL,123456789LL,prime-2,prime-1,prime+1}){
+        auto target=numeric_templates::_dynamic_mint(3,prime).pow(k);
+        CHECK(d.ret(target.get_value())==k%(prime-1));
+    }
     d.build(5,1LL<<62);
     CHECK(d.ret(1776141834606079005LL)==(1LL<<59)+123);
     CHECK(d.ret(1)==0);

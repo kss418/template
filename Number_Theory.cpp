@@ -432,22 +432,50 @@ public:
         for(auto [p, e] : factorize_cnt(n)) f(p, e);
     }
 
+    u64 order(u64 a, u64 m){ // Expected O(m^(1/4))
+        vector<pair<u64, int>> factors;
+        return order(a, m, factors);
+    }
+
+    u64 order(u64 a, u64 m, vector<pair<u64, int>>& factors){ // Expected O(m^(1/4))
+        factors.clear();
+        if(!m || gcd(a, m) != 1) return 0;
+        u64 ret = phi(m);
+        factors = factorize_cnt(ret);
+        for(auto& [p, e] : factors){
+            while(e && pow_mod(a, ret / p, m) == 1){
+                ret /= p; e--;
+            }
+        }
+        erase_if(factors, [](const auto& v){ return !v.y; });
+        return ret;
+    }
+
+    template <class F>
+    void it_divisor(u64 n, const F& f){ // Expected O(n^(1/4) + d)
+        if(n) it_divisor(factorize_cnt(n), f);
+    }
+
+    template <class F>
+    static void it_divisor(span<const pair<u64, int>> fc, const F& f){ // O(d)
+        auto dfs = [&](auto&& self, int idx, u64 v) -> void{
+            if(idx == (int)fc.size()){ f(v); return; }
+            auto [p, e] = fc[idx];
+            self(self, idx + 1, v);
+            for(int i = 0;i < e;i++) self(self, idx + 1, v *= p);
+        };
+        dfs(dfs, 0, 1);
+    }
+
     vector<u64> divisor(u64 n){ // Expected O(n^(1/4) + d log d)
         if(!n) return {};
         return divisor(factorize_cnt(n));
     }
 
     static vector<u64> divisor(span<const pair<u64, int>> fc){ // O(d log d)
-        vector<u64> ret = {1};
+        vector<u64> ret;
         ret.reserve(divisor_num(fc));
-        for(auto [p, e] : fc){
-            int sz = ret.size();
-            u64 mul = 1;
-            for(int i = 0;i < e;i++){
-                mul *= p;
-                for(int j = 0;j < sz;j++) ret.push_back(ret[j] * mul);
-            }
-        }
+        it_divisor(fc, [&](u64 v){ ret.push_back(v); });
         sort(all(ret));
         return ret;
     }
@@ -495,7 +523,7 @@ public:
 class _dlog{
 private:
     struct table{
-        ll p, pk;
+        ll p, pk, weight;
         int mx;
         map <u64, int> num;
         _dynamic_mint step;
@@ -522,7 +550,9 @@ private:
         for(int i = 0;i < e;i++) pk *= p;
 
         auto base = a_mod.pow(order / p);
-        auto& t = tables.emplace_back(table{p, pk, mx, {}, base.pow(mx).inv()});
+        ll q = order / pk;
+        ll weight = q * _dynamic_mint(q, pk).inv().get_value();
+        auto& t = tables.emplace_back(table{p, pk, weight, mx, {}, base.pow(mx).inv()});
         _dynamic_mint cur(1, m);
         for(int i = 0;i < mx;i++){
             t.num.try_emplace(cur.get_value(), i);
@@ -550,22 +580,12 @@ public:
         if(m <= 1) return;
 
         a_mod = _dynamic_mint(a, m);
-        if(gcd(a_mod.get_value(), a_mod.get_mod()) != 1) return;
-        inv_a = a_mod.inv();
-
         _pr pr;
-        order = _pr::phi(pr.factorize_cnt(m));
-        auto factors = pr.factorize_cnt(order);
-        for(auto& [p, e] : factors){
-            while(e && a_mod.pow(order / p) == 1){
-                order /= p;
-                e--;
-            }
-        }
-
-        for(auto [p, e] : factors){
-            if(e) build_table(p, e);
-        }
+        vector<pair<u64, int>> factors;
+        order = pr.order(a_mod.get_value(), m, factors);
+        if(!order) return;
+        inv_a = a_mod.inv();
+        for(auto [p, e] : factors) build_table(p, e);
     }
 
     ll ret(ll b) const{
@@ -575,15 +595,12 @@ public:
         _dynamic_mint b_mod(b, m);
         if(gcd(b_mod.get_value(), b_mod.get_mod()) != 1) return -1;
 
-        _crt crt;
+        ll result = 0;
         for(const auto& t : tables){
             ll sum = lift(b_mod, t);
             if(sum == -1) return -1;
-            crt.add(sum, t.pk);
+            result = (result + (i128)sum * t.weight) % order;
         }
-
-        crt.build();
-        ll result = crt.ret().get_value();
         return a_mod.pow(result) == b_mod ? result : -1;
     }
 };
@@ -690,17 +707,22 @@ public:
         return ret;
     }
 
-    vector <int> divisor(int x) const{ // 약수 벡터 반환
-        if(!x) return {};
-        vector <int> ret = {1};
-        it_factor(x, [&](int p, int c){
-            int mul = 1, sz = ret.size();
-            for(int k = 0;k < c;k++){
-                mul *= p;
-                for(int i = 0;i < sz;i++) ret.push_back(ret[i] * mul);
-            }
-        });
+    template <class F>
+    void it_divisor(int x, const F& f) const{ // O(log |x| + d)
+        if(!x) return;
+        auto fc = factorize_cnt(x);
+        auto dfs = [&](auto&& self, int idx, int v) -> void{
+            if(idx == (int)fc.size()){ f(v); return; }
+            auto [p, e] = fc[idx];
+            self(self, idx + 1, v);
+            for(int i = 0;i < e;i++) self(self, idx + 1, v *= p);
+        };
+        dfs(dfs, 0, 1);
+    }
 
+    vector <int> divisor(int x) const{ // O(log |x| + d log d)
+        vector <int> ret;
+        it_divisor(x, [&](int v){ ret.push_back(v); });
         sort(all(ret));
         return ret;
     }
@@ -715,61 +737,27 @@ class _pt{
 private:
     using result = _crt::result;
     vector <ll> arr, mods; _crt crt;
-    i128 mul_cap(ll a, ll b, ll cap){
-        if(!a || !b) return 0;
-        if(a >= cap) return cap;
-        i128 ret = (i128)a * b;
-        return (ret >= (i128)cap) ? cap : ret; 
-    }
+    _pr pr;
 
-    ll pow_cap(ll a, ll b, ll cap){
-        i128 ret = 1;
-        while(b){
-            if(b & 1){
-                ret = mul_cap(ret, a, cap);
-                if(ret >= cap) return cap;
-            }
-            b >>= 1ll;
-            if(!b) break;
-            a = mul_cap(a, a, cap);
-            if (a >= cap) a = cap;
-        }
-        return ret;
-    }
-
-    ll pow_mod(ll a, ll b, ll p){ return _dynamic_mint(a, p).pow(b).get_value(); }
-    ll cal_phi(ll x){
-        ll ret = x;
-        for(ll i = 2;i * i <= x;i++){
-            if(x % i) continue;
-            while(x % i == 0) x /= i;
-            ret *= i - 1; ret /= i;
-        }
-        if(x > 1) ret *= x - 1, ret /= x;
-        return ret;
-    }
-
-    ll cal_exact(int cur){
-        if(cur + 1 == arr.size()) return arr[cur];
-        return pow_cap(arr[cur], cal_exact(cur + 1), 100);
-    }
-
-    bool tower_le(int cur, ll num){
-        ll now = arr.back();
-        for(int i = (int)arr.size() - 2;i >= cur;i--){
-            if(now > num) return 0;
-            now = pow_cap(arr[i], now, num + 1);
-        }
-        return now <= num;
+    ll capped(int cur, ll cap) const{
+        if(cur + 1 == arr.size()) return min(arr[cur], cap);
+        if(cap == 1) return 1;
+        ll e = capped(cur + 1, bit_width((u64)cap - 1));
+        ll ret = 1;
+        while(e-- && ret < cap) ret *= min(arr[cur], cap);
+        return min(ret, cap);
     }
 
     ll cal(int cur, ll mod){
         if(mod == 1) return 0;
-        if(arr[cur] == 1) return 1;
-        if(cur + 1 == arr.size()) return _dynamic_mint(arr[cur], mod).get_value();
-        if(tower_le(cur + 1, 100)) return pow_mod(arr[cur], cal_exact(cur + 1), mod);
-        ll phi = cal_phi(mod), e = cal(cur + 1, phi) + 100 * phi;
-        return pow_mod(arr[cur], e, mod);
+        if(cur + 1 == arr.size()) return arr[cur] % mod;
+        ll cap = bit_width((u64)mod - 1);
+        u64 e = capped(cur + 1, cap);
+        if(e == cap){
+            u64 phi = pr.phi(mod);
+            e = phi + cal(cur + 1, phi);
+        }
+        return _dynamic_mint(arr[cur], mod).pow(e).get_value();
     }
 public:
     void add(ll v){ // O(1)
@@ -783,13 +771,8 @@ public:
         mods.push_back(mod);
     }
 
-    void add_mod(ll m){ // O(sqrt(m))
-        for(ll i = 2;i * i <= m;i++){
-            if(m % i) continue; ll c = 0;
-            while(m % i == 0) m /= i, c++;
-            add_mod(i, c);
-        }
-        if(m > 1) add_mod(m, 1);
+    void add_mod(ll m){ // Expected O(m^(1/4))
+        pr.it_factor(m, [&](u64 p, int e){ add_mod(p, e); });
     }
 
     void clear(){ arr.clear(); mods.clear(); crt.clear(); } // O(n)
