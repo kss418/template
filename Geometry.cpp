@@ -568,38 +568,40 @@ class _gf2{ // 0-based index
 public:
     enum class state{ inconsistent, unique, multiple };
     class result{
-    public:
+    private:
+        friend class _gf2;
         state status;
-        bitset <m> value; ll rk, fr;
+        bitset <m> value; int rk;
         vector <bitset <m>> basis;
+    public:
         bool inconsistent() const{ return status == state::inconsistent; } // O(1)
         bool unique() const{ return status == state::unique; } // O(1)
         bool multiple() const{ return status == state::multiple; } // O(1)
         const bitset <m>& get_value() const{ return value; } // O(1)
         const vector <bitset <m>>& get_basis() const{ return basis; } // O(1)
-        ll rank() const{ return rk; } // O(1)
-        ll free_count() const{ return fr; } // O(1)
+        int rank() const{ return rk; } // O(1)
+        int free_count() const{ return (int)m - rk; } // O(1)
     };
 private:
     vector <bitset <m + 1>> bs;
     result ans{};
 public:
-    _gf2(ll n = 0) : bs(n){}
-    ll rows() const{ return bs.size(); } // O(1)
-    const bitset <m + 1>& get_row(ll cy) const{ return bs[cy]; } // O(1)
-    void set_row(ll cy, const bitset <m + 1>& v){ bs[cy] = v; }
-    void set_a(ll cy, ll cx, bool v){ bs[cy][cx] = v; }
-    void set_b(ll cy, bool v){ bs[cy][m] = v; }
+    _gf2(int n = 0) : bs(n){}
+    int rows() const{ return bs.size(); } // O(1)
+    const bitset <m + 1>& get_row(int cy) const{ return bs[cy]; } // O(1)
+    void set_row(int cy, const bitset <m + 1>& v){ bs[cy] = v; }
+    void set_a(int cy, int cx, bool v){ bs[cy][cx] = v; }
+    void set_b(int cy, bool v){ bs[cy][m] = v; }
     void clear(){ for(auto& i : bs) i.reset(); }
-    void clear(ll n){ bs.assign(n, {}); }
+    void clear(int n){ bs.assign(n, {}); }
 
     void build(bool with_basis = 0){
-        ll n = bs.size();
-        auto arr = bs; vector <ll> pos(m, -1);
-        ll cy = 0;
-        for(ll cx = 0;cx < m && cy < n;cx++){
-            ll now = -1;
-            for(ll i = cy;i < n;i++){
+        int n = bs.size();
+        auto arr = bs; vector <int> pos(m, -1);
+        int cy = 0;
+        for(int cx = 0;cx < m && cy < n;cx++){
+            int now = -1;
+            for(int i = cy;i < n;i++){
                 if(!arr[i][cx]) continue;
                 now = i; break;
             }
@@ -607,27 +609,28 @@ public:
 
             swap(arr[now], arr[cy]);
             pos[cx] = cy;
-            for(ll i = 0;i < n;i++){
+            for(int i = 0;i < n;i++){
                 if(i == cy || !arr[i][cx]) continue;
                 arr[i] ^= arr[cy];
             }
             cy++;
         }
 
-        ans = {cy == m ? state::unique : state::multiple, {}, cy, (ll)m - cy, {}};
-        for(ll i = cy;i < n;i++){
+        ans = {}; ans.rk = cy;
+        ans.status = cy == m ? state::unique : state::multiple;
+        for(int i = cy;i < n;i++){
             if(!arr[i][m]) continue;
             ans.status = state::inconsistent; break;
         }
         if(!ans.inconsistent()){
-            for(ll i = 0;i < m;i++) if(pos[i] != -1) ans.value[i] = arr[pos[i]][m];
+            for(int i = 0;i < m;i++) if(pos[i] != -1) ans.value[i] = arr[pos[i]][m];
         }
         if(!with_basis) return;
-        ans.basis.reserve(ans.fr);
-        for(ll j = 0;j < m;j++){
+        ans.basis.reserve(ans.free_count());
+        for(int j = 0;j < m;j++){
             if(pos[j] != -1) continue;
             bitset <m> v; v[j] = 1;
-            for(ll i = 0;i < m;i++) if(pos[i] != -1) v[i] = arr[pos[i]][j];
+            for(int i = 0;i < m;i++) if(pos[i] != -1) v[i] = arr[pos[i]][j];
             ans.basis.push_back(v);
         }
     }
@@ -640,6 +643,22 @@ template <size_t N = 64> requires (N <= 64)
 class _xor_basis{
 private:
     array<u64, N> basis{}; int rk = 0;
+
+    pair<u64, bool> locate(u64 x) const{ // O(max_bit)
+        if constexpr(N < 64) if(x >> N) return {1ull << rk, 0};
+        u64 ret = 0, cur = 0; int bit = rk;
+        for(int i = (int)N - 1;i >= 0;i--){
+            bool target = (x >> i) & 1ull, diff = ((x ^ cur) >> i) & 1ull;
+            if(!basis[i]){
+                if(diff) return {ret + (target ? 1ull << bit : 0), 0};
+                continue;
+            }
+            bit--;
+            if(target) ret |= 1ull << bit;
+            if(diff) cur ^= basis[i];
+        }
+        return {ret, 1};
+    }
 public:
     _xor_basis(){ clear(); } // O(max_bit)
     void clear(){ basis.fill(0); rk = 0; } // O(max_bit)
@@ -692,6 +711,13 @@ public:
         return ret;
     }
 
+    optional<u64> index(u64 x) const{ // O(max_bit)
+        auto [idx, ok] = locate(x);
+        if(!ok) return nullopt;
+        return idx;
+    }
+
+    u64 less(u64 x) const{ return locate(x).first; } // O(max_bit)
     const array<u64, N>& get_basis() const{ return basis; } // O(1)
     int rank() const{ return rk; } // O(1)
 };

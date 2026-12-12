@@ -272,10 +272,24 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 | `_gauss(n, m)`, `clear(n, m)` | 크기를 설정하고 계수와 우변을 0으로 초기화한다. |
 | `make(span<const span<const F>> v)` | 확대행렬을 복사한다. 모든 행은 같은 길이이며 우변 열을 포함해야 한다. 빈 입력은 방정식과 미지수를 모두 0개로 설정한다. |
 | `set_a(cy, cx, v)`, `set_b(cy, v)` | 계수 또는 우변을 바꾼다. |
-| `build()` | 원본 행렬을 보존하며 다시 계산한다. 소거에 `O(n * m * min(n, m))`회의 분수 연산이 든다. |
+| `build(bool with_basis = 0)` | 입력을 보존하고 `O(nm · min(n, m))`회의 분수 연산으로 소거한다. `true`이면 영공간 기저를 만드는 데 시간과 공간이 각각 `O(m · free_count())` 추가된다. |
 | `ret()` | 마지막 계산 결과를 `const result&`로 반환한다. 입력을 바꾼 뒤에는 다시 `build()`를 호출한다. |
 
-`F`는 `_frac<T>`의 별칭이다. `unique()`이면 유일해를, `multiple()`이면 자유변수를 모두 0으로 둔 해 하나를 `get_value()`로 읽는다. `inconsistent()`이면 해가 없다. 중간 분수 연산 결과도 `T`의 범위에 들어야 한다.
+`F`는 `_frac<T>`의 별칭이다. 중간 분수 연산 결과도 `T`의 범위에 들어야 한다.
+
+### Result API
+
+모든 조회는 `O(1)`이다.
+
+| 함수 | 동작 |
+| --- | --- |
+| `inconsistent()` | 해가 없으면 `true`다. |
+| `unique()` | 해가 정확히 하나면 `true`다. |
+| `multiple()` | 해가 여러 개면 `true`다. |
+| `rank()` | 해의 유무와 관계없이 계수 행렬 `A`의 랭크를 `int`로 반환한다. |
+| `free_count()` | 자유 변수의 개수 `m - rank()`를 `int`로 반환한다. |
+| `get_value()` | 자유 변수를 모두 0으로 둔 해를 `const vector<F>&`로 반환한다. 해가 없으면 모든 성분이 0이다. |
+| `get_basis()` | `build(true)`이면 `A v = 0`의 기저를 자유 변수의 열 번호 순으로 반환한다. 원래 방정식에 해가 없어도 구할 수 있다. 반환형은 `const vector<vector<F>>&`이며 기본 `build()`에서는 비어 있다. |
 
 ### 사용 예시
 
@@ -288,4 +302,12 @@ g.build();
 const auto& r = g.ret();
 assert(r.unique());
 assert(r.get_value()[0] == 2 && r.get_value()[1] == 1);
+
+g.clear(1, 2);
+g.set_a(0, 0, 1); g.set_a(0, 1, 2); g.set_b(0, 5); // x + 2y = 5
+g.build(true);
+const auto& ans = g.ret();
+assert(ans.multiple() && ans.rank() == 1 && ans.free_count() == 1);
+const auto& v = ans.get_basis()[0];
+assert(v[0] == -2 && v[1] == 1); // 모든 해는 (5, 0) + t * (-2, 1)
 ```

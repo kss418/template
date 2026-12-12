@@ -385,13 +385,19 @@ public:
     using F = _frac<T>;
     enum class state{ inconsistent, unique, multiple };
     class result{
-    public:
+    private:
+        friend class _gauss;
         state status;
-        vector <F> value;
+        vector <F> value; int rk;
+        vector <vector<F>> basis;
+    public:
         bool inconsistent() const{ return status == state::inconsistent; } // O(1)
         bool unique() const{ return status == state::unique; } // O(1)
         bool multiple() const{ return status == state::multiple; } // O(1)
         const vector <F>& get_value() const{ return value; } // O(1)
+        const vector <vector<F>>& get_basis() const{ return basis; } // O(1)
+        int rank() const{ return rk; } // O(1)
+        int free_count() const{ return (int)value.size() - rk; } // O(1)
     };
 private:
     int m; result ans{};
@@ -415,7 +421,7 @@ public:
     void set_a(int cy, int cx, const F& v){ arr[cy][cx] = v; } // O(1)
     void set_b(int cy, const F& v){ arr[cy][m] = v; } // O(1)
 
-    void build(){ // O(n * m * min(n, m)) fraction operations
+    void build(bool with_basis = 0){ // O(n * m * min(n, m) + m * free_count) with basis
         auto tmp = arr;
         int n = tmp.size(), cy = 0;
         vector <int> pos(m, -1);
@@ -437,15 +443,22 @@ public:
             pos[cx] = cy++;
         }
 
-        ans = {cy == m ? state::unique : state::multiple, vector<F>(m)};
+        ans = {}; ans.rk = cy; ans.value.resize(m);
+        ans.status = cy == m ? state::unique : state::multiple;
         for(int i = cy;i < n;i++){
             if(!tmp[i][m].num()) continue;
-            ans.status = state::inconsistent;
-            return;
+            ans.status = state::inconsistent; break;
         }
-
-        for(int i = 0;i < m;i++){
-            if(pos[i] != -1) ans.value[i] = tmp[pos[i]][m];
+        if(!ans.inconsistent()){
+            for(int i = 0;i < m;i++) if(pos[i] != -1) ans.value[i] = tmp[pos[i]][m];
+        }
+        if(!with_basis) return;
+        ans.basis.reserve(ans.free_count());
+        for(int j = 0;j < m;j++){
+            if(pos[j] != -1) continue;
+            auto& v = ans.basis.emplace_back(m);
+            v[j] = 1;
+            for(int i = 0;i < m;i++) if(pos[i] != -1) v[i] = -tmp[pos[i]][j];
         }
     }
 
