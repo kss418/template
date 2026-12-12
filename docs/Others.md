@@ -24,7 +24,7 @@ static_assert(_bs::min_left(0, 50, reaches) == 8); // 8² >= 50
 
 ## Real Binary Search
 
-`_fbs`는 단조 조건의 경계를 `ld`(`long double`)로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. 반복마다 두 경계의 합이 `ld` 범위에 들어야 한다. [소스](../Others.cpp#L36) · [VS Code 스니펫 `>>fbs`](../snippets/fbs.code-snippets)
+`_fbs`의 정적 함수는 단조 조건의 경계를 `ld`(`long double`)로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. [소스](../Others.cpp#L36) · [VS Code 스니펫 `>>fbs`](../snippets/fbs.code-snippets)
 
 ### Real Binary Search API
 
@@ -48,7 +48,7 @@ static_assert(lo == 0.375L && !reaches(lo)); // 0.5에 못 미치는 왼쪽 경�
 
 ## Ternary Search
 
-`_ts`는 양 끝을 포함한 정수 구간 `[l, r]`에서 단봉 함수의 최댓값이나 최솟값을 구한다. `l <= r`이어야 하고 `f(ll)`은 `ll` 값을 반환한다. [소스](../Others.cpp#L62) · [VS Code 스니펫 `>>ts`](../snippets/ts.code-snippets)
+`_ts`의 정적 함수는 양 끝을 포함한 정수 구간 `[l, r]`에서 단봉 함수의 최댓값이나 최솟값을 구한다. `l <= r`이어야 하고 `f(ll)`은 `ll` 값을 반환한다. [소스](../Others.cpp#L61) · [VS Code 스니펫 `>>ts`](../snippets/ts.code-snippets)
 
 ### Ternary Search API
 
@@ -71,7 +71,7 @@ assert(_ts::max(-20, 20, score) == 10);
 
 ## Real Ternary Search
 
-`_fts`는 연속인 단봉 함수에서 최댓값이나 최솟값을 `ld`로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. [소스](../Others.cpp#L91) · [VS Code 스니펫 `>>fts`](../snippets/fts.code-snippets)
+`_fts`의 정적 함수는 연속인 단봉 함수에서 최댓값이나 최솟값을 `ld`로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. [소스](../Others.cpp#L88) · [VS Code 스니펫 `>>fts`](../snippets/fts.code-snippets)
 
 ### Real Ternary Search API
 
@@ -94,7 +94,7 @@ assert(fabsl(_fts::max(-5, 5, score) - 4.L) < 1e-12L);
 
 ## Longest Common Subsequence
 
-`_lcs`는 두 문자열에서 문자 순서를 유지하며 고를 수 있는 가장 긴 공통 부분 수열을 구한다. [소스](../Others.cpp#L114) · [VS Code 스니펫 `>>lcs`](../snippets/lcs.code-snippets)
+`_lcs`는 두 문자열에서 문자 순서를 유지하며 고를 수 있는 가장 긴 공통 부분 수열을 구한다. [소스](../Others.cpp#L113) · [VS Code 스니펫 `>>lcs`](../snippets/lcs.code-snippets)
 
 ### Longest Common Subsequence API
 
@@ -120,7 +120,7 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 
 ## Mo's Algorithm
 
-`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L179) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
+`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L178) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
 
 ### Mo's Algorithm API
 
@@ -174,7 +174,7 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 
 ## Convex Hull Trick
 
-`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L239) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L238) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
 
 ### Convex Hull Trick API
 
@@ -207,7 +207,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L315) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L314) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 
@@ -253,7 +253,7 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 
 ## Gauss-Jordan Elimination
 
-`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L365) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L364) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
 
 ### Gauss API
 

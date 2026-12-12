@@ -33,82 +33,81 @@ public:
 };
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#real-binary-search
-namespace _fbs{
-    template <class F>
-    constexpr ld max_right(ld l, ld r, const F& f, int iter = 80){
-        ld lo = l, hi = r;
+class _fbs{
+private:
+    template <bool R, class F>
+    static constexpr ld bisect(ld l, ld r, const F& f, int iter){
         for(int i = 0;i < iter;i++){
-            ld mid = (lo + hi) / 2;
-            if(f(mid)) lo = mid;
-            else hi = mid;
+            ld mid = midpoint(l, r);
+            if(bool(f(mid)) == R) l = mid;
+            else r = mid;
         }
-        return lo;
+        return l;
+    }
+public:
+    template <class F>
+    static constexpr ld max_right(ld l, ld r, const F& f, int iter = 80){
+        return bisect<true>(l, r, f, iter);
     }
 
     template <class F>
-    constexpr ld min_left(ld l, ld r, const F& f, int iter = 80){
-        ld lo = l, hi = r;
-        for(int i = 0;i < iter;i++){
-            ld mid = (lo + hi) / 2;
-            if(f(mid)) hi = mid;
-            else lo = mid;
-        }
-        return lo;
+    static constexpr ld min_left(ld l, ld r, const F& f, int iter = 80){
+        return bisect<false>(l, r, f, iter);
     }
-}
+};
 
 //Ternary Search
 // https://github.com/kss418/template/blob/master/docs/Others.md#ternary-search
-namespace _ts{
-    template <class F>
-    constexpr ll max(ll l, ll r, const F& f){
+class _ts{
+private:
+    template <bool MAX, class F>
+    static constexpr ll ternary(ll l, ll r, const F& f){
         while((i128)r - l > 3){
             ll d = ((i128)r - l) / 3, st = l + d, en = r - d;
-            if(f(st) < f(en)) l = st;
+            auto a = f(st), b = f(en);
+            if(MAX ? a < b : a > b) l = st;
             else r = en;
         }
 
-        ll result = MINF;
-        for(i128 cur = l; cur <= r;cur++) result = std::max(result, f((ll)cur));
+        ll result = MAX ? MINF : INF;
+        for(i128 cur = l;cur <= r;cur++){
+            ll val = f((ll)cur);
+            result = MAX ? std::max(result, val) : std::min(result, val);
+        }
         return result;
     }
+public:
+    template <class F>
+    static constexpr ll max(ll l, ll r, const F& f){ return ternary<true>(l, r, f); }
 
     template <class F>
-    constexpr ll min(ll l, ll r, const F& f){
-        while((i128)r - l > 3){
-            ll d = ((i128)r - l) / 3, st = l + d, en = r - d;
-            if(f(st) > f(en)) l = st;
-            else r = en;
-        }
-
-        ll result = INF;
-        for(i128 cur = l; cur <= r;cur++) result = std::min(result, f((ll)cur));
-        return result;
-    }
-}
+    static constexpr ll min(ll l, ll r, const F& f){ return ternary<false>(l, r, f); }
+};
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#real-ternary-search
-namespace _fts{
-    template <class F>
-    constexpr ld max(ld l, ld r, const F& f, int iter = 120){
+class _fts{
+private:
+    template <bool MAX, class F>
+    static constexpr ld ternary(ld l, ld r, const F& f, int iter){
         for(int i = 0;i < iter;i++){
             ld st = std::lerp(l, r, 1.L / 3), en = std::lerp(r, l, 1.L / 3);
-            if(f(st) < f(en)) l = st;
+            auto a = f(st), b = f(en);
+            if(MAX ? a < b : a > b) l = st;
             else r = en;
         }
-        return std::max(f(l), f(r));
+        return MAX ? std::max(f(l), f(r)) : std::min(f(l), f(r));
+    }
+public:
+    template <class F>
+    static constexpr ld max(ld l, ld r, const F& f, int iter = 120){
+        return ternary<true>(l, r, f, iter);
     }
 
     template <class F>
-    constexpr ld min(ld l, ld r, const F& f, int iter = 120){
-        for(int i = 0;i < iter;i++){
-            ld st = std::lerp(l, r, 1.L / 3), en = std::lerp(r, l, 1.L / 3);
-            if(f(st) > f(en)) l = st;
-            else r = en;
-        }
-        return std::min(f(l), f(r));
+    static constexpr ld min(ld l, ld r, const F& f, int iter = 120){
+        return ternary<false>(l, r, f, iter);
     }
-}
+};
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#longest-common-subsequence
 class _lcs{
