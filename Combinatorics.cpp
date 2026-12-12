@@ -43,6 +43,11 @@ public:
         return comb((int)total, r);
     }
 
+    u64 catalan(int n) const{ // O(1)
+        if(n < 0) return 0;
+        return (mint(comb(2 * n, n)) - comb(2 * n, n - 1)).get_value();
+    }
+
     u64 factorial(int n) const{ return fac[n].get_value(); } // O(1)
     u64 inv_factorial(int n) const{ return ifac[n].get_value(); } // O(1)
 };
@@ -92,6 +97,13 @@ public:
         if(n < 0 || r < 0) return 0;
         if(!n) return !r;
         return comb_internal((u64)n + r - 1, r);
+    }
+
+    int catalan(ll n) const{ // O(log_mod(n))
+        if(n <= 0) return !n;
+        u64 total = (u64)n * 2;
+        int ret = comb_internal(total, n) - comb_internal(total, n - 1);
+        return ret < 0 ? ret + mod : ret;
     }
 };
 
@@ -162,6 +174,13 @@ private:
             if(!n) return !r;
             return comb_internal((u64)n + r - 1, r);
         }
+
+        int catalan(ll n) const{ // O(log_p(n) + log mod)
+            if(n <= 0) return !n;
+            u64 total = (u64)n * 2;
+            int ret = comb_internal(total, n) - comb_internal(total, n - 1);
+            return ret < 0 ? ret + mod : ret;
+        }
     };
 
     unordered_map<int, int> factors;
@@ -214,6 +233,10 @@ public:
 
     result multicomb(ll n, ll r) const{ // O(k log(n + r) + log M)
         return query([&](const auto& table){ return table.multicomb(n, r); });
+    }
+
+    result catalan(ll n) const{ // O(k log n + log M)
+        return query([&](const auto& table){ return table.catalan(n); });
     }
 
     void clear(){ factors.clear(); c.clear(); l.clear(); mod = 1; } // O(sum(p^e))

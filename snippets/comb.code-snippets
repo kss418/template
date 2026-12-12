@@ -36,10 +36,15 @@
     "        return comb((int)total, r);",
     "    }",
     "",
+    "    u64 catalan(int n) const{ // O(1)",
+    "        if(n < 0) return 0;",
+    "        return (mint(comb(2 * n, n)) - comb(2 * n, n - 1)).get_value();",
+    "    }",
+    "",
     "    u64 factorial(int n) const{ return fac[n].get_value(); } // O(1)",
     "    u64 inv_factorial(int n) const{ return ifac[n].get_value(); } // O(1)",
     "};"
   ],
-  "description": "Combination table for a prime modulus (requires >>mint)"
+  "description": "Combination table with catalan(n) for 2n up to the precomputed limit and a prime modulus (requires >>mint)"
 }
 }

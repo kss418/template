@@ -48,8 +48,15 @@
     "        if(!n) return !r;",
     "        return comb_internal((u64)n + r - 1, r);",
     "    }",
+    "",
+    "    int catalan(ll n) const{ // O(log_mod(n))",
+    "        if(n <= 0) return !n;",
+    "        u64 total = (u64)n * 2;",
+    "        int ret = comb_internal(total, n) - comb_internal(total, n - 1);",
+    "        return ret < 0 ? ret + mod : ret;",
+    "    }",
     "};"
   ],
-  "description": "Lucas's theorem for a prime modulus"
+  "description": "Lucas's theorem and Catalan numbers for a prime modulus"
 }
 }

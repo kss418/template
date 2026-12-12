@@ -68,6 +68,13 @@
     "            if(!n) return !r;",
     "            return comb_internal((u64)n + r - 1, r);",
     "        }",
+    "",
+    "        int catalan(ll n) const{ // O(log_p(n) + log mod)",
+    "            if(n <= 0) return !n;",
+    "            u64 total = (u64)n * 2;",
+    "            int ret = comb_internal(total, n) - comb_internal(total, n - 1);",
+    "            return ret < 0 ? ret + mod : ret;",
+    "        }",
     "    };",
     "",
     "    unordered_map<int, int> factors;",
@@ -122,9 +129,13 @@
     "        return query([&](const auto& table){ return table.multicomb(n, r); });",
     "    }",
     "",
+    "    result catalan(ll n) const{ // O(k log n + log M)",
+    "        return query([&](const auto& table){ return table.catalan(n); });",
+    "    }",
+    "",
     "    void clear(){ factors.clear(); c.clear(); l.clear(); mod = 1; } // O(sum(p^e))",
     "};"
   ],
-  "description": "Register prime powers with add(p,e), then build(). Const comb/perm/multicomb queries return CRT results by value. Requires dynamic_mint, crt and lucas."
+  "description": "Register prime powers with add(p,e), then build(). Const comb/perm/multicomb/catalan queries return CRT results by value. Requires dynamic_mint, crt and lucas."
 }
 }
