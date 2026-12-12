@@ -918,11 +918,16 @@ void check_fixed_matrix_mod(){
     auto square=make({{1,2},{3,4}});CHECK(&(square*=square)==&square);equal(square,{{7,10},{15,22}});
     matrix cycle(3,3);for(int i=0;i<3;++i)cycle.set(i,(i+1)%3,1);
     for(uint64_t k:array<uint64_t,7>{0,1,2,3,uint64_t(1)<<63,UINT64_MAX-1,UINT64_MAX}){
+        auto sum=cycle.pow_sum(k);
+        for(int i=0;i<3;++i)for(int j=0;j<3;++j){
+            CHECK(sum.at(i,j)==mint(k/3+((j-i+3)%3<k%3)));
+        }
         auto power=cycle.pow(k);
         for(int i=0;i<3;++i)for(int j=0;j<3;++j)CHECK(power.at(i,j)==mint(j==(i+k%3)%3));
     }
     equal(left,av);equal(right,bv);
     matrix empty;CHECK(empty.rows()==0 && empty.cols()==0);
+    CHECK(empty.pow_sum(0)==empty && empty.pow_sum(17)==empty);
     auto empty_pow=empty.pow(0);CHECK(empty_pow.rows()==0 && empty_pow.cols()==0);
     matrix rows(0,3),cols(3,0);auto empty_product=rows*cols;
     CHECK(empty==matrix::id(0) && empty!=rows && rows!=cols);
@@ -937,7 +942,15 @@ void check_fixed_matrix_mod(){
         vector<vector<long long>> av(n,vector<long long>(k)),bv(k,vector<long long>(m));
         for(auto& row:av)for(auto& v:row)v=(int)(rng()%21)-10;
         for(auto& row:bv)for(auto& v:row)v=(int)(rng()%21)-10;
-        auto lhs=make(av),rhs=make(bv);auto actual=lhs;actual*=rhs;equal(actual,product(av,bv));
+        auto lhs=make(av),rhs=make(bv);
+        if(n==k){
+            matrix sum(n,n),term=matrix::id(n);
+            for(int e=0;e<=17;++e){
+                CHECK(as_const(lhs).pow_sum(e)==sum);
+                sum+=term;term*=lhs;
+            }
+        }
+        auto actual=lhs;actual*=rhs;equal(actual,product(av,bv));
         equal(lhs*rhs,product(av,bv));equal(lhs,av);equal(rhs,bv);
         vector<vector<long long>> cv=av,sum=av,difference=av;
         for(int i=0;i<n;++i)for(int j=0;j<k;++j){cv[i][j]=(int)(rng()%21)-10;sum[i][j]+=cv[i][j];difference[i][j]-=cv[i][j];}
@@ -945,6 +958,27 @@ void check_fixed_matrix_mod(){
         actual=lhs;actual-=other;equal(actual,difference);equal(lhs-other,difference);
         CHECK(actual==make(difference));
     }
+}
+
+void check_floor_sum(){
+    using numeric_templates::floor_sum;
+    using wide=__int128_t;
+    static_assert(same_as<decltype(floor_sum(0,1,0,0)),wide>);
+    static_assert(floor_sum(4,3,-2,1)==-4);
+    for(int m=1;m<=15;++m)for(int a=-18;a<=18;++a)for(int b=-18;b<=18;++b){
+        wide sum=0;
+        for(int n=0;n<=20;++n){
+            CHECK(floor_sum(n,m,a,b)==sum);
+            int v=a*n+b;
+            sum+=v/m-(v%m<0);
+        }
+    }
+    constexpr wide n=LLONG_MAX;
+    CHECK(floor_sum(LLONG_MAX,LLONG_MAX,LLONG_MIN,LLONG_MAX)==1-n*(n-1)/2);
+    CHECK(floor_sum(LLONG_MAX,1,-1,LLONG_MIN)==n*LLONG_MIN-n*(n-1)/2);
+    CHECK(floor_sum(LLONG_MAX,1,5,LLONG_MIN)==n*(5*((n-1)/2)+LLONG_MIN));
+    CHECK(floor_sum(0,1,LLONG_MIN,LLONG_MIN)==0);
+    CHECK(floor_sum(LLONG_MAX,LLONG_MAX,LLONG_MAX-1,LLONG_MAX-1)==n*(n-1)/2);
 }
 
 void check_fixed_matrix(){
@@ -3639,7 +3673,7 @@ int main(){
     for(auto [name, test] : vector<pair<string,void(*)()>>{
         {"gauss",check_gauss},
         {"gcd",check_gcd},
-        {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
+        {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
         {"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
         {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"inter_regressions",check_inter_regressions},{"inter_locations",check_inter_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"dot_api",check_dot_api},

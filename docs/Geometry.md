@@ -228,12 +228,13 @@ assert(id == 6 && hull.idx()[1].idx == id);
 | `add(int i, int j, u64 v)` | 원소에 `v`를 더하고 `mod`로 정규화한다. | `O(1)` |
 | `id(int n)` | `n × n` 항등행렬을 반환하는 정적 함수다. 대각 원소는 `1 % mod`다. | `O(n²)` |
 | `pow(u64 k)` | 정사각 행렬의 `k`제곱을 이진 거듭제곱으로 구한다. `k == 0`이면 `id(n)`을 반환한다. | `O(n³ log k)`, `k <= 1`이면 `O(n²)` |
+| `pow_sum(u64 k)` | 정사각 행렬 `A`의 거듭제곱 합 `I + A + … + A^(k-1)`을 반환한다. `k == 0`이면 영행렬이다. | `O(n³ log k)`, `k <= 1`이면 `O(n²)` |
 | `transpose()` | 새 `m × n` 전치행렬을 반환한다. | `O(n + nm)` |
 | `out << a` | 행별로 원소를 출력한다. 각 원소 뒤에 공백 한 칸, 각 행 뒤에 줄바꿈을 쓰고 스트림을 반환한다. | `O(n + nm)` |
 
 ### 산술과 비교
 
-산술과 비교는 같은 `mod`의 행렬끼리 한다. 아래에서 `a`는 `n × m`이고, 곱셈의 `b`는 `m × p`다. 곱셈은 왼쪽 행렬에서 값이 `0`인 원소의 곱을 건너뛴다. `s`는 왼쪽 행렬의 0이 아닌 원소 수다. 덧셈·뺄셈·곱셈과 `pow()`의 차원 조건은 `assert`로 확인하므로 호출자가 맞춰야 한다.
+산술과 비교는 같은 `mod`의 행렬끼리 한다. 아래에서 `a`는 `n × m`이고, 곱셈의 `b`는 `m × p`다. 곱셈은 왼쪽 행렬에서 값이 `0`인 원소의 곱을 건너뛴다. `s`는 왼쪽 행렬의 0이 아닌 원소 수다. 덧셈·뺄셈·곱셈과 `pow()`, `pow_sum()`의 차원 조건은 `assert`로 확인하므로 호출자가 맞춰야 한다.
 
 | 연산 | 동작 | 시간 |
 | --- | --- | --- |
@@ -256,6 +257,8 @@ b.add(1, 0, 1);
 a *= b; // (12 × 2 - 1) mod 7 = 2
 assert(a.rows() == 1 && a.cols() == 1 && a.at(0, 0) == 2);
 assert(a.pow(3) == matrix::id(1));
+assert(a.pow_sum(2).at(0, 0) == 3); // 1 + 2
+assert(a.pow_sum(0) == matrix(1, 1)); // 빈 합
 
 a.clear(1, 1); // 같은 크기여도 원소는 0으로 초기화
 assert(a.at(0, 0) == 0);
@@ -263,7 +266,7 @@ assert(a.at(0, 0) == 0);
 
 ## Area
 
-`_area`는 단순 다각형 넓이의 두 배를 구한다. 꼭짓점은 경계를 따라 시계 또는 반시계 순서로 넣는다. 마지막 점에서 첫 점으로 돌아가는 변은 함수가 포함한다. [소스](../Geometry.cpp#L348) · [VS Code 스니펫 `>>area`](../snippets/area.code-snippets)
+`_area`는 단순 다각형 넓이의 두 배를 구한다. 꼭짓점은 경계를 따라 시계 또는 반시계 순서로 넣는다. 마지막 점에서 첫 점으로 돌아가는 변은 함수가 포함한다. [소스](../Geometry.cpp#L363) · [VS Code 스니펫 `>>area`](../snippets/area.code-snippets)
 
 ### Area API
 
@@ -285,7 +288,7 @@ assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어
 
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac` 다음에 `>>line`을 넣는다. [소스](../Geometry.cpp#L364) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac` 다음에 `>>line`을 넣는다. [소스](../Geometry.cpp#L379) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac)
 
 ### Line API
 
@@ -328,7 +331,7 @@ assert(diagonal.same(line(frac(1, 2), {4, 2})));
 
 ## Inter
 
-`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L432) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
+`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L447) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
 
 ### Inter API
 
@@ -368,7 +371,7 @@ assert(_inter::ret_convex(convex, {0, 0})); // 꼭짓점도 포함
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L474) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L489) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -408,7 +411,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## Dot
 
-`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L550) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
+`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L565) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
 
 ### Dot API
 
@@ -432,7 +435,7 @@ assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L567) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L582) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -489,7 +492,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L643) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L658) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
