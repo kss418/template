@@ -227,9 +227,9 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L495) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L523) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint)
 
-스니펫은 `>>dynamic_mint` → `>>crt` → `>>pr` → `>>dlog` 순서로 넣는다. [Pollard Rho](#pollard-rho)
+스니펫은 `>>dynamic_mint` → `>>pr` → `>>dlog` 순서로 넣는다. [Pollard Rho](#pollard-rho)
 
 ### Discrete Logarithm API
 
@@ -241,7 +241,7 @@ assert(crt.ret().inconsistent());
 | --- | --- | --- |
 | `_dlog()` | 빈 객체를 생성한다. `build(a, m)`으로 전처리할 수 있다. | `O(1)` |
 | `_dlog(ll a, ll m)` | 생성하면서 `build(a, m)`을 호출한다. | `build()`와 동일 |
-| `build(ll a, ll m)` | 밑과 모듈러를 교체하고 탐색 표를 다시 만든다. `m`과 `φ(m)`을 Pollard Rho로 분해한다. | 기대 `O(m^(1/4) + Σ √p log p)` + 기존 표 정리 비용 |
+| `build(ll a, ll m)` | 밑과 모듈러를 교체하고 `_pr::order`로 구한 위수의 소인수별로 탐색 표와 CRT 계수를 저장한다. | 기대 `O(m^(1/4) + Σ √p log p)` + 기존 표 정리 비용 |
 | `ret(ll b) const` | 가장 작은 음이 아닌 지수를 `ll`로 반환한다. `m = 1`이면 `0`, 해가 없거나 유효한 전처리가 없으면 `-1`을 반환한다. | `O(log m + Σ e(log m + √p log p))` |
 
 ### 사용 예시
@@ -272,6 +272,10 @@ assert(d.ret(7) == -1);
 | `factorize(u64 n)` | 소인수를 중복을 포함해 오름차순인 `vector<u64>`로 반환한다. | 기대 `O(n^(1/4))` |
 | `factorize_cnt(u64 n)` | 서로 다른 소수 `p`의 지수 `e`를 묶어 `vector<pair<u64, int>>`로 반환한다. 쌍은 `p`의 오름차순이다. | 기대 `O(n^(1/4))` |
 | `it_factor(u64 n, const F& f)` | 서로 다른 소인수마다 오름차순으로 `f(u64 p, int e)`를 호출한다. `0`과 `1`에서는 호출하지 않는다. | 기대 `O(n^(1/4))` |
+| `order(u64 a, u64 m)` | `a^k ≡ 1 (mod m)`인 최소 양의 `k`를 `u64`로 반환한다. `m = 1`이면 `1`, `m = 0`이거나 서로소가 아니면 `0`이다. | 기대 `O(m^(1/4))` |
+| `order(u64 a, u64 m, vector<pair<u64, int>>& factors)` | 위수를 반환하고 `factors`를 위수의 소인수분해 결과로 교체한다. 위수가 `0` 또는 `1`이면 비운다. | 기대 `O(m^(1/4))` |
+| `it_divisor(u64 n, const F& f)` | 양의 약수마다 순서 없이 `f(u64 d)`를 한 번씩 호출한다. `0`에서는 호출하지 않는다. | 기대 `O(n^(1/4) + d)` |
+| `it_divisor(span<const pair<u64, int>> fc, const F& f)` | 분해 결과를 재사용해 약수를 순회한다. 빈 입력이면 `f(1)`만 호출한다. | `O(d)` |
 | `divisor(u64 n)` | 양의 약수를 오름차순인 `vector<u64>`로 반환한다. `0`이면 빈 벡터, `1`이면 `{1}`이다. | 기대 `O(n^(1/4) + d log d)` |
 | `divisor(span<const pair<u64, int>> fc)` | 소인수분해 결과를 재사용해 정렬된 약수를 반환한다. 빈 입력이면 `{1}`이다. | `O(d log d)` |
 
@@ -290,12 +294,17 @@ assert(d.ret(7) == -1);
 
 ```cpp
 _pr factorizer;
+assert(factorizer.order(2, 7) == 3); // 2³ ≡ 1 (mod 7)
+assert(factorizer.order(2, 10) == 0);
 static_assert(_pr::is_prime(18446744073709551557ULL));
 assert((factorizer.factorize(82861) == vector<u64>{41, 43, 47}));
 
 assert((factorizer.divisor(12) == vector<u64>{1, 2, 3, 4, 6, 12}));
 vector<pair<u64, int>> factors;
 factorizer.it_factor(360, [&](u64 p, int e){ factors.emplace_back(p, e); });
+int count = 0;
+_pr::it_divisor(factors, [&](u64 d){ if(d % 2 == 0) count++; });
+assert(count == 18); // 360의 짝수 약수
 assert(_pr::divisor(factors).size() == 24);
 assert((factors == vector<pair<u64, int>>{{2, 3}, {3, 2}, {5, 1}}));
 assert(_pr::phi(factors) == 96 && _pr::mobius(factors) == 0);
@@ -304,7 +313,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L592) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L609) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -327,6 +336,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 | `factorize_cnt(int x)` | `(소인수, 지수)`를 소인수 오름차순의 `vector<pair<int, int>>`로 반환한다. | `O(log abs(x))` |
 | `divisor_num(int x)` | 양의 약수 수를 `int`로 반환한다. | `O(log abs(x))` |
 | `divisor_sum(int x)` | 양의 약수의 합을 `ll`로 반환한다. | `O(log abs(x))` |
+| `it_divisor(int x, const F& f)` | `abs(x)`의 양의 약수마다 순서 없이 `f(int d)`를 한 번씩 호출한다. `0`에서는 호출하지 않는다. | `O(log abs(x) + d)` |
 | `divisor(int x)` | 모든 양의 약수를 오름차순 `vector<int>`로 반환한다. | `O(log abs(x) + d log d)` |
 | `phi(int x)` | `φ(abs(x))`를 `int`로 반환한다. `x != 0`이면 `with_phi`가 필요하다. | `O(1)` |
 | `mobius(int x)` | `μ(abs(x))`를 `int`로 반환한다. `x != 0`이면 `with_mobius`가 필요하다. | `O(1)` |
@@ -339,7 +349,9 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 _ls sieve(60, _ls::with_phi | _ls::with_mobius);
 assert((sieve.factorize(-12) == vector<int>{2, 2, 3})); // 절댓값을 분해
 assert((sieve.divisor(12) == vector<int>{1, 2, 3, 4, 6, 12}));
-assert(sieve.divisor_sum(12) == 28);
+int sum = 0;
+sieve.it_divisor(-12, [&](int d){ sum += d; });
+assert(sum == 28 && sieve.divisor_sum(12) == sum);
 assert(sieve.phi(12) == 4 && sieve.mobius(12) == 0);
 assert(sieve.divisor_num(0) == 0);
 
@@ -349,21 +361,21 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L714) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pr`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L736) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 
 `add()`에는 음이 아닌 항을 넘긴다. 처음으로 `0` 또는 `1`을 등록하면 그 항은 저장되고 그 위의 항은 이후 `add()`에서 건너뛴다. 마지막 항이 `0`이면 바로 아래의 거듭제곱 값은 `1`이다. 모듈러가 `1`보다 크면 탑에 항이 하나 이상 있어야 한다. 결과를 읽기 전과 입력을 추가·변경한 뒤에는 `build()`를 호출한다.
 
-`M <= LLONG_MAX`여야 한다. 개별 모듈러의 계산에서도 `p^e`, 시험 나눗셈의 `i * i`, 피 함수 계산의 곱셈, 지수를 보정하는 `100 * φ(mod) + r`이 `ll` 범위에 있어야 한다. 높이 `h`는 저장한 탑의 항 수, `k`는 등록 모듈러 개수, `Q`는 개별 모듈러 최댓값이며 등록 값이 없으면 `Q = 1`이다.
+등록한 `p^e`와 최종 모듈러 `M`은 `ll` 범위에 들어야 한다. 높이 `h`는 저장한 탑의 항 수, `k`는 등록 모듈러 개수, `Q`는 개별 모듈러 최댓값이며 등록 값이 없으면 `Q = 1`이다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `add(ll v)` | 현재 탑의 맨 위에 `v`를 추가한다. | `O(1)` amortized |
 | `add_mod(ll p, ll e)` | 소수 `p`와 음이 아닌 지수 `e`에 대해 `p^e`를 등록한다. `e = 0`이면 `1`을 등록한다. | `O(e)` amortized |
-| `add_mod(ll m)` | 양의 `m`을 소인수분해해 각 소수의 거듭제곱을 등록한다. `m = 1`이면 등록할 값이 없다. | `O(√m)` amortized |
+| `add_mod(ll m)` | 양의 `m`을 Pollard Rho로 분해해 각 소수의 거듭제곱을 등록한다. `m = 1`이면 등록할 값이 없다. | 기대 `O(m^(1/4))` amortized |
 | `clear()` | 등록한 항과 모듈러, CRT 결과를 지운다. | `O(h + k)` |
-| `build()` | 저장한 탑과 모듈러로 각 나머지와 CRT 결과를 다시 계산한다. | `O(k + k(h√Q + log M))` |
+| `build()` | 저장한 탑과 모듈러로 각 나머지와 CRT 결과를 다시 계산한다. | 기대 `O(k(h · Q^(1/4) + log M))` |
 | `ret()` | 전처리 결과를 `const _crt::result&`로 반환한다. 등록 모듈러가 없으면 `0 mod 1`이다. | `O(1)` |
 
 `ret()`의 결과에서 `get_value()`와 `get_mod()`는 각각 `[0, M)` 범위의 나머지와 `M`을 `ll`로 반환한다. `inconsistent()`는 나머지 조건의 충돌 여부를 반환한다. [CRT 결과 API](#result-api)
