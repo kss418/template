@@ -59,13 +59,13 @@ assert(order[lo] == 2 && hi - lo + 1 == 3);
 
 ### LCA Policy API
 
-`cost`는 입력 값, `node`는 집계 값이다. 두 타입 모두 공개 멤버 `ll v`에 값을 저장한다. 기본 정책으로 집계할 값은 항등원 `MINF` 이상이어야 한다.
+`cost`는 입력 값, `node`는 집계 값이다. 두 타입 모두 공개 멤버 `ll v`에 값을 저장한다.
 
 | 항목 | 동작 | 시간 |
 | --- | --- | --- |
 | `cost(ll v = 0)` | 입력 값을 생성한다. `ll`에서 암시적으로 변환할 수 있다. | `O(1)` |
 | `node(ll v)` | 집계 값을 생성한다. | `O(1)` |
-| `id()` | 빈 경로를 나타내는 항등원 `node{MINF}`를 반환한다. | `O(1)` |
+| `id()` | 빈 경로를 나타내는 항등원 `node{numeric_limits<ll>::lowest()}`를 반환한다. | `O(1)` |
 | `lift(const cost& c)` | 입력을 `node{c.v}`로 변환한다. | `O(1)` |
 | `merge(const node& a, const node& b)` | 두 값 중 큰 값을 `node`로 반환한다. | `O(1)` |
 
@@ -648,20 +648,24 @@ assert(adj[1].empty());
 
 ## Hungarian Algorithm
 
-`_hungarian<C = ll, CINF = INF>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L977) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
+`_hungarian<C = ll, CINF = numeric_limits<C>::max()>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L977) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
 
 ### Hungarian Algorithm API
 
 `n`은 행과 열의 최대 번호다. 두 범위는 모두 `[base, n]`이고 한 변의 크기는 `N = n - base + 1`이다. `n = 0, base = 1`이면 빈 비용표의 최소 비용은 `0`이고, `n = 0, base = 0`이면 한 칸의 배정 비용을 반환한다. 공간은 `O(1 + N²)`다.
 
-`CINF`는 탐색에 쓰는 양의 상한이다. 후보 감소 비용과 슬랙은 `CINF`보다 작아야 하고, 비용·퍼텐셜·최소 총비용 및 중간 연산이 `C` 범위에 들어야 한다. `C = int`처럼 기본 `INF`가 범위를 넘는 타입은 `CINF`를 직접 지정한다. 직사각형 비용표에서 작은 쪽을 모두 배정하려면 작은 쪽에 비용 `0`인 가상 행 또는 열을 추가해 정방 비용표를 만든다.
+`CINF`는 탐색에 쓰는 양의 상한이다. 후보 감소 비용과 슬랙은 `CINF`보다 작아야 하고, 비용·퍼텐셜·최소 총비용 및 중간 연산이 `C` 범위에 들어야 한다. 직사각형 비용표에서 작은 쪽을 모두 배정하려면 작은 쪽에 비용 `0`인 가상 행 또는 열을 추가해 정방 비용표를 만든다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_hungarian(int n = 0, bool base = 1)` | 모든 칸의 비용이 `0`인 비용표를 생성한다. | `O(N²)` |
 | `clear(int n, bool base = 1)` | 행과 열의 범위를 바꾸고 모든 비용을 `0`으로 초기화한다. | `O(N²)` + 기존 저장 공간 정리 비용 |
 | `set(int i, int j, C v)` | 범위 안의 `i`번 행과 `j`번 열이 만나는 칸의 비용을 `v`로 바꾼다. | `O(1)` |
-| `build()` | 저장한 비용표로 처음부터 다시 계산해 최소 총비용을 `C`로 반환한다. | 최악 `O(N³)` |
+| `build()` | 저장한 비용표로 최소 비용 배정을 다시 계산한다. 반환형은 `void`다. | `O(N³)` |
+| `ret() const` | 최소 총비용을 `C`로 반환한다. | `O(1)` |
+| `match_left(int i) const` | 행 `i`에 배정한 열 번호를 반환한다. | `O(1)` |
+| `match_right(int j) const` | 열 `j`에 배정한 행 번호를 반환한다. | `O(1)` |
+| `it_matched(const F& f) const` | 행 번호 순으로 각 배정에 대해 `f(행, 열)`을 호출한다. | `O(N)` |
 
 ### 사용 예시
 
@@ -674,16 +678,20 @@ for(int i = 0; i < 2; i++){
     for(int j = 0; j < 3; j++) assignment.set(i, j, costs[i][j]);
 }
 
-ll best = assignment.build();
-assert(best == 1);
+assignment.build();
+assert(assignment.ret() == 1);
+assert(assignment.match_left(0) == 1 && assignment.match_right(0) == 1);
+assignment.it_matched([&](int i, int j){
+    if(i < 2) assert(costs[i][j] == (i == 0 ? -2 : 3)); // 가상 행 제외
+});
 assignment.set(1, 0, 12);
-best = assignment.build();
-assert(best == 7);
+assignment.build();
+assert(assignment.ret() == 7);
 ```
 
 ## Grid
 
-`_grid`는 직사각형 격자에서 좌표와 칸 ID를 변환하고 4방향·8방향 이웃을 순회한다. 좌표는 `(y, x)` 순서이고 양쪽 끝을 포함한다. 격자 범위만 저장하므로 공간은 `O(1)`이다. [소스](../Graph.cpp#L1042) · [VS Code 스니펫 `>>grid`](../snippets/grid.code-snippets)
+`_grid`는 직사각형 격자에서 좌표와 칸 ID를 변환하고 4방향·8방향 이웃을 순회한다. 좌표는 `(y, x)` 순서이고 양쪽 끝을 포함한다. 격자 범위만 저장하므로 공간은 `O(1)`이다. [소스](../Graph.cpp#L1053) · [VS Code 스니펫 `>>grid`](../snippets/grid.code-snippets)
 
 ### Grid API
 

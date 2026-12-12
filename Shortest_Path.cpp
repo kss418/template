@@ -257,9 +257,10 @@ public:
     bool build(int source, Dist fi = Dist{}){ return build(span<const int>(&source, 1), fi); } // O(nm)
 
     // cycle existed -> return 0 
-    bool build(span<const int> source, Dist fi = Dist{}){ // O(nm)
+    bool build(span<const int> source, Dist fi = Dist{}){ // O(k + n + nm)
         reset(n);
         for(int st : source){
+            if(in[st]) continue;
             d[st] = fi; in[st] = 1;
             q.push_back(st);
         }

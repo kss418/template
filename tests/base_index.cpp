@@ -584,7 +584,59 @@ void check_weighted_uf_large(bool base){
     w.merge(base+1,base+2,LLONG_MIN);CHECK(!w.diff(base+1,base+2).inconsistent());
     w.merge(base+2,base+1,LLONG_MAX);CHECK(w.diff(base+2,base+1).inconsistent());
 }
+void check_square_assignment(bool base){
+    mt19937 rng(174);
+    graphs::_hungarian<int> h;
+    static_assert(is_void_v<decltype(h.build())>);
+    for(int n=0;n<=6;n++){
+        h.clear(n+base-1,base);
+        vector<vector<int>> cost(n,vector<int>(n));
+        for(int rep=0;rep<6;rep++){
+            for(int i=0;i<n;i++)for(int j=0;j<n;j++){
+                cost[i][j]=rep?int(rng()%21)-10:0;
+                h.set(i+base,j+base,cost[i][j]);
+            }
+            vector<int> perm(n);iota(all(perm),0);
+            int best=INT_MAX;
+            do{
+                int sum=0;
+                for(int i=0;i<n;i++)sum+=cost[i][perm[i]];
+                best=min(best,sum);
+            }while(next_permutation(all(perm)));
+            h.build();CHECK(h.ret()==best);
+            vector<int> left(n,-1),right(n,-1);
+            int cnt=0,total=0;
+            h.it_matched([&](int i,int j){
+                CHECK(i>=base&&i<n+base&&j>=base&&j<n+base);
+                CHECK(left[i-base]==-1&&right[j-base]==-1);
+                left[i-base]=j;right[j-base]=i;
+                total+=cost[i-base][j-base];cnt++;
+            });
+            CHECK(cnt==n&&total==best);
+            for(int i=0;i<n;i++)CHECK(h.match_left(i+base)==left[i]);
+            for(int j=0;j<n;j++)CHECK(h.match_right(j+base)==right[j]);
+        }
+    }
+}
+
+void check_fw_boundary(bool base){
+    for(int len=0;len<35;len++){
+        vector<range_templates::group::node> a(len+base,{0});
+        for(int i=base;i<(int)a.size();i++)a[i].v=i%4;
+        range_templates::_fw<> fw(a,base);
+        for(int rep=0;rep<2;rep++){
+            for(int k=1;k<=70;k++){
+                int i=base,sum=0;
+                while(i<(int)a.size()&&sum+a[i].v<k)sum+=a[i++].v;
+                CHECK(as_const(fw).max_right([&](auto v){return v.v<k;})==i-1);
+            }
+            if(len){fw.update(base,{2});a[base].v+=2;}
+        }
+    }
+}
+
 void check_graphs(bool base){
+    check_square_assignment(base);check_fw_boundary(base);
     int n=4, first=base, count=n-first+1;
     graphs::_lca lca(n,base);graphs::_lca_path<lift_sum> weighted(n,base);
     range_templates::_hld_path<range_templates::_seg<>> hld(n,0,base);
@@ -616,7 +668,7 @@ void check_graphs(bool base){
     graphs::_4cycle square(last,base);for(int i=first;i<=last;++i)square.add(i,i==last?first:i+1);square.build();CHECK(square.ret()==1);
     graphs::_hungarian<> assignment(n,base);long long expected=0;
     for(int i=first;i<=n;++i){expected+=i+1;for(int j=first;j<=n;++j)assignment.set(i,j,i==j?i+1:1000);}
-    CHECK(assignment.build()==expected);
+    assignment.build();CHECK(assignment.ret()==expected);
 }
 template<class T>
 concept flow_public_augment=requires(T& f){f.augment(0,1);};
@@ -916,6 +968,8 @@ void check_paths_and_flow(bool base){
     CHECK(dij.ret(n)==count-1);CHECK(floyd.ret(first,n)==count-1);CHECK(floyd.ret(first,first)==0);CHECK(spfa.ret(n)==count-1);
     flow.build(first,n);CHECK(flow.ret()==3);flow.reset();flow.build(first,n);CHECK(flow.ret()==3);
     mincost.build(first,n);CHECK((mincost.ret()==pair<long long,long long>{2,2*(count-1)}));
+    vector<int> sources{first,first,first+1,first+1};
+    CHECK(spfa.build(sources));CHECK(spfa.ret(n)==count-2);
     paths::_spfa<> parallel(n,base);for(long long w:{5,4,3,2,1})parallel.addsol(first,n,w);CHECK(parallel.build(first));CHECK(parallel.ret(n)==1);
     paths::_spfa<> negative(n,base);negative.addsol(first,n,-1);negative.addsol(n,first,0);CHECK(!negative.build(first));CHECK(negative.is_cycle(first));
     paths::_floyd<> via(n,base);via.addsol(n,first,1);via.addsol(first,first+1,1);via.build();CHECK(via.ret(n,first+1)==2);
@@ -925,7 +979,7 @@ void check_defaults(){
     CHECK(sets::_uf(0).count()==0);CHECK(sets::_ufset(0).count()==0);CHECK(graphs::_clist<int>(0).size()==0);
     graphs::_scc scc;scc.build();CHECK(scc.comp_cnt()==0);
     graphs::_2sat sat;sat.build();CHECK(sat.ret());graphs::_bm bm;bm.build();CHECK(bm.ret()==0);
-    graphs::_hungarian<> assignment;CHECK(assignment.build()==0);
+    graphs::_hungarian<> assignment;assignment.build();CHECK(assignment.ret()==0);
     graphs::_lca lca;lca.build();graphs::_vtree vt;vt.build();CHECK(vt.make({}).empty());
     range_templates::_hld_path<range_templates::_seg<>> hld;hld.build();
     range_templates::_mt<> single(0,0);single.update(0,{3});CHECK(single.eq(0,0,{3})==1);

@@ -1687,21 +1687,23 @@ void check_kmp_go(){
 template<class T>
 void verify_manacher_values(const vector<T>& input){
     strings::_mnc<T> m{span<const T>(input)};
-    int n=(int)input.size(),maximum=0;long long odd=0,even=0;
+    int n=(int)input.size(),maximum=0,start=0;long long odd=0,even=0;
     vector<int> expected(2*n+1,0);
     for(int l=0;l<n;++l)for(int r=l;r<n;++r){
         bool palindrome=true;for(int a=l,b=r;a<b;++a,--b)if(!(input[a]==input[b])){palindrome=false;break;}
         CHECK(m.is_pal(l,r)==palindrome);
         if(!palindrome)continue;
-        int len=r-l+1;maximum=max(maximum,len);if(len%2)++odd;else ++even;
+        int len=r-l+1;if(len>maximum)maximum=len,start=l;if(len%2)++odd;else ++even;
         expected[l+r+1]=max(expected[l+r+1],len);
     }
     CHECK(m.cnt_odd()==odd);CHECK(m.cnt_even()==even);CHECK(m.cnt()==odd+even);CHECK(m.max_len()==maximum);
+    CHECK(m.longest()==make_pair(start,start+maximum-1));
     CHECK(m.get_rad()==expected);
     for(int i=0;i<n;++i){int r=expected[2*i+1]/2;CHECK(m.range_odd(i)==make_pair(i-r,i+r));}
     for(int i=0;i<=n;++i){int r=expected[2*i]/2;CHECK(m.range_even(i)==make_pair(i-r,i+r-1));}
     auto saved=m.get_rad();m.build(span<const T>(input));CHECK(m.get_rad()==saved && m.cnt()==odd+even);
     m.build(span<const T>{});CHECK(m.get_rad()==vector<int>{0} && m.cnt()==0 && m.max_len()==0);
+    CHECK(m.longest()==make_pair(0,-1));
     m.build(span<const T>(input));CHECK(m.get_rad()==saved && m.cnt_odd()==odd && m.cnt_even()==even);
 }
 
