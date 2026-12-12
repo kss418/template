@@ -804,3 +804,27 @@ namespace floor_sum{
         return (i128)ret;
     }
 }
+
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#quotient
+namespace _quotient{
+    template <class F>
+    void it(ll n, const F& f){ // O(sqrt(n))
+        for(ll l = 1;l <= n;){
+            ll v = n / l, r = n / v;
+            f(l, r, v);
+            if(r == n) break;
+            l = r + 1;
+        }
+    }
+
+    template <class F>
+    void it(ll n, ll m, const F& f){ // O(sqrt(n) + sqrt(m))
+        ll limit = min(n, m);
+        for(ll l = 1;l <= limit;){
+            ll a = n / l, b = m / l, r = min(n / a, m / b);
+            f(l, r, a, b);
+            if(r == limit) break;
+            l = r + 1;
+        }
+    }
+}

@@ -810,6 +810,35 @@ void check_fixed_comb(){
     CHECK(wide_read.comb(67,33)==14226520737620288370ull);
 }
 
+void check_quotient(){
+    namespace q=numeric_templates::_quotient;
+    for(int n=0;n<=100;++n){
+        long long next=1;
+        q::it(n,[&](long long l,long long r,long long v){
+            CHECK(l==next && l<=r && r<=n);
+            for(int i=l;i<=r;++i)CHECK(n/i==v);
+            CHECK(r==n || n/(r+1)!=v);
+            next=r+1;
+        });
+        CHECK(next==n+1);
+        for(int m=0;m<=100;++m){
+            next=1;
+            q::it(n,m,[&](long long l,long long r,long long a,long long b){
+                CHECK(l==next && l<=r && r<=min(n,m));
+                for(int i=l;i<=r;++i)CHECK(n/i==a && m/i==b);
+                CHECK(r==min(n,m) || n/(r+1)!=a || m/(r+1)!=b);
+                next=r+1;
+            });
+            CHECK(next==min(n,m)+1);
+        }
+    }
+    int calls=0;
+    q::it(LLONG_MAX,4,[&](long long l,long long r,long long a,long long b){
+        CHECK(l==r && a==LLONG_MAX/l && b==4/l);++calls;
+    });
+    CHECK(calls==4);
+}
+
 void check_lucas(){
     for(int mod:{2,3,5,7,11,97,257}){
         combinatorics::_lucas table(mod);const auto& read=table;CHECK(read.get_mod()==mod);
@@ -832,6 +861,8 @@ void check_lucas(){
         CHECK(read.comb(LLONG_MIN,0)==0);CHECK(read.perm(LLONG_MIN,0)==0);
         CHECK(read.multicomb(LLONG_MIN,0)==0);CHECK(read.multicomb(0,LLONG_MIN)==0);
         CHECK(read.multicomb(LLONG_MAX,1)==LLONG_MAX%mod);CHECK(read.multicomb(1,LLONG_MAX)==1);
+        CHECK(read.multicomb(LLONG_MAX,2)==(__int128_t)LLONG_MAX*(1ULL<<62)%mod);
+        CHECK(read.multicomb(2,LLONG_MAX)==(1ULL<<63)%mod);
         CHECK(read.multicomb(LLONG_MAX,0)==1);CHECK(read.perm(LLONG_MAX,LLONG_MAX)==0);
         for(long long n:{1000000000000000000ll,LLONG_MAX-1,LLONG_MAX}){
             int wanted=1;
@@ -1455,6 +1486,8 @@ void check_comb_crt(){
                 verify(read.perm(n,r),wanted,mod);
             }
         }
+        verify(read.multicomb(LLONG_MAX,2),(__int128_t)LLONG_MAX*(1ULL<<62)%mod,mod);
+        verify(read.multicomb(2,LLONG_MAX),(1ULL<<63)%mod,mod);
         verify(read.multicomb(1,LLONG_MAX),1%mod,mod);verify(read.multicomb(LLONG_MAX,1),LLONG_MAX%mod,mod);
         verify(read.perm(LLONG_MAX,LLONG_MAX),0,mod);verify(read.comb(LLONG_MAX,LLONG_MAX),1%mod,mod);
         table.build();verify(read.comb(120,60),pascal[120][60],mod);
@@ -1473,6 +1506,10 @@ void check_comb_crt(){
     verify(full.comb(LLONG_MAX,1),0,LLONG_MAX);
     verify(full.perm(LLONG_MAX-1,2),2,LLONG_MAX);
     verify(full.multicomb(LLONG_MAX-1,2),0,LLONG_MAX);
+
+    crt_comb binary;binary.add(2,3);binary.build();
+    verify(binary.multicomb((1LL<<62)+1,1LL<<62),6,8);
+    verify(binary.multicomb(LLONG_MAX,LLONG_MAX),0,8);
 
     crt_comb wide;
     wide.add(2,17);wide.add(3,11);wide.add(5,7);wide.build();
@@ -3674,7 +3711,7 @@ int main(){
         {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
-        {"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
+        {"quotient",check_quotient},{"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
         {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"inter_regressions",check_inter_regressions},{"inter_locations",check_inter_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"dot_api",check_dot_api},
         {"inter_convex",check_inter_convex},

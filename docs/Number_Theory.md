@@ -423,3 +423,30 @@ $$
 static_assert(floor_sum::ret(4, 3, 2, 1) == 4);   // 0 + 1 + 1 + 2
 static_assert(floor_sum::ret(4, 3, -2, 1) == -4); // 0 - 1 - 1 - 2
 ```
+
+## Quotient
+
+`_quotient`은 정수 나눗셈의 몫이 일정한 최대 구간 `[l, r]`을 왼쪽부터 순회한다. 입력은 음이 아닌 `ll`이며, 순회 범위가 비면 콜백을 호출하지 않는다. [소스](../Number_Theory.cpp#L809) · [VS Code 스니펫 `>>quotient`](../snippets/quotient.code-snippets)
+
+### Quotient API
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `it(ll n, const F& f)` | `[1, n]`에서 구간마다 `f(l, r, n / l)`을 호출한다. | `O(√n)` |
+| `it(ll n, ll m, const F& f)` | `[1, min(n, m)]`에서 두 몫이 모두 일정한 구간마다 `f(l, r, n / l, m / l)`을 호출한다. | `O(√n + √m)` |
+
+### 사용 예시
+
+```cpp
+ll sum = 0;
+_quotient::it(10, [&](ll l, ll r, ll v){
+    sum += (r - l + 1) * v; // 구간 안의 모든 i에서 10 / i == v
+});
+assert(sum == 27); // 1부터 10까지 각 수의 약수 개수 합
+
+ll pairs = 0;
+_quotient::it(4, 6, [&](ll l, ll r, ll a, ll b){
+    pairs += (r - l + 1) * a * b; // 각 i의 배수를 두 범위에서 하나씩 선택
+});
+assert(pairs == 33); // 4*6 + 2*3 + 1*2 + 1*1
+```
