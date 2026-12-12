@@ -272,17 +272,19 @@ class _crt{
 public:
     enum class state{ known, inconsistent };
     class result{
-    public:
+    private:
         state status;
         ll value, mod;
+    public:
+        result(state status = state::known, ll value = 0, ll mod = 1) : status(status), value(value), mod(mod){}
         bool inconsistent() const{ return status == state::inconsistent; } // O(1)
         ll get_value() const{ return value; } // O(1)
         ll get_mod() const{ return mod; } // O(1)
     };
 
-    vector <_dynamic_mint> arr;
 private:
-    result ans = {state::known, 0, 1};
+    vector <_dynamic_mint> arr;
+    result ans;
     static tll gcd(ll a, ll b){
         if(!b) return {a, 1, 0};
         auto [g, x, y] = gcd(b, a % b);
@@ -291,26 +293,26 @@ private:
 
     static result merge(const result& a, const _dynamic_mint& b){
         ll b_mod = b.get_mod();
-        auto [g, cx, cy] = gcd(a.mod, b_mod);
-        ll diff = (ll)b.get_value() - a.value;
+        auto [g, cx, cy] = gcd(a.get_mod(), b_mod);
+        ll diff = (ll)b.get_value() - a.get_value();
         if(diff % g) return {state::inconsistent, 0, 0};
-        i128 mod = (i128)a.mod / g * b_mod;
+        i128 mod = (i128)a.get_mod() / g * b_mod;
         ll m = b_mod / g, k = (ll)((i128)(diff / g) * cx % m);
         if(k < 0) k += m;
-        ll v = (ll)((i128)a.value + (i128)a.mod * k);
+        ll v = (ll)((i128)a.get_value() + (i128)a.get_mod() * k);
         return {state::known, v, (ll)mod};
     }
 public:
     void add(ll a, ll m){ arr.emplace_back(a, m); } // O(1) amortized
     void add(pll a){ arr.emplace_back(a.x, a.y); } // O(1) amortized
     void add(const _dynamic_mint& a){ arr.push_back(a); } // O(1) amortized
-    void clear(){ arr.clear(); ans = {state::known, 0, 1}; } // O(n)
+    void clear(){ arr.clear(); ans = {}; } // O(n)
 
     void build(){ // O(n log M)
-        ans = {state::known, 0, 1};
+        ans = {};
         for(const auto& i : arr){
             ans = merge(ans, i);
-            if(ans.status != state::known) break;
+            if(ans.inconsistent()) break;
         }
     }
 
@@ -422,6 +424,31 @@ public:
             if(ret.empty() || ret.back().x != p) ret.push_back({p, 1});
             else ret.back().y++;
         }
+        return ret;
+    }
+
+    template <class F>
+    void it_factor(u64 n, const F& f){ // Expected O(n^(1/4))
+        for(auto [p, e] : factorize_cnt(n)) f(p, e);
+    }
+
+    vector<u64> divisor(u64 n){ // Expected O(n^(1/4) + d log d)
+        if(!n) return {};
+        return divisor(factorize_cnt(n));
+    }
+
+    static vector<u64> divisor(span<const pair<u64, int>> fc){ // O(d log d)
+        vector<u64> ret = {1};
+        ret.reserve(divisor_num(fc));
+        for(auto [p, e] : fc){
+            int sz = ret.size();
+            u64 mul = 1;
+            for(int i = 0;i < e;i++){
+                mul *= p;
+                for(int j = 0;j < sz;j++) ret.push_back(ret[j] * mul);
+            }
+        }
+        sort(all(ret));
         return ret;
     }
 

@@ -185,17 +185,16 @@ assert(!_gcd::solve(6, 5, 14)); // gcd(6, 14)는 5를 나누지 못한다.
 
 ### CRT API
 
-각 모듈러는 `1 <= m <= LLONG_MAX`여야 한다. `ll` 나머지 `a`는 음수일 수 있으며 `add()`에서 `[0, m)`으로 정규화한다. `_dynamic_mint`를 전달하거나 공개 벡터 `arr`에 직접 넣을 때도 양의 모듈러 범위와 정규화된 나머지 조건을 지킨다. 합치기에 성공한 각 단계의 최소공배수는 `LLONG_MAX` 이하여야 한다.
+각 모듈러는 `1 <= m <= LLONG_MAX`여야 한다. `ll` 나머지 `a`는 음수일 수 있으며 `add()`에서 `[0, m)`으로 정규화한다. `_dynamic_mint`를 전달할 때도 양의 모듈러 범위와 정규화된 나머지 조건을 지킨다. 합치기에 성공한 각 단계의 최소공배수는 `LLONG_MAX` 이하여야 한다.
 
 `k`는 저장한 조건 수, `B`는 입력 모듈러의 최댓값이며 입력이 없으면 `B = 1`로 둔다. 입력 저장 공간은 `O(1 + k)`, 빌드 중 확장 유클리드 재귀에 쓰는 추가 공간은 `O(1 + log(B + 1))`이다.
 
-| 함수·멤버 | 동작 | 시간 |
+| 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `add(ll a, ll m)` | 합동식 `x ≡ a (mod m)`을 추가한다. | `O(1)` amortized |
 | `add(pll a)` | `{나머지, 모듈러}` 순서로 합동식을 추가한다. | `O(1)` amortized |
 | `add(const _dynamic_mint& a)` | `a`의 나머지와 모듈러로 합동식을 추가한다. | `O(1)` amortized |
-| `arr` | 저장한 합동식을 담는 `vector<_dynamic_mint>`다. | 벡터 연산에 따름 |
-| `clear()` | 조건을 모두 지우고 저장된 결과를 `{known, 0, 1}`로 초기화한다. | `O(k)` 상한 |
+| `clear()` | 조건을 모두 지우고 저장된 결과를 `0 mod 1`로 초기화한다. | `O(k)` 상한 |
 | `build()` | 저장한 조건을 처음부터 차례대로 합치며, 모순이 생기면 중단한다. 조건이 없으면 `0 mod 1`을 저장한다. | 최악 `O(k + k log B)` |
 | `ret()` | 저장된 결과를 `const result&`로 반환한다. | `O(1)` |
 
@@ -203,13 +202,11 @@ assert(!_gcd::solve(6, 5, 14)); // gcd(6, 14)는 5를 나누지 못한다.
 
 ### Result API
 
-`status == _crt::state::known`이면 전체 해는 `x ≡ value (mod mod)`이다. `mod`는 입력 모듈러의 최소공배수, `value`는 `[0, mod)` 범위의 대표값이다. 모순이면 상태는 `_crt::state::inconsistent`이고 `value`와 `mod`는 모두 `0`이다.
-
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `inconsistent()` | 모순으로 공통 해가 없으면 `true`를 반환한다. | `O(1)` |
-| `get_value()` | 공개 멤버 `value`를 `ll`로 반환한다. | `O(1)` |
-| `get_mod()` | 공개 멤버 `mod`를 `ll`로 반환한다. | `O(1)` |
+| `get_value()` | 해의 대표값을 `[0, get_mod())` 범위의 `ll`로 반환한다. 모순이면 `0`이다. | `O(1)` |
+| `get_mod()` | 모듈러의 최소공배수를 `ll`로 반환한다. 모순이면 `0`이다. | `O(1)` |
 
 ### 사용 예시
 
@@ -230,7 +227,7 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L468) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L495) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint) · [CRT](#crt)
 
 스니펫은 `>>dynamic_mint` → `>>crt` → `>>pr` → `>>dlog` 순서로 넣는다. [Pollard Rho](#pollard-rho)
 
@@ -262,7 +259,7 @@ assert(d.ret(7) == -1);
 
 ## Pollard Rho
 
-`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L322) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
+`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L324) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
 
 ### Pollard Rho API
 
@@ -274,8 +271,11 @@ assert(d.ret(7) == -1);
 | `is_prime(u64 n)` | 정적 `constexpr` 함수로 소수 여부를 반환한다. `0`과 `1`은 `false`다. | `O(log n)` |
 | `factorize(u64 n)` | 소인수를 중복을 포함해 오름차순인 `vector<u64>`로 반환한다. | 기대 `O(n^(1/4))` |
 | `factorize_cnt(u64 n)` | 서로 다른 소수 `p`의 지수 `e`를 묶어 `vector<pair<u64, int>>`로 반환한다. 쌍은 `p`의 오름차순이다. | 기대 `O(n^(1/4))` |
+| `it_factor(u64 n, const F& f)` | 서로 다른 소인수마다 오름차순으로 `f(u64 p, int e)`를 호출한다. `0`과 `1`에서는 호출하지 않는다. | 기대 `O(n^(1/4))` |
+| `divisor(u64 n)` | 양의 약수를 오름차순인 `vector<u64>`로 반환한다. `0`이면 빈 벡터, `1`이면 `{1}`이다. | 기대 `O(n^(1/4) + d log d)` |
+| `divisor(span<const pair<u64, int>> fc)` | 소인수분해 결과를 재사용해 정렬된 약수를 반환한다. 빈 입력이면 `{1}`이다. | `O(d log d)` |
 
-산술 함수는 정수 `n` 또는 이미 구한 `span<const pair<u64, int>> fc`를 받는다. 정수 오버로드는 분해부터 수행하고, 정적 `constexpr`인 `fc` 오버로드는 분해 결과를 재사용한다. `fc`에는 `u64` 정수의 서로 다른 소인수와 양의 지수를 넣는다. 네 함수 모두 정수 `0`에는 `0`, 정수 `1`이나 빈 `fc`에는 `1`을 반환한다.
+`d`는 양의 약수 개수다. 아래 네 산술 함수는 정수 `n` 또는 이미 구한 `span<const pair<u64, int>> fc`를 받는다. 정수 오버로드는 분해부터 수행하고, 정적 `constexpr`인 `fc` 오버로드는 분해 결과를 재사용한다. `fc`에는 `u64` 정수의 서로 다른 소인수와 양의 지수를 넣는다. 네 함수 모두 정수 `0`에는 `0`, 정수 `1`이나 빈 `fc`에는 `1`을 반환한다.
 
 `k`는 중복을 포함한 소인수 개수다.
 
@@ -293,7 +293,10 @@ _pr factorizer;
 static_assert(_pr::is_prime(18446744073709551557ULL));
 assert((factorizer.factorize(82861) == vector<u64>{41, 43, 47}));
 
-auto factors = factorizer.factorize_cnt(360);
+assert((factorizer.divisor(12) == vector<u64>{1, 2, 3, 4, 6, 12}));
+vector<pair<u64, int>> factors;
+factorizer.it_factor(360, [&](u64 p, int e){ factors.emplace_back(p, e); });
+assert(_pr::divisor(factors).size() == 24);
 assert((factors == vector<pair<u64, int>>{{2, 3}, {3, 2}, {5, 1}}));
 assert(_pr::phi(factors) == 96 && _pr::mobius(factors) == 0);
 assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
@@ -301,7 +304,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L565) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L592) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -346,7 +349,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L687) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L714) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 

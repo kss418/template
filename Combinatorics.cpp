@@ -51,11 +51,6 @@ public:
 class _lucas{ // mod == prime
 private:
     int mod = 0; vector <int> fac, ifac;
-
-    int cal(int n, int r) const{ // O(1)
-        if(n < r) return 0;
-        return (ll)fac[n] * ifac[r] % mod * ifac[n - r] % mod;
-    }
 public:
     _lucas() = default;
     _lucas(int mod){ build(mod); } // O(mod)
@@ -64,16 +59,22 @@ public:
         this->mod = mod; fac.resize(mod); ifac.resize(mod);
         fac[0] = 1;
         for(int i = 1;i < mod;i++) fac[i] = (ll)fac[i - 1] * i % mod;
-        ifac[mod - 1] = _dynamic_mint(fac[mod - 1], mod).pow(mod - 2).get_value();
+        ifac[mod - 1] = mod - 1;
         for(int i = mod - 2;i >= 0;i--) ifac[i] = (ll)ifac[i + 1] * (i + 1) % mod;
     }
 
     int get_mod() const{ return mod; } // O(1)
 
-    int comb(ll n, ll r) const{ // O(log_mod(n))
+    int comb(ll n, ll r) const{ // O(log_mod(r))
         if(n < r || n < 0 || r < 0) return 0;
-        if(!n || !r || n == r) return 1;
-        return (ll)cal(n % mod, r % mod) * comb(n / mod, r / mod) % mod;
+        int ret = 1;
+        while(r){
+            int a = n % mod, b = r % mod;
+            if(a < b) return 0;
+            ret = (ll)ret * fac[a] % mod * ifac[b] % mod * ifac[a - b] % mod;
+            n /= mod; r /= mod;
+        }
+        return ret;
     }
 
     int perm(ll n, ll r) const{ // O(1)
@@ -83,7 +84,7 @@ public:
         return (ll)fac[rem] * ifac[rem - r] % mod;
     }
 
-    int multicomb(ll n, ll r) const{ // O(log_mod(n + r))
+    int multicomb(ll n, ll r) const{ // O(log_mod(r))
         if(n < 0 || r < 0) return 0;
         if(!n) return !r;
         i128 total = (i128)n + r - 1;
@@ -148,44 +149,60 @@ private:
         }
     };
 
-    vector <pair<int, int>> factors;
-    vector <prime_power> c; vector <_lucas> l;
+    unordered_map<int, int> factors;
+    vector<pair<prime_power, ll>> c;
+    vector<pair<_lucas, ll>> l;
+    ll mod = 1;
+
+    ll weight(int m) const{
+        ll v = mod / m;
+        return v * (ll)_dynamic_mint(v, m).inv().get_value();
+    }
 
     template<class F>
-    result query(const F& f) const{ // O(k * (log n + log M))
-        _crt crt;
-        for(const auto& i : c) crt.add(f(i), i.get_mod());
-        for(const auto& i : l) crt.add(f(i), i.get_mod());
-        crt.build(); return crt.ret();
+    result query(const F& f) const{
+        i128 ret = 0;
+        for(const auto& [table, w] : c) ret += (i128)f(table) * w;
+        for(const auto& [table, w] : l) ret += (i128)f(table) * w;
+        return {_crt::state::known, (ll)(ret % mod), mod};
     }
 public:
-    void add(int p, int e){ // O(1) amortized
+    void add(int p, int e){ // O(1) expected amortized
         if(e <= 0) return;
-        factors.emplace_back(p, e);
+        int& cur = factors[p];
+        cur = max(cur, e);
     }
 
     void build(){ // O(sum(p^e))
-        c.clear(); l.clear();
-        for(const auto& [p, e] : factors){
-            if(e == 1) l.emplace_back(p);
-            else c.emplace_back(p, e);
+        c.clear(); l.clear(); mod = 1;
+        for(auto [p, e] : factors){
+            if(e == 1){
+                l.emplace_back(_lucas(p), 0);
+                mod *= p;
+            }
+            else{
+                c.emplace_back(prime_power(p, e), 0);
+                mod *= c.back().first.get_mod();
+            }
         }
+        for(auto& [table, w] : c) w = weight(table.get_mod());
+        for(auto& [table, w] : l) w = weight(table.get_mod());
     }
 
-    result comb(ll n, ll r) const{ // O(k * (log n + log M))
+    result comb(ll n, ll r) const{ // O(k log n + log M)
         return query([&](const auto& table){ return table.comb(n, r); });
     }
 
-    result perm(ll n, ll r) const{ // O(k * (log n + log M))
+    result perm(ll n, ll r) const{ // O(k log n + log M)
         return query([&](const auto& table){ return table.perm(n, r); });
     }
 
-    result multicomb(ll n, ll r) const{ // O(k * (log(n + r) + log M))
+    result multicomb(ll n, ll r) const{ // O(k log(n + r) + log M)
         if(n < 0 || r < 0) return comb(-1, 0);
         if(!n) return comb(0, r ? 1 : 0);
         i128 total = (i128)n + r - 1;
         return comb((ll)total, r);
     }
 
-    void clear(){ factors.clear(); c.clear(); l.clear(); } // O(sum(p^e))
+    void clear(){ factors.clear(); c.clear(); l.clear(); mod = 1; } // O(sum(p^e))
 };
