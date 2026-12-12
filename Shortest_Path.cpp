@@ -14,10 +14,11 @@ template<class Dist = ll, class Cost = Dist>
 class _dij{
 private:
     bool base;
-    struct edge{ Cost w; int nxt, rev; }; struct node{ Dist d; int v; };
+    struct edge{ Cost w; int nxt, id; bool rev; }; struct node{ Dist d; int v; };
     struct cmp{ bool operator()(const node& a, const node& b) const{ return _dij::less(b.d, a.d); } };
     vector<vector<edge>> adj; int n;
     vector <Dist> d; vector<int> pre, pre_edge, origin;
+    vector<bool> selected;
     priority_queue<node, vector<node>, cmp> pq;
 
     static Dist inf(){
@@ -47,17 +48,20 @@ private:
 public:
     _dij(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     void clear(int n, bool base = 1){ // O(n + m)
-        this->n = n; this->base = base; adj.assign(n + 1, {}); reset(n);
+        this->n = n; this->base = base; adj.assign(n + 1, {}); selected.clear(); reset(n);
         while(!pq.empty()) pq.pop();
     }
 
-    void addsol(int st, int en, Cost c){ // O(1)
-        adj[st].push_back({c, en, -1});
+    int addsol(int st, int en, Cost c){ // O(1)
+        int id = selected.size(); selected.push_back(0);
+        adj[st].push_back({c, en, id, false});
+        return id;
     }
-    void add(int st, int en, Cost c){ // O(1)
-        int a = adj[st].size(), b = adj[en].size();
-        adj[st].push_back({c, en, b + (st == en)});
-        adj[en].push_back({c, st, a});
+    int add(int st, int en, Cost c){ // O(1)
+        if(st > en) swap(st, en);
+        int id = addsol(st, en, c);
+        adj[en].push_back({c, st, id, true});
+        return id;
     }
 
     void build(int source){ build(span<const int>(&source, 1)); } // O((n + m) log n)
@@ -70,12 +74,18 @@ public:
             pq.push({d[i], i});
         }
         cal();
+        fill(all(selected), false);
+        for(int i = base;i <= n;i++) if(pre[i] != -1) selected[parent_edge(i)] = true;
     }
 
     Dist ret(int x) const{ // O(1)
         return d[x];
     }
     int parent(int x) const{ return pre[x]; } // O(1)
+    int parent_edge(int x) const{ // O(1)
+        return pre[x] == -1 ? -1 : adj[pre[x]][pre_edge[x]].id;
+    }
+    bool used(int id) const{ return selected[id]; } // O(1)
     int source(int x) const{ return origin[x]; } // O(1)
 
     bool reachable(int x) const{ // O(1)
@@ -93,13 +103,8 @@ public:
     template<class F>
     void it_unused_edge(const F& f) const{ // O(n + m)
         for(int i = base;i <= n;i++){
-            for(int j = 0;j < (int)adj[i].size();j++){
-                const auto& [c, nxt, rev] = adj[i][j];
-                if(pre[nxt] == i && pre_edge[nxt] == j) continue;
-                if(rev != -1){
-                    if(i > nxt || (i == nxt && j > rev)) continue;
-                    if(pre[i] == nxt && pre_edge[i] == rev) continue;
-                }
+            for(const auto& [c, nxt, id, rev] : adj[i]){
+                if(rev || used(id)) continue;
                 f(i, nxt, c);
             }
         }
@@ -107,6 +112,7 @@ public:
 
     template<class F>
     void it_path(int x, const F& f) const{ // O(n)
+        if(!reachable(x)) return;
         vector<int> ret;
         for(int cur = x; cur != -1; cur = pre[cur]) ret.push_back(cur);
         reverse(all(ret));
@@ -177,6 +183,7 @@ public:
 
     template<class F>
     void it_path(int st, int en, const F& f) const{ // O(n)
+        if(!reachable(st, en)) return;
         for(int cur = st;; cur = nxt[cur][en]){
             f(cur);
             if(cur == en) break;
@@ -281,6 +288,7 @@ public:
 
     template<class F>
     void it_path(int x, const F& f) const{ // O(n) 
+        if(!reachable(x)) return;
         vector <int> ret;
         for(int cur = x; cur != -1; cur = pre[cur]) ret.push_back(cur);
         for(auto it = ret.rbegin(); it != ret.rend(); ++it) f(*it);

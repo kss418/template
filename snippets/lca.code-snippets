@@ -99,6 +99,11 @@
     "        return d[br] > d[ab] ? br : ab;",
     "    }",
     "",
+    "    bool on_path(int a, int b, int v) const{ // O(log n)",
+    "        int l = ret(a, b);",
+    "        return l != -1 && is_ancestor(l, v) && (is_ancestor(v, a) || is_ancestor(v, b));",
+    "    }",
+    "",
     "    int dist(int a, int b) const{ // O(log n)",
     "        int l = ret(a, b);",
     "        return l == -1 ? -1 : d[a] + d[b] - 2 * d[l];",
@@ -113,6 +118,6 @@
     "    }",
     "};"
   ],
-  "description": "Binary-lifting LCA for forests on vertices [base,n]. build(root=-1) processes the specified root first, then starts each remaining traversal at the smallest unvisited vertex. addsol stores only the given arc, so traversal must start at a root that can reach its tree. Roots have parent -1 and depth 0. ret/dist/jump return -1 across components. subtree_range(v) is an inclusive interval in it(f,false) order, indexed from base; subtree_size(v) counts v and its descendants. is_ancestor(a,b) includes a==b and is false across components. ret(a,b,root) computes the LCA under a temporary root without rebuilding, returning -1 unless all three vertices share a component. it(f,rev=true) visits reverse DFS order by default; rev=false visits forward DFS order."
+  "description": "Binary-lifting LCA for forests on vertices [base,n]. build(root=-1) processes the specified root first, then starts each remaining traversal at the smallest unvisited vertex. addsol stores only the given arc, so traversal must start at a root that can reach its tree. on_path(a,b,v) includes endpoints. Roots have parent -1 and depth 0. ret/dist/jump return -1 across components. subtree_range(v) is an inclusive interval in it(f,false) order, indexed from base; subtree_size(v) counts v and its descendants. is_ancestor(a,b) includes a==b and is false across components. ret(a,b,root) computes the LCA under a temporary root without rebuilding, returning -1 unless all three vertices share a component. it(f,rev=true) visits reverse DFS order by default; rev=false visits forward DFS order."
 }
 }

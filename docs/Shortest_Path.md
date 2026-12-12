@@ -13,16 +13,18 @@
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_dij(int n = 0, bool base = 1)` | 간선이 없는 그래프를 초기화한다. | `O(N)` |
-| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. | `O(N + M)` |
-| `addsol(int st, int en, Cost c)` | 비용 `c`인 단방향 간선 `st → en`을 추가한다. | `O(1)` amortized |
-| `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가한다. | `O(1)` amortized |
+| `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. 간선 ID는 0부터 다시 시작한다. | `O(N + M)` |
+| `addsol(int st, int en, Cost c)` | 비용 `c`인 단방향 간선 `st → en`을 추가하고 삽입 순서의 0 기반 ID를 반환한다. | `O(1)` amortized |
+| `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가하고 두 방향이 공유하는 ID 하나를 반환한다. | `O(1)` amortized |
 | `build(int source)` | 시작점 하나에서 최단거리를 계산한다. | `O((N + M) log(N + M))` |
 | `build(span<const int> source)` | 각 시작점의 초기 거리를 `Dist{}`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M) log(N + M))` |
 | `ret(int x)` | 정점 `x`의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
 | `reachable(int x)` | 정점 `x`에 도달 가능한지 반환한다. | `O(1)` |
 | `parent(int x)` | 선택된 최단경로에서 `x` 바로 앞 정점을 반환한다. `x`가 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
+| `parent_edge(int x)` | 선택된 최단경로에서 `x`로 들어오는 간선 ID를 반환한다. 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
+| `used(int id)` | 마지막 `build()`에서 해당 간선이 부모 간선으로 선택됐으면 `true`다. | `O(1)` |
 | `source(int x)` | 선택된 최단경로의 시작점을 반환한다. 도달 불가능하면 `-1`이다. | `O(1)` |
-| `it_path(int x, const F& f)` | 시작점부터 `x`까지 `f(v)`를 호출한다. 도달 불가능한 `x`는 `f(x)`만 한 번 호출한다. | `O(경로 정점 수)` |
+| `it_path(int x, const F& f)` | 시작점부터 `x`까지 `f(v)`를 호출한다. 도달 불가능하면 호출하지 않는다. | `O(경로 정점 수)` |
 | `it_used_edge(const F& f)` | 선택된 간선마다 경로 방향으로 `f(from, to, cost)`를 호출한다. 도착 정점 번호 오름차순이다. | `O(N)` |
 | `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 `f(from, to, cost)`를 호출한다. 양방향 간선은 어느 쪽도 선택되지 않았을 때 작은 정점 번호를 앞에 두고 한 번 호출한다. | `O(N + M)` |
 
@@ -32,14 +34,15 @@
 
 ```cpp
 _dij<ll, int> g(5); // 거리는 ll, 간선 비용은 int
-g.add(1, 2, 2);
-g.addsol(1, 2, 6); // 같은 두 정점 사이의 다른 간선
+int a = g.add(1, 2, 2);
+int b = g.addsol(1, 2, 6); // 같은 두 정점 사이의 다른 간선
 g.addsol(2, 3, 3);
 g.addsol(4, 3, 9);
 g.build(array{1, 4});
 
 assert(g.ret(3) == 5 && g.source(3) == 1 && g.parent(3) == 2);
-assert(!g.reachable(5));
+assert(g.parent_edge(2) == a && g.used(a) && !g.used(b));
+assert(!g.reachable(5) && g.parent_edge(5) == -1);
 
 vector<int> used, unused;
 g.it_used_edge([&](int, int, int cost){ used.push_back(cost); });
@@ -50,7 +53,7 @@ assert((unused == vector<int>{6, 9}));
 
 ## Floyd Warshall
 
-`_floyd<Dist, Cost>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L119) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
+`_floyd<Dist, Cost>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L125) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
 
 ### Floyd Warshall API
 
@@ -65,7 +68,7 @@ assert((unused == vector<int>{6, 9}));
 | `build()` | 모든 정점 쌍의 최단거리와 경로를 계산한다. | `O(N³)` |
 | `ret(int st, int en)` | `st`에서 `en`까지의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
 | `reachable(int st, int en)` | `st`에서 `en`으로 도달 가능한지 반환한다. | `O(1)` |
-| `it_path(int st, int en, const F& f)` | `st`에서 `en`까지 경로 위 정점마다 `f(v)`를 호출한다. `reachable(st, en)`이 참이어야 한다. | `O(경로 정점 수)` |
+| `it_path(int st, int en, const F& f)` | `st`에서 `en`까지 경로 위 정점마다 `f(v)`를 호출한다. 도달 불가능하면 호출하지 않는다. | `O(경로 정점 수)` |
 
 ### 사용 예시
 
@@ -88,7 +91,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 
 ## SPFA
 
-`_spfa<Dist, Cost>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L189) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
+`_spfa<Dist, Cost>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L196) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
 
 ### SPFA API
 
@@ -105,7 +108,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 | `ret(int x)` | 정점 `x`에 저장된 거리를 반환한다. 도달 불가능하면 무한대 값이다. `is_cycle(x)`가 참이면 저장값을 최단거리로 사용할 수 없다. | `O(1)` |
 | `is_cycle(int x)` | `x`가 시작점에서 도달 가능한 음수 사이클의 영향을 받는지 반환한다. 사이클에서 나가는 경로로 도달할 수 있는 정점도 포함한다. | `O(1)` |
 | `reachable(int x)` | `x`에 도달할 수 있고 음수 사이클의 영향을 받지 않으면 참이다. | `O(1)` |
-| `it_path(int x, const F& f)` | 선택된 시작점부터 `x`까지 경로 위 정점마다 `f(v)`를 호출한다. `reachable(x)`가 참인 정점에서 호출한다. | `O(경로 정점 수)` |
+| `it_path(int x, const F& f)` | 선택된 시작점부터 `x`까지 경로 위 정점마다 `f(v)`를 호출한다. 도달 불가능하거나 음수 사이클의 영향을 받으면 호출하지 않는다. | `O(경로 정점 수)` |
 
 ### 사용 예시
 
