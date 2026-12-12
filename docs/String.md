@@ -19,6 +19,9 @@
 | `build(span<const T> v)` | 패턴을 수열 `v`로 교체하고 전처리한다. | `O(m)` |
 | `clear()` | 패턴과 실패 배열을 비우고 정책을 빈 패턴으로 초기화한다. | `O(m)` |
 | `fail()` | 실패 배열의 `const` 참조를 반환한다. `fail()[i]`는 `pat[0..i]`의 전체 길이보다 짧은 접두사 중 접미사이기도 한 가장 긴 길이다. | `O(1)` |
+| `period()` | 패턴의 최소 주기를 반환한다. 마지막 반복이 중간에 끝나도 된다. 빈 패턴이면 `0`이다. | `O(1)` |
+| `repeat()` | 같은 수열을 이어 붙여 패턴 전체를 만들 수 있는 최대 반복 횟수를 반환한다. 빈 패턴이면 `0`이다. | `O(1)` |
+| `count_each()` | 길이 `m + 1`의 `vector<int>`에 길이별 접두사가 패턴 안에 나타난 횟수를 담는다. 겹치는 출현도 세며 0번 칸은 `0`이다. | `O(m)` |
 | `it_match(const string& s, const F& f)` | 문자열에서 일치할 때마다 `f(시작 인덱스)`를 호출한다. 겹치는 일치도 포함하고, 빈 패턴이면 콜백을 호출하지 않는다. | `O(n)` |
 | `it_match(span<const T> v, const F& f)` | 수열에서 일치할 때마다 `f(시작 인덱스)`를 호출한다. 겹치는 일치도 포함하고, 빈 패턴이면 콜백을 호출하지 않는다. | `O(n)` |
 | `go(int state, span<const T> v, int idx)` | `v[idx]`를 처리하고 일치한 접두사 길이를 반환한다. `state`의 범위는 `[0, m]`이다. 패턴이 비어 있지 않을 때 반환값 `m`은 전체 일치를 뜻한다. 빈 패턴은 항상 `0`을 반환한다. | 최악 `O(m)` |
@@ -42,6 +45,8 @@
 
 ```cpp
 _kmp<> kmp("aba");
+assert(kmp.period() == 2 && kmp.repeat() == 1); // "ab"가 끝까지 반복되지는 않는다
+assert((kmp.count_each() == vector<int>{0, 2, 1, 1})); // "a", "ab", "aba"
 vector<int> matches, borders;
 kmp.it_match("ababa", [&](int idx){ matches.push_back(idx); });
 kmp.it_border([&](int len){ borders.push_back(len); });
@@ -63,7 +68,7 @@ assert((ends == vector<int>{2, 4}));
 
 ## Suffix Array
 
-`_sa<T>`는 각 인덱스에서 시작하는 접미사를 사전순으로 정렬하고, 이웃한 접미사끼리의 공통 접두사 길이(LCP)를 구한다. [소스](../String.cpp#L84) · [VS Code 스니펫 `>>sa`](../snippets/sa.code-snippets)
+`_sa<T>`는 각 인덱스에서 시작하는 접미사를 사전순으로 정렬하고, 이웃한 접미사끼리의 공통 접두사 길이(LCP)를 구한다. [소스](../String.cpp#L97) · [VS Code 스니펫 `>>sa`](../snippets/sa.code-snippets)
 
 ### Suffix Array API
 
@@ -77,6 +82,9 @@ assert((ends == vector<int>{2, 4}));
 | `build(const string& s)` | 기존 입력을 문자열 `s`로 교체해 전처리한다. | `O(n log n)` |
 | `build(span<const T> v)` | 기존 입력을 수열 `v`로 교체해 전처리한다. | `O(n log n)` |
 | `clear(int n)` | 입력을 비우고 길이 `n`의 결과 배열을 초기화한다. 접미사를 계산하려면 입력을 `build()`에 넘긴다. | `O(n)` |
+| `distinct_count()` | 서로 다른 비어 있지 않은 부분 문자열 수를 `ll`로 반환한다. | `O(1)` |
+| `max_len()` | 두 번 이상 나타나는 가장 긴 부분 문자열의 길이를 반환한다. 겹쳐도 되며 반복이 없으면 `0`이다. | `O(1)` |
+| `longest()` | 가장 긴 반복 부분 문자열의 양 끝 인덱스를 `pair<int, int>`로 반환한다. 동률이면 가장 왼쪽 구간, 반복이 없으면 `{0, -1}`이다. | `O(1)` |
 | `get_sa()` | 접미사 시작 인덱스를 사전순으로 담은 벡터의 `const` 참조를 반환한다. | `O(1)` |
 | `get_pos()` | 시작 인덱스별 접미사의 순위를 담은 벡터의 `const` 참조를 반환한다. `pos[sa[i]] == i`다. | `O(1)` |
 | `get_lcp()` | 이웃한 접미사의 LCP를 담은 벡터의 `const` 참조를 반환한다. `lcp[i]`는 `sa[i]`와 `sa[i + 1]`에서 시작하는 두 접미사의 LCP이며, 마지막 칸은 `0`이다. | `O(1)` |
@@ -85,6 +93,8 @@ assert((ends == vector<int>{2, 4}));
 
 ```cpp
 _sa<> sa("banana");
+assert(sa.distinct_count() == 15);
+assert(sa.max_len() == 3 && sa.longest() == make_pair(1, 3)); // 첫 번째 "ana"
 assert((sa.get_sa() == vector<int>{5, 3, 1, 0, 4, 2}));
 assert(sa.get_pos()[1] == 2); // "anana"의 순위
 assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
@@ -92,7 +102,7 @@ assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
 
 ## Manacher
 
-`_mnc<T>`는 각 중심에서 가장 긴 팰린드롬 구간과 전체 팰린드롬 부분 구간의 개수를 계산한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L153) · [VS Code 스니펫 `>>mnc`](../snippets/mnc.code-snippets)
+`_mnc<T>`는 각 중심에서 가장 긴 팰린드롬 구간과 전체 팰린드롬 부분 구간의 개수를 계산한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L173) · [VS Code 스니펫 `>>mnc`](../snippets/mnc.code-snippets)
 
 ### Manacher API
 
@@ -128,7 +138,7 @@ assert(mnc.cnt_odd() == 4 && mnc.cnt_even() == 2); // 짝수 길이는 "bb", "ab
 
 ## Z Algorithm
 
-`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L220) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
+`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L240) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
 
 ### Z Algorithm API
 

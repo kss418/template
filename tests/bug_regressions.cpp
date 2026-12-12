@@ -1644,6 +1644,21 @@ void check_kmp_policy(){
 }
 
 void check_kmp_go(){
+    strings::_kmp<> prefix;
+    for(int n=0;n<=9;n++)for(int mask=0;mask<(1<<n);mask++){
+        string s(n,'a');
+        for(int i=0;i<n;i++)s[i]+=(mask>>i)&1;
+        prefix.build(s);
+        int period=n;
+        vector<int> counts(n+1);
+        for(int len=1;len<=n;len++){
+            if(s.compare(len,n-len,s,0,n-len)==0)period=min(period,len);
+            for(int i=0;i+len<=n;i++)counts[len]+=s.compare(i,len,s,0,len)==0;
+        }
+        CHECK(prefix.period()==period);CHECK(prefix.repeat()==(!n?0:n%period?1:n/period));
+        CHECK(prefix.count_each()==counts);
+    }
+    prefix.clear();CHECK(prefix.period()==0&&prefix.repeat()==0&&prefix.count_each()==vector<int>{0});
     auto naive_state=[](const vector<int>& pattern,const vector<int>& text){
         int answer=0;
         for(int len=1;len<=(int)pattern.size() && len<=(int)text.size();++len){
@@ -2234,6 +2249,7 @@ void check_xor_thresholds(){
     for(auto value:default_values)CHECK(defaults.erase(value));
     CHECK(defaults.size()==0);
     automata::_xor_trie small(2); small.insert(7);
+    CHECK(small.equal(8,7)==0 && small.equal(8,15)==1);
     CHECK(small.less(0,8) == 1); CHECK(small.greater(0,7) == 0); CHECK(small.equal(0,7) == 1);
     const uint64_t top = numeric_limits<uint64_t>::max();
     for(int bit : {0,1,2,5,63}){
@@ -2543,6 +2559,20 @@ void check_ac_state_api(){
     for(const string& pattern:vector<string>{"he","he","she","e","hers"})terminals.push_back(ac.insert(pattern));
     ac.build();auto he=scan(view,"he"),she=scan(view,"she");
     CHECK(view.get_state("xxhe").id()==he.id());
+    CHECK(empty.fail().id()==0 && empty.depth()==0);
+    CHECK(she.depth()==3 && she.fail().id()==he.id() && he.fail().id()==terminals[3].id());
+    vector<int> order,back;vector<bool> seen(ac.size());
+    view.it_order([&](auto st){
+        CHECK(!seen[st.id()]);CHECK(!st.id()||seen[st.fail().id()]);
+        CHECK(st.depth()==view.depth()[st.id()]);
+        if(!order.empty())CHECK(view.depth()[order.back()]<=st.depth());
+        seen[st.id()]=true;order.push_back(st.id());
+    });
+    view.it_order([&](auto st){back.push_back(st.id());},true);
+    reverse(all(back));CHECK(order==back && (int)order.size()==ac.size());
+    string_view part=string_view("xshe!").substr(1,3);
+    CHECK(view.count(part)==4 && view.get_state(part).id()==she.id());
+    CHECK(view.count_each(part)[he.id()]==1);
     CHECK(view.get_state("xx").id()==empty.id());
     CHECK(terminals[0].id()==terminals[1].id());CHECK(terminals[0].id()==he.id());CHECK(terminals[2].id()==she.id());
     CHECK(he.terminal_count()==2);CHECK(he.match_count()==3);
@@ -2814,6 +2844,8 @@ void check_alphabets(){
     CHECK(d.count_each(span<const int>(word))[dense_state.id()]==1);CHECK(s.count_each(span<const int>(word))[sparse_state.id()]==1);
     vector<int> arbitrary{-200,1000,-7};_sparse_ac<int> arbitrary_sparse;
     arbitrary_sparse.insert(span<const int>(arbitrary));arbitrary_sparse.build();CHECK(arbitrary_sparse.count(span<const int>(arbitrary))==1);
+    _sparse_ac<char> chars;string pattern="ab";chars.insert(pattern);chars.build();
+    CHECK(chars.count("abab")==2 && chars.count(string_view(pattern))==1);
     _sparse_ac<> raw;raw.insert("a");raw.build();CHECK(raw.count("aA0")==1);
     _trie<> legacy;legacy.insert("ab");CHECK(legacy.get_state("ab").count()==1);
     _ac<> legacy_ac;legacy_ac.insert("ab");legacy_ac.build();CHECK(legacy_ac.count("abab")==2);
@@ -3499,6 +3531,20 @@ void check_suffix_array_bytes(){
         CHECK(sa.get_lcp()==lcp);
     };
     strings::_sa<> reusable;
+    for(int n=0;n<=9;n++)for(int mask=0;mask<(1<<n);mask++){
+        string s(n,'a');
+        for(int i=0;i<n;i++)s[i]+=(mask>>i)&1;
+        reusable.build(s);
+        set<string> unique;int start=0,len=0;
+        for(int i=0;i<n;i++)for(int j=i;j<n;j++){
+            string part=s.substr(i,j-i+1);
+            unique.insert(part);
+            if(j-i+1>len && s.find(part,i+1)!=string::npos)start=i,len=j-i+1;
+        }
+        CHECK(reusable.distinct_count()==(long long)unique.size());
+        CHECK(reusable.max_len()==len && reusable.longest()==make_pair(start,start+len-1));
+    }
+    reusable.clear(0);CHECK(reusable.distinct_count()==0 && reusable.longest()==make_pair(0,-1));
     for(const auto& s:inputs){
         verify(s,strings::_sa<>(s));verify(s,strings::_sa<unsigned char>(s));
         reusable.build(s);verify(s,reusable);reusable.build(s);verify(s,reusable);

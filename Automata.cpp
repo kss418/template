@@ -449,7 +449,12 @@ public:
     }
 
     int greater(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? 0 : size() - less(x, k + 1); } // O(B)
-    int equal(u64 x, u64 k) const{ return k == numeric_limits<u64>::max() ? size() - less(x, k) : less(x, k + 1) - less(x, k); } // O(B)
+    int equal(u64 x, u64 k) const{ // O(B)
+        u64 v = x ^ k;
+        if(m < 63 && (v >> (m + 1))) return 0;
+        return get_state(v).count();
+    }
+
     int less(u64 x, u64 k) const{ // O(B)
         x ^= tag;
         if(m < 63){
@@ -482,6 +487,17 @@ private:
         end.push_back(0); dict.push_back(0); dep.push_back(0);
         return (int)adj.size() - 1;
     }
+
+    template <class S>
+    static constexpr bool input = convertible_to<const S&, string_view> || convertible_to<const S&, span<const int>>;
+
+    template <class S>
+    static auto labels(const S& v){
+        if constexpr(convertible_to<const S&, string_view>){
+            return string_view(v) | views::transform([](unsigned char c){ return Alphabet::encode(c); });
+        }
+        else return span<const int>(v);
+    }
 public:
     class state{
     private:
@@ -491,6 +507,8 @@ public:
         state(const _ac* owner, int idx) : owner(owner), idx(idx){}
     public:
         int id() const{ return idx; } // O(1)
+        int depth() const{ return owner->dep[idx]; } // O(1)
+        state fail() const{ return {owner, owner->f[idx]}; } // O(1)
         ll terminal_count() const{ return owner->terminal_count[idx]; } // O(1)
         ll match_count() const{ return owner->cnt[idx]; } // O(1)
         state go(unsigned char c) const{ return {owner, owner->adj[idx][Alphabet::encode(c)]}; } // O(1)
@@ -526,19 +544,14 @@ public:
     }
     
     state root() const{ return {this, 0}; } // O(1)
-    state get_state(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return get_state(v); } // O(|s|)
-    state get_state(span<const int> v) const{ // O(|v|)
-        auto ret = root();
-        it_state(v, [&](const state& st){ ret = st; });
-        return ret;
-    }
     const vector<int>& depth() const{ return dep; }
     const vector<bool>& terminal() const{ return end; }
     int size() const{ return (int)adj.size(); } // O(1)
-    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s| * Alphabet::size) amortized
-    state insert(span<const int> v){ // O(|v| * Alphabet::size) amortized
+
+    template <class S> requires input<S>
+    state insert(const S& v){ // O(L * Alphabet::size) amortized
         int cur = 0;
-        for(auto &c : v){
+        for(const auto& c : labels(v)){
             int nxt = adj[cur][c];
             if(!nxt || dep[nxt] != dep[cur] + 1){
                 nxt = new_node();
@@ -549,7 +562,7 @@ public:
         }
         end[cur] = 1; terminal_count[cur]++; return {this, cur};
     }
-    
+
     void build(){ // O(max_node * Alphabet::size)
         cnt = terminal_count; fill(all(f), 0); fill(all(dict), 0);
         for(int cur = 0; cur < (int)adj.size(); ++cur) for(int c = 0; c < Alphabet::size; ++c){
@@ -578,31 +591,45 @@ public:
         }
     }
 
-    vector<ll> count_each(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return count_each(v); } // O(|s| + max_node)
-    vector<ll> count_each(span<const int> v) const{ // O(|v| + max_node)
-        vector<ll> ret(size(), 0);
-        it_state(v, [&](const state& st){ ret[st.id()]++; });
-        for(int i = (int)order.size() - 1;i > 0;i--){
-            int cur = order[i]; ret[f[cur]] += ret[cur];
+    template <class F>
+    void it_order(const F& f, bool rev = 0) const{ // O(N)
+        if(rev){
+            for(int i = (int)order.size() - 1;i >= 0;i--) f(state(this, order[i]));
         }
+        else for(int i : order) f(state(this, i));
+    }
+
+    template <class S, class F> requires input<S>
+    void it_state(const S& v, const F& f) const{ // O(L)
+        auto cur = root();
+        for(const auto& c : labels(v)){
+            cur = {this, adj[cur.id()][c]};
+            f(cur);
+        }
+    }
+
+    template <class S> requires input<S>
+    state get_state(const S& v) const{ // O(L)
+        auto ret = root();
+        it_state(v, [&](const state& st){ ret = st; });
         return ret;
     }
 
-    ll count(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return count(v); } // O(|s|)
-    ll count(span<const int> v) const{ // O(|v|)
+    template <class S> requires input<S>
+    vector<ll> count_each(const S& v) const{ // O(N + L)
+        vector<ll> ret(size(), 0);
+        it_state(v, [&](const state& st){ ret[st.id()]++; });
+        it_order([&](const state& st){
+            if(st.id()) ret[st.fail().id()] += ret[st.id()];
+        }, 1);
+        return ret;
+    }
+
+    template <class S> requires input<S>
+    ll count(const S& v) const{ // O(L)
         ll ret = 0;
         it_state(v, [&](const state& st){ ret += st.match_count(); });
         return ret;
-    }
-
-    template <class F> 
-    void it_state(const string& s, const F& f) const{ auto v = alphabet::tf<Alphabet>(s); it_state(v, f); } // O(|s|)
-    template <class F> 
-    void it_state(span<const int> v, const F& f) const{ // O(|v|)
-        auto cur = root();
-        for(auto& c : v){
-            cur = {this, adj[cur.id()][c]}; f(cur);
-        }
     }
 };
 
@@ -638,10 +665,15 @@ private:
         return ret;
     }
 
-    vector <T> tf(const string& s) const{ // O(|s|)
-        vector <T> ret; ret.reserve(s.size());
-        for(unsigned char c : s) ret.push_back(static_cast<T>(c));
-        return ret;
+    template <class S>
+    static constexpr bool input = convertible_to<const S&, string_view> || convertible_to<const S&, span<const T>>;
+
+    template <class S>
+    static auto labels(const S& v){
+        if constexpr(convertible_to<const S&, string_view>){
+            return string_view(v) | views::transform([](unsigned char c){ return static_cast<T>(c); });
+        }
+        else return span<const T>(v);
     }
 public:
     class state{
@@ -652,6 +684,8 @@ public:
         state(const _sparse_ac* owner, int idx) : owner(owner), idx(idx){}
     public:
         int id() const{ return idx; } // O(1)
+        int depth() const{ return owner->dep[idx]; } // O(1)
+        state fail() const{ return {owner, owner->f[idx]}; } // O(1)
         ll terminal_count() const{ return owner->terminal_count[idx]; } // O(1)
         ll match_count() const{ return owner->cnt[idx]; } // O(1)
         state go(const T& c) const{ // O(H * D) worst case
@@ -694,19 +728,14 @@ public:
     }
 
     state root() const{ return {this, 0}; } // O(1)
-    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * D)
-    state get_state(span<const T> v) const{ // O(|v| * D)
-        auto ret = root();
-        it_state(v, [&](const state& st){ ret = st; });
-        return ret;
-    }
     const vector<int>& depth() const{ return dep; } // O(1)
     const vector<bool>& terminal() const{ return end; } // O(1)
     int size() const{ return (int)head.size(); } // O(1)
-    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s| * D) amortized
-    state insert(span<const T> v){ // O(|v| * D) amortized
+
+    template <class S> requires input<S>
+    state insert(const S& v){ // O(L * D) amortized
         int cur = 0;
-        for(auto &c : v){
+        for(const auto& c : labels(v)){
             int nxt = child(cur, c);
             if(!nxt){
                 nxt = set_child(cur, c);
@@ -716,7 +745,7 @@ public:
         }
         end[cur] = 1; terminal_count[cur]++; return {this, cur};
     }
-    
+
     void build(){ // O(N * H * D)
         cnt = terminal_count; fill(all(f), 0); fill(all(dict), 0);
         order.assign(1, 0);
@@ -737,30 +766,44 @@ public:
         }
     }
 
-    vector<ll> count_each(const string& s) const{ auto v = tf(s); return count_each(v); } // O(N + |s| * D)
-    vector<ll> count_each(span<const T> v) const{ // O(N + |v| * D)
-        vector<ll> ret(size(), 0);
-        it_state(v, [&](const state& st){ ret[st.id()]++; });
-        for(int i = (int)order.size() - 1;i > 0;i--){
-            int cur = order[i]; ret[f[cur]] += ret[cur];
+    template <class F>
+    void it_order(const F& f, bool rev = 0) const{ // O(N)
+        if(rev){
+            for(int i = (int)order.size() - 1;i >= 0;i--) f(state(this, order[i]));
         }
+        else for(int i : order) f(state(this, i));
+    }
+
+    template <class S, class F> requires input<S>
+    void it_state(const S& v, const F& f) const{ // O(L * D)
+        auto cur = root();
+        for(const auto& c : labels(v)){
+            cur = cur.go(c);
+            f(cur);
+        }
+    }
+
+    template <class S> requires input<S>
+    state get_state(const S& v) const{ // O(L * D)
+        auto ret = root();
+        it_state(v, [&](const state& st){ ret = st; });
         return ret;
     }
 
-    ll count(const string& s) const{ auto v = tf(s); return count(v); } // O(|s| * D)
-    ll count(span<const T> v) const{ // O(|v| * D)
+    template <class S> requires input<S>
+    vector<ll> count_each(const S& v) const{ // O(N + L * D)
+        vector<ll> ret(size(), 0);
+        it_state(v, [&](const state& st){ ret[st.id()]++; });
+        it_order([&](const state& st){
+            if(st.id()) ret[st.fail().id()] += ret[st.id()];
+        }, 1);
+        return ret;
+    }
+
+    template <class S> requires input<S>
+    ll count(const S& v) const{ // O(L * D)
         ll ret = 0;
         it_state(v, [&](const state& st){ ret += st.match_count(); });
         return ret;
-    }
-
-    template <class F>
-    void it_state(const string& s, const F& f) const{ auto v = tf(s); it_state(v, f); } // O(|s| * D)
-    template <class F>
-    void it_state(span<const T> v, const F& f) const{ // O(|v| * D)
-        auto cur = root();
-        for(auto& c : v){
-            cur = cur.go(c); f(cur);
-        }
     }
 };
