@@ -26,6 +26,7 @@
 | `it(const F& f, bool rev = true)` | DFS 순서로 정점마다 `f(v)`를 호출한다. 기본은 역방향이라 자식이 부모보다 먼저 나오고, `false`이면 정방향이다. | `O(V)` + 콜백 비용 |
 | `ret(int a, int b)` | 전처리한 루트 기준으로 최소 공통 조상을 반환한다. 다른 컴포넌트면 `-1`이다. | `O(log V)` |
 | `ret(int a, int b, int root)` | `root`를 이 질의의 루트로 봤을 때의 최소 공통 조상을 반환한다. 세 정점이 같은 컴포넌트에 있어야 하며, 다르면 `-1`이다. | `O(log V)` |
+| `on_path(int a, int b, int v)` | 양 끝을 포함한 `a`에서 `b`까지의 경로에 `v`가 있으면 `true`다. 세 정점이 같은 컴포넌트에 없으면 `false`다. | `O(log V)` |
 | `dist(int a, int b)` | 두 정점 사이 경로의 간선 수를 반환한다. 다른 컴포넌트면 `-1`이다. | `O(log V)` |
 | `jump(int a, int b, int k)` | `a`에서 `b` 쪽으로 `k`칸 이동한 정점을 반환한다. 다른 컴포넌트이거나 `k`가 `0`부터 경로 길이 사이를 벗어나면 `-1`이다. | `O(log V)` |
 
@@ -43,6 +44,7 @@ lca.build(1);
 assert(lca.ret(4, 5) == 2);
 assert(lca.ret(4, 5, 4) == 4); // 이 질의에서만 4를 루트로 사용
 assert(lca.dist(4, 3) == 3);
+assert(lca.on_path(4, 3, 2) && !lca.on_path(4, 3, 5));
 assert(lca.jump(4, 3, 2) == 1); // 4 → 2 → 1 → 3
 assert(lca.ret(4, 7) == -1);
 
@@ -55,7 +57,7 @@ assert(order[lo] == 2 && hi - lo + 1 == 3);
 
 ## LCA Policy
 
-`lca_policy`는 `_lca_path<>`에서 사용하는 기본 정책으로, 경로에 있는 `ll` 값의 최댓값을 구한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L125) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
+`lca_policy`는 `_lca_path<>`에서 사용하는 기본 정책으로, 경로에 있는 `ll` 값의 최댓값을 구한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L130) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
 
 ### LCA Policy API
 
@@ -84,7 +86,7 @@ assert(tree.query(2, 2).v == lca_policy::id().v); // 간선이 없는 경로
 
 ## LCA Path
 
-`_lca_path<policy = lca_policy, bool edge = true>`는 포리스트에서 간선 또는 정점 값을 경로의 진행 순서대로 집계한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L142) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
+`_lca_path<policy = lca_policy, bool edge = true>`는 포리스트에서 간선 또는 정점 값을 경로의 진행 순서대로 집계한다. 스니펫은 `>>lca` 다음에 `>>lca_path`를 넣는다. [소스](../Graph.cpp#L147) · [VS Code 스니펫 `>>lca_path`](../snippets/lca_path.code-snippets)
 
 ### LCA Path API
 
@@ -138,7 +140,7 @@ assert(tree.bisect(2, 3, [](const string& s){ return s.size() <= 2; }) == 1);
 
 ## Virtual Tree
 
-`_vtree`는 가중 무방향 포리스트에서 선택한 정점과 그 최소 공통 조상을 남겨 가상 트리를 만든다. 스니펫은 `>>lca` 다음에 `>>vtree`를 넣는다. [소스](../Graph.cpp#L278) · [VS Code 스니펫 `>>vtree`](../snippets/vtree.code-snippets)
+`_vtree`는 가중 무방향 포리스트에서 선택한 정점과 그 최소 공통 조상을 남겨 가상 트리를 만든다. 스니펫은 `>>lca` 다음에 `>>vtree`를 넣는다. [소스](../Graph.cpp#L283) · [VS Code 스니펫 `>>vtree`](../snippets/vtree.code-snippets)
 
 ### Virtual Tree API
 
@@ -183,7 +185,7 @@ assert((children == map<int, ll>{{4, 5}, {5, -1}})); // 2 → 3 → 4의 가중�
 
 ## Binary Lifting Table
 
-`_st`는 정점마다 다음 정점과 이동 비용을 기록한다. 정해진 횟수만큼 이동하거나, 예산 안에서 갈 수 있는 곳까지 이동한 뒤 `{도착 정점, 사용한 비용}`을 조회한다. [소스](../Graph.cpp#L367) · [VS Code 스니펫 `>>st`](../snippets/st.code-snippets)
+`_st`는 정점마다 다음 정점과 이동 비용을 기록한다. 정해진 횟수만큼 이동하거나, 예산 안에서 갈 수 있는 곳까지 이동한 뒤 `{도착 정점, 사용한 비용}`을 조회한다. [소스](../Graph.cpp#L372) · [VS Code 스니펫 `>>st`](../snippets/st.code-snippets)
 
 ### Binary Lifting Table API
 
@@ -217,7 +219,7 @@ assert((walk.jump(1, 16) == pair<int, ll>{4, 6})); // 3에서 종료 정점으�
 
 ## MST
 
-`_mst<T = ll>`은 크루스칼 알고리즘으로 무방향 그래프의 최소 또는 최대 신장 포리스트를 구한다. 스니펫은 `>>uf` 다음에 `>>mst`를 넣는다. [소스](../Graph.cpp#L418) · [VS Code 스니펫 `>>mst`](../snippets/mst.code-snippets)
+`_mst<T = ll>`은 크루스칼 알고리즘으로 무방향 그래프의 최소 또는 최대 신장 포리스트를 구한다. 스니펫은 `>>uf` 다음에 `>>mst`를 넣는다. [소스](../Graph.cpp#L423) · [VS Code 스니펫 `>>mst`](../snippets/mst.code-snippets)
 
 ### MST API
 
@@ -232,6 +234,7 @@ assert((walk.jump(1, 16) == pair<int, ll>{4, 6})); // 3에서 종료 정점으�
 | `build(int components = 1, bool maximum = false)` | 최소 비용 순으로 간선을 선택해 컴포넌트 수가 `components` 이하가 되면 `true`를 반환한다. `maximum = true`이면 큰 비용부터 선택한다. 같은 비용은 두 모드 모두 ID가 작은 간선부터 본다. 목표에 못 미치면 `false`를 반환하고 가능한 만큼 연결한 결과를 저장한다. | `O(V + E log E)` |
 | `ret()` | 마지막 빌드에서 선택한 간선의 비용 합을 `T`로 반환한다. | `O(1)` |
 | `it_edge(const F& f)` | 선택한 순서대로 `f(id, st, en, c)`를 호출한다. | `O(K)` + 콜백 비용 |
+| `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 ID 오름차순으로 `f(id, st, en, c)`를 호출한다. | `O(E)` + 콜백 비용 |
 
 `build()`는 저장된 간선으로 항상 다시 계산한다. 자기 루프와 이미 연결된 두 정점을 잇는 간선은 선택에서 건너뛴다. 간선을 추가한 뒤에는 다시 빌드하고 결과를 조회한다.
 
@@ -252,11 +255,14 @@ vector<int> selected;
 tree.it_edge([&](int id, int, int, ll){ selected.push_back(id); });
 assert((selected == vector<int>{cheap, 2}));
 assert(tree.get_edge(cheap).c == 1);
+vector<int> unused;
+tree.it_unused_edge([&](int id, int, int, ll){ unused.push_back(id); });
+assert((unused == vector<int>{0})); // 비용 4인 간선만 남는다.
 ```
 
 ## SCC
 
-`_scc`는 방향 그래프의 강한 연결 요소를 코사라주 알고리즘으로 구한다. 서로 왕복할 수 있는 정점들이 같은 요소에 속한다. [소스](../Graph.cpp#L471) · [VS Code 스니펫 `>>scc`](../snippets/scc.code-snippets)
+`_scc`는 방향 그래프의 강한 연결 요소를 코사라주 알고리즘으로 구한다. 서로 왕복할 수 있는 정점들이 같은 요소에 속한다. [소스](../Graph.cpp#L487) · [VS Code 스니펫 `>>scc`](../snippets/scc.code-snippets)
 
 ### SCC API
 
@@ -301,7 +307,7 @@ assert(g.comp_cnt() == 1 && g.same(0, 2));
 
 ## SCC DAG
 
-`_scc_dag`는 각 강한 연결 요소를 정점으로 축약한 DAG를 구한다. 요소 내부 간선은 제외하며 두 요소 사이에 같은 방향의 간선이 여럿 있어도 하나만 저장한다. 스니펫은 `>>scc` 다음에 `>>scc_dag`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L535) · [VS Code 스니펫 `>>scc_dag`](../snippets/scc_dag.code-snippets)
+`_scc_dag`는 각 강한 연결 요소를 정점으로 축약한 DAG를 구한다. 요소 내부 간선은 제외하며 두 요소 사이에 같은 방향의 간선이 여럿 있어도 하나만 저장한다. 스니펫은 `>>scc` 다음에 `>>scc_dag`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L551) · [VS Code 스니펫 `>>scc_dag`](../snippets/scc_dag.code-snippets)
 
 ### SCC DAG API
 
@@ -344,7 +350,7 @@ assert(longest[c] == 2);
 
 ## 2-SAT
 
-`_2sat`는 리터럴의 함의 그래프에서 강한 연결 요소를 구해 제약을 모두 만족할 수 있는지 판정하고, 가능하면 해 하나를 구한다. 스니펫은 `>>scc` 다음에 `>>2sat`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L581) · [VS Code 스니펫 `>>2sat`](../snippets/2sat.code-snippets)
+`_2sat`는 리터럴의 함의 그래프에서 강한 연결 요소를 구해 제약을 모두 만족할 수 있는지 판정하고, 가능하면 해 하나를 구한다. 스니펫은 `>>scc` 다음에 `>>2sat`를 넣는다. [SCC](#scc) · [소스](../Graph.cpp#L597) · [VS Code 스니펫 `>>2sat`](../snippets/2sat.code-snippets)
 
 ### 2-SAT API
 
@@ -400,7 +406,7 @@ assert(!sat.ret());
 
 ## Bipartite Matching
 
-`_bm`은 Hopcroft–Karp 알고리즘으로 이분 그래프의 최대 매칭을 구한다. 매칭 크기와 각 정점의 상대를 조회할 수 있다. [소스](../Graph.cpp#L637) · [VS Code 스니펫 `>>bm`](../snippets/bm.code-snippets)
+`_bm`은 Hopcroft–Karp 알고리즘으로 이분 그래프의 최대 매칭을 구한다. 매칭 크기와 각 정점의 상대를 조회할 수 있다. [소스](../Graph.cpp#L653) · [VS Code 스니펫 `>>bm`](../snippets/bm.code-snippets)
 
 ### Bipartite Matching API
 
@@ -443,7 +449,7 @@ assert((pairs == vector<pair<int, int>>{{0, 1}, {1, 0}}));
 
 ## BCC
 
-`_bcc`는 무방향 그래프에서 DFS로 단절점, 단절선(bridge), 정점 이중 연결 요소의 간선 블록을 구한다. 단절선은 간선 하나짜리 블록이 되고, 단절점은 여러 블록에 속할 수 있다. [소스](../Graph.cpp#L712) · [VS Code 스니펫 `>>bcc`](../snippets/bcc.code-snippets)
+`_bcc`는 무방향 그래프에서 DFS로 단절점, 단절선(bridge), 정점 이중 연결 요소의 간선 블록을 구한다. 단절선은 간선 하나짜리 블록이 되고, 단절점은 여러 블록에 속할 수 있다. [소스](../Graph.cpp#L728) · [VS Code 스니펫 `>>bcc`](../snippets/bcc.code-snippets)
 
 ### BCC API
 
@@ -523,7 +529,7 @@ assert(graph.edge_block(loop) == -1); // 자기 루프
 
 ## 3 Cycle
 
-`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L808) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
+`_3cycle`은 단순 무방향 그래프에서 삼각형 개수를 세고 각 삼각형의 세 정점을 순회한다. 서로 다른 세 정점이 이루는 삼각형마다 한 번씩 센다. [소스](../Graph.cpp#L824) · [VS Code 스니펫 `>>3cycle`](../snippets/3cycle.code-snippets)
 
 ### 3 Cycle API
 
@@ -559,7 +565,7 @@ assert(graph.ret() == 2);
 
 ## 4 Cycle
 
-`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L849) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
+`_4cycle`은 단순 무방향 그래프에서 서로 다른 네 정점을 지나는 길이 4의 사이클을 센다. 같은 사이클의 시작점이나 방향만 바뀌면 한 번으로 세고, 같은 네 정점이라도 사용하는 간선이 다르면 별개로 센다. 네 정점 사이에 대각선 간선이 있어도 포함한다. [소스](../Graph.cpp#L865) · [VS Code 스니펫 `>>4cycle`](../snippets/4cycle.code-snippets)
 
 ### 4 Cycle API
 
@@ -596,7 +602,7 @@ assert(seen == 3);
 
 ## Compressed Edge List
 
-`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L918) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
+`_clist<T>`는 여러 리스트의 원소를 공통 배열에 저장하고 정점 번호로 각 리스트에 접근한다. 인접 리스트를 앞쪽 삽입과 순회 위주로 다룰 때 쓸 수 있다. [소스](../Graph.cpp#L934) · [VS Code 스니펫 `>>clist`](../snippets/clist.code-snippets)
 
 ### Compressed Edge List API
 
@@ -648,7 +654,7 @@ assert(adj[1].empty());
 
 ## Hungarian Algorithm
 
-`_hungarian<C = ll, CINF = numeric_limits<C>::max()>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L977) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
+`_hungarian<C = ll, CINF = numeric_limits<C>::max()>`은 정방 비용표에서 각 행과 열을 한 번씩 사용하는 배정의 최소 총비용을 구한다. 비용은 음수일 수 있고 모든 칸의 초기값은 `0`이다. [소스](../Graph.cpp#L993) · [VS Code 스니펫 `>>hungarian`](../snippets/hungarian.code-snippets)
 
 ### Hungarian Algorithm API
 
@@ -691,7 +697,7 @@ assert(assignment.ret() == 7);
 
 ## Grid
 
-`_grid`는 직사각형 격자에서 좌표와 칸 ID를 변환하고 4방향·8방향 이웃을 순회한다. 좌표는 `(y, x)` 순서이고 양쪽 끝을 포함한다. 격자 범위만 저장하므로 공간은 `O(1)`이다. [소스](../Graph.cpp#L1053) · [VS Code 스니펫 `>>grid`](../snippets/grid.code-snippets)
+`_grid`는 직사각형 격자에서 좌표와 칸 ID를 변환하고 4방향·8방향 이웃을 순회한다. 좌표는 `(y, x)` 순서이고 양쪽 끝을 포함한다. 격자 범위만 저장하므로 공간은 `O(1)`이다. [소스](../Graph.cpp#L1069) · [VS Code 스니펫 `>>grid`](../snippets/grid.code-snippets)
 
 ### Grid API
 

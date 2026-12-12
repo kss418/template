@@ -65,6 +65,7 @@
       "",
       "    template<class F>",
       "    void it_path(int st, int en, const F& f) const{ // O(n)",
+      "        if(!reachable(st, en)) return;",
       "        for(int cur = st;; cur = nxt[cur][en]){",
       "            f(cur);",
       "            if(cur == en) break;",

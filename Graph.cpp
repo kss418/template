@@ -107,6 +107,11 @@ public:
         return d[br] > d[ab] ? br : ab;
     }
 
+    bool on_path(int a, int b, int v) const{ // O(log n)
+        int l = ret(a, b);
+        return l != -1 && is_ancestor(l, v) && (is_ancestor(v, a) || is_ancestor(v, b));
+    }
+
     int dist(int a, int b) const{ // O(log n)
         int l = ret(a, b);
         return l == -1 ? -1 : d[a] + d[b] - 2 * d[l];
@@ -460,6 +465,17 @@ public:
     template<class F>
     void it_edge(const F& f) const{ // O(k)
         for(int id : selected){
+            const auto& [st, en, c] = adj[id];
+            f(id, st, en, c);
+        }
+    }
+
+    template<class F>
+    void it_unused_edge(const F& f) const{ // O(m)
+        vector<bool> used(adj.size());
+        for(int id : selected) used[id] = 1;
+        for(int id = 0;id < (int)adj.size();id++){
+            if(used[id]) continue;
             const auto& [st, en, c] = adj[id];
             f(id, st, en, c);
         }

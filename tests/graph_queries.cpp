@@ -298,6 +298,13 @@ void check_mst_oracle(bool base,bool is_max=false){
                 int ra=root(p,a-base),rb=root(p,b-base);CHECK(ra!=rb);p[ra]=rb;sum+=(long long)c;ids.push_back(id);
             });
             CHECK((int)ids.size()==needed);CHECK(sum==best);
+            vector<int> unused,expected;
+            for(int i=0;i<(int)edges.size();i++)if(find(all(ids),i)==ids.end())expected.push_back(i);
+            as_const(tree).it_unused_edge([&](int id,int a,int b,const auto& c){
+                auto [oa,ob,oc]=edges.at(id);
+                CHECK(a==base+oa&&b==base+ob&&c==oc);unused.push_back(id);
+            });
+            CHECK(unused==expected);
             CHECK(tree.build(target,is_max)==(minimum<=target));vector<int> repeated;
             as_const(tree).it_edge([&](int id,int,int,const auto&){repeated.push_back(id);});CHECK(repeated==ids);
         }
@@ -486,6 +493,12 @@ void check_lca_roots(bool base){
                             prev[w]=v; path[w]=path[v]+c; q.push(w);
                         }
                     }
+                    vector<bool> on(n+1);
+                    for(int v=b;v!=-1;v=prev[v]){
+                        if(prev[v]==-1)break;
+                        on[v]=true;if(v==a)break;
+                    }
+                    for(int v=base;v<=n;v++)CHECK(plain.on_path(a,b,v)==on[v]);
                     CHECK(tree.query(a,b).v==path[b]);
                     CHECK(plain.dist(a,b)==(want==-1 ? -1 : dep[a]+dep[b]-2*dep[want]));
                 }
@@ -1601,7 +1614,8 @@ void check_dijkstra_seeds(bool base){
 void check_dijkstra_edges(bool base){
     int s=base,a=s+1,b=s+2,t=s+3,u=s+4,v=s+5;
     paths::_dij<> g(v,base);
-    g.add(a,s,5);g.add(a,s,1);g.addsol(s,a,1);g.add(a,s,1);
+    CHECK(g.add(a,s,5)==0);CHECK(g.add(a,s,1)==1);
+    CHECK(g.addsol(s,a,1)==2);CHECK(g.add(a,s,1)==3);
     g.addsol(s,b,1);g.addsol(a,t,1);g.addsol(b,t,1);
     g.add(b,b,0);g.add(v,u,2);
 
@@ -1614,17 +1628,26 @@ void check_dijkstra_edges(bool base){
         CHECK(actual_used==used);CHECK(actual_unused==unused);
     };
     g.build(s);
+    CHECK(g.parent_edge(s)==-1 && g.parent_edge(u)==-1);
+    CHECK(g.parent_edge(a)==1 && g.parent_edge(b)==4);
+    CHECK(!g.used(0)&&g.used(1)&&!g.used(2)&&!g.used(3)&&g.used(4));
+    CHECK(!g.used(7)&&!g.used(8));
     int parent=g.parent(t);CHECK(parent==a || parent==b);
+    CHECK(g.parent_edge(t)==(parent==a?5:6));
+    CHECK(g.used(5)==(parent==a)&&g.used(6)==(parent==b));
     int other=parent==a?b:a;
     verify({{s,a,1},{s,b,1},{parent,t,1}},{{s,a,5},{s,a,1},{s,a,1},{other,t,1},{b,b,0},{u,v,2}});
 
     g.build(span<const int>{});
+    for(int id=0;id<9;id++)CHECK(!g.used(id));
     verify({},{{s,a,5},{s,a,1},{s,a,1},{s,a,1},{s,b,1},{a,t,1},{b,t,1},{b,b,0},{u,v,2}});
 
-    g.addsol(s,a,0);g.build(array{s,u});
+    CHECK(g.addsol(s,a,0)==9);g.build(array{s,u});
+    CHECK(!g.used(1)&&g.used(9)&&g.used(8)&&g.parent_edge(v)==8);
     verify({{s,a,0},{s,b,1},{a,t,1},{u,v,2}},{{s,a,5},{s,a,1},{s,a,1},{s,a,1},{b,t,1},{b,b,0}});
 
     g.clear(s,base);g.build(s);verify({},{});
+    CHECK(g.add(s,s,0)==0);g.build(s);CHECK(!g.used(0));
 }
 
 void check_shortest_path_types(bool base){
@@ -1638,6 +1661,17 @@ void check_shortest_path_types(bool base){
     dij.build(s);floyd.build();CHECK(spfa.build(s));
     CHECK(dij.ret(t)==4'000'000'001LL);CHECK(floyd.ret(s,t)==4'000'000'001LL);CHECK(spfa.ret(t)==4'000'000'001LL);
     CHECK(dij.ret(u)==LLONG_MAX);CHECK(floyd.ret(s,u)==LLONG_MAX);CHECK(spfa.ret(u)==LLONG_MAX);
+    auto none=[](int){CHECK(false);};
+    dij.it_path(u,none);floyd.it_path(s,u,none);spfa.it_path(u,none);
+    vector<int> route;
+    auto visit=[&](int v){route.push_back(v);};
+    floyd.it_path(s,t,visit);CHECK(route==vector<int>({s,b,a,t}));route.clear();
+    spfa.it_path(t,visit);CHECK(route==vector<int>({s,b,a,t}));route.clear();
+    dij.it_path(s,visit);floyd.it_path(s,s,visit);spfa.it_path(s,visit);
+    CHECK(route==vector<int>({s,s,s}));
+    paths::_spfa<> cycle(u,base);
+    cycle.addsol(s,a,0);cycle.addsol(a,a,-1);cycle.addsol(a,t,0);
+    CHECK(!cycle.build(s));cycle.it_path(a,none);cycle.it_path(t,none);
     CHECK(spfa.build(s,5));CHECK(spfa.ret(t)==4'000'000'006LL);
     const int seeds[]{u,s,b,u};
     CHECK(spfa.build(span<const int>(seeds).subspan(1,2),5));
