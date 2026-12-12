@@ -472,12 +472,16 @@ void check_ch_api(){
 }
 
 template<class T>
+concept public_solver_result=requires(T t){t.status;} || requires(T t){t.value;} ||
+    requires(T t){t.rk;} || requires(T t){t.fr;} || requires(T t){t.basis;};
+
+template<class T>
 concept gf2_public_input=requires(T& v){v.bs;};
 
 template<size_t m>
 vector<bitset<m+1>> gf2_input(const geometry::_gf2<m>& system){
     vector<bitset<m+1>> input;
-    for(long long row=0;row<system.rows();++row)input.push_back(system.get_row(row));
+    for(int row=0;row<system.rows();++row)input.push_back(system.get_row(row));
     return input;
 }
 
@@ -486,7 +490,10 @@ void verify_gf2(geometry::_gf2<m>& system,bool with_basis=false){
     using solver=geometry::_gf2<m>;
     size_t n=system.rows();
     static_assert(!gf2_public_input<solver>);
-    static_assert(same_as<decltype(as_const(system).rows()),long long>);
+    static_assert(!public_solver_result<typename solver::result>);
+    static_assert(same_as<decltype(as_const(system).rows()),int>);
+    static_assert(same_as<decltype(system.ret().rank()),int>);
+    static_assert(same_as<decltype(system.ret().free_count()),int>);
     static_assert(same_as<decltype(as_const(system).get_row(0)),const bitset<m+1>&>);
     static_assert(same_as<decltype(as_const(system).ret()),const typename solver::result&>);
     static_assert(same_as<decltype(as_const(system).ret().get_value()),const bitset<m>&>);
@@ -538,7 +545,8 @@ void check_gf2_dimensions(){
             verify_gf2(system);verify_gf2(system,true);
             if(encoded%31==0){
                 auto before=system.ret();system.build();const auto& after=system.ret();
-                CHECK(after.status==before.status && after.get_value()==before.get_value());
+                CHECK(after.inconsistent()==before.inconsistent() && after.unique()==before.unique());
+                CHECK(after.get_value()==before.get_value());
                 CHECK(after.rank()==before.rank() && after.free_count()==before.free_count());
                 CHECK(after.get_basis().empty());
             }
@@ -669,7 +677,12 @@ void check_xor_basis_small(){
         auto stored=basis.get_basis();uint64_t index=0;
         for(auto value:span){auto got=basis.kth(index++);CHECK(got && *got==value);}
         CHECK(!basis.kth(index) && !basis.kth(UINT64_MAX));CHECK(basis.get_basis()==stored);
-        for(unsigned v=0;v<2*values;++v)CHECK(basis.can_make(v)==span.count(v));
+        for(unsigned v=0;v<2*values;++v){
+            uint64_t pos=distance(span.begin(),span.lower_bound(v));
+            CHECK(basis.can_make(v)==span.count(v));
+            CHECK(basis.less(v)==pos);
+            CHECK(basis.index(v)==(span.count(v)?optional<uint64_t>(pos):nullopt));
+        }
         CHECK(!basis.can_make(uint64_t(1)<<63));CHECK(!basis.can_make(UINT64_MAX));
         for(unsigned seed=0;seed<2*values;++seed){
             uint64_t lo=UINT64_MAX,hi=0;for(auto v:span){lo=min(lo,v^seed);hi=max(hi,v^seed);}
@@ -703,6 +716,11 @@ void check_xor_basis(){
     CHECK(narrow.min_xor(UINT64_MAX)==high && narrow.max_xor(high)==UINT64_MAX);
     CHECK(narrow.kth(high-1)==optional<uint64_t>(high-1) && !narrow.kth(high) && !narrow.kth(UINT64_MAX));
     CHECK(basis.kth(UINT64_MAX)==optional<uint64_t>(UINT64_MAX));
+    CHECK(!narrow.index(high) && narrow.less(UINT64_MAX)==high);
+    CHECK(basis.index(UINT64_MAX)==UINT64_MAX && basis.less(UINT64_MAX)==UINT64_MAX);
+    geometry::_xor_basis<> low;
+    for(int i=0;i<63;++i)low.insert(uint64_t(1)<<i);
+    CHECK(low.less(high)==high && !low.index(high));
 }
 
 void check_xor_basis_merge_kth(){
@@ -731,7 +749,7 @@ void check_xor_basis_merge_kth(){
                 (i%2?a:b).insert(values[i]);auto old=expected;for(auto value:old)expected.insert(value^values[i]);
             }
             auto input=b.get_basis();a.merge(b);CHECK(b.get_basis()==input);
-            uint64_t index=0;for(auto value:expected){CHECK(a.kth(index)==optional<uint64_t>(value));++index;}
+            uint64_t index=0;for(auto value:expected){CHECK(a.kth(index)==optional<uint64_t>(value));CHECK(a.index(value)==index && a.less(value)==index);++index;}
             CHECK(!a.kth(index));reverse(values.begin(),values.end());
         }
     }
@@ -2933,13 +2951,14 @@ concept frac_public_parts=requires(T& value){value.p;value.q;};
 
 void check_gauss(){
     using solver = offline::_gauss<>;
+    static_assert(!public_solver_result<solver::result>);
     using F = solver::F;
     array<F, 2> equation{2, 4};
     array<span<const F>, 1> rows{equation};
     solver g;
     g.make(rows);
     g.build();
-    CHECK(g.ret().unique());
+    CHECK(g.ret().unique() && g.ret().rank()==1 && !g.ret().free_count());
     CHECK(g.ret().get_value() == vector<F>({2}));
     g.build();
     CHECK(g.ret().get_value() == vector<F>({2}));
@@ -2959,11 +2978,23 @@ void check_gauss(){
     CHECK(g.ret().multiple());
     CHECK(g.ret().get_value() == vector<F>({0, F(1, 2)}));
     g.set_b(1, 3);
+    g.build(true);
+    CHECK(g.ret().inconsistent() && g.ret().rank()==1 && g.ret().free_count()==1);
+    CHECK(g.ret().get_basis()==vector<vector<F>>({{1,0}}));
+
+    g.clear(2,4);
+    g.set_a(0,0,2);g.set_a(0,1,1);g.set_a(0,2,1);g.set_b(0,5);
+    g.set_a(1,2,1);g.set_a(1,3,-3);g.set_b(1,1);
+    g.build(true);
+    CHECK(g.ret().multiple() && g.ret().rank()==2 && g.ret().free_count()==2);
+    CHECK(g.ret().get_value()==vector<F>({2,0,1,0}));
+    CHECK(g.ret().get_basis()==vector<vector<F>>({{F(-1,2),1,0,0},{F(-3,2),0,3,1}}));
     g.build();
-    CHECK(g.ret().inconsistent());
+    CHECK(g.ret().get_basis().empty() && g.ret().free_count()==2);
 
     g.clear(0, 2);
-    g.build();
+    g.build(true);
+    CHECK(g.ret().get_basis()==vector<vector<F>>({{1,0},{0,1}}));
     CHECK(g.ret().multiple());
     CHECK(g.ret().get_value() == vector<F>({0, 0}));
     g.make({});

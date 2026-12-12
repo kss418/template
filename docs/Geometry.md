@@ -442,29 +442,28 @@ assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `_gf2(ll n = 0)` | 0으로 채운 방정식 `n`개를 만든다. | `O(nB)` |
-| `rows()` | 방정식 개수 `n`을 `ll`로 반환한다. | `O(1)` |
-| `get_row(ll cy)` | 입력 행 `cy`를 const 참조로 반환한다. | `O(1)` |
-| `set_row(ll cy, const bitset<m + 1>& v)` | 행 `cy`의 계수와 우변을 한꺼번에 바꾼다. | `O(B)` |
-| `set_a(ll cy, ll cx, bool v)` | 행 `cy`의 변수 `cx` 계수를 바꾼다. | `O(1)` |
-| `set_b(ll cy, bool v)` | 행 `cy`의 우변을 바꾼다. | `O(1)` |
+| `_gf2(int n = 0)` | 0으로 채운 방정식 `n`개를 만든다. | `O(nB)` |
+| `rows()` | 방정식 개수 `n`을 `int`로 반환한다. | `O(1)` |
+| `get_row(int cy)` | 입력 행 `cy`를 const 참조로 반환한다. | `O(1)` |
+| `set_row(int cy, const bitset<m + 1>& v)` | 행 `cy`의 계수와 우변을 한꺼번에 바꾼다. | `O(B)` |
+| `set_a(int cy, int cx, bool v)` | 행 `cy`의 변수 `cx` 계수를 바꾼다. | `O(1)` |
+| `set_b(int cy, bool v)` | 행 `cy`의 우변을 바꾼다. | `O(1)` |
 | `clear()` | 행 수를 유지하고 모든 행을 0으로 채운다. | `O(nB)` |
-| `clear(ll n)` | 입력을 0으로 채운 `n`개 행으로 교체한다. | `O(nB)` |
+| `clear(int n)` | 입력을 0으로 채운 `n`개 행으로 교체한다. | `O(nB)` |
 | `build(bool with_basis = 0)` | 입력의 복사본을 소거해 결과를 저장한다. `true`이면 영공간 기저도 저장한다. | 기본 `O(n + m + n(m + rB))`, 기저 생성에 `O(mf)` 추가 |
 | `ret()` | 마지막으로 계산한 결과를 `const result&`로 반환한다. | `O(1)` |
 
 ### Result API
 
-| 함수·필드 | 동작 |
+| 함수 | 동작 |
 | --- | --- |
-| `status` | `state::inconsistent`, `state::unique`, `state::multiple` 중 하나다. |
 | `inconsistent()` | 해가 없으면 `true`다. |
 | `unique()` | 해가 정확히 하나면 `true`다. |
 | `multiple()` | 해가 여러 개면 `true`다. |
-| `rank()` / `rk` | 해의 유무와 관계없이 계수 행렬 `A`의 랭크를 얻는다. |
-| `free_count()` / `fr` | 자유 변수의 개수 `m - rank()`를 얻는다. |
-| `get_value()` / `value` | 해가 있으면 모든 자유 변수를 0으로 놓은 해를 얻는다. 해가 없으면 모든 비트가 0이다. 비트 `i`는 변수 `i`에 대응한다. |
-| `get_basis()` / `basis` | `build(true)`로 만든 `ker(A)`의 기저를 얻는다. 자유 변수의 열 번호가 작은 순서이며, 벡터마다 해당 자유 변수만 1이고 나머지 자유 변수는 0이다. 기본 `build()`의 기저는 빈 벡터다. |
+| `rank()` | 해의 유무와 관계없이 계수 행렬 `A`의 랭크를 `int`로 반환한다. |
+| `free_count()` | 자유 변수의 개수 `m - rank()`를 `int`로 반환한다. |
+| `get_value()` | 해가 있으면 모든 자유 변수를 0으로 놓은 해를 얻는다. 해가 없으면 모든 비트가 0이다. 비트 `i`는 변수 `i`에 대응한다. |
+| `get_basis()` | `build(true)`로 만든 `ker(A)`의 기저를 얻는다. 자유 변수의 열 번호가 작은 순서이며, 벡터마다 해당 자유 변수만 1이고 나머지 자유 변수는 0이다. 기본 `build()`의 기저는 빈 벡터다. |
 
 조회 함수는 모두 `O(1)`이다. `get_value()`와 `get_basis()`는 const 참조를 반환한다. 기저는 우변과 무관하므로 해가 없는 경우에도 `build(true)`로 얻을 수 있다. 해가 있으면 `get_value()`에 기저의 임의 부분집합을 XOR해서 모든 해를 만들 수 있다. 기저를 저장하는 데 `O(f · ceil(m / w))`워드가 든다.
 
@@ -490,7 +489,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L640) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L643) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -506,6 +505,8 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 | `max_xor(u64 x = 0)` | 만들 수 있는 값 `v`에 대해 `x ^ v`의 최댓값을 `u64`로 반환한다. `x`의 상위 비트는 결과에 그대로 남는다. | `O(N)` |
 | `min_xor(u64 x = 0)` | 만들 수 있는 값 `v`에 대해 `x ^ v`의 최솟값을 `u64`로 반환한다. `x`의 상위 비트는 결과에 그대로 남는다. | `O(N)` |
 | `kth(u64 k)` | 서로 다른 XOR 값을 부호 없는 오름차순으로 놓았을 때 인덱스 `k`의 값을 `optional<u64>`로 반환한다. `k = 0`은 0에 대응하며, `k >= 2^r`이면 `nullopt`다. 랭크가 64이면 모든 `u64` 인덱스가 유효하다. | `O(N)` |
+| `index(u64 x)` | `x`의 0부터 시작하는 순위를 `optional<u64>`로 반환한다. 만들 수 없으면 `nullopt`다. | `O(N)` |
+| `less(u64 x)` | 만들 수 있는 서로 다른 XOR 값 중 `x`보다 작은 값의 개수를 `u64`로 반환한다. | `O(N)` |
 | `get_basis()` | 피벗별 기저 배열을 `const array<u64, N>&`로 반환한다. `i`번째 칸에는 최상위 1비트가 `i`인 기저 벡터가 들어가며, 빈 칸의 값은 0이다. | `O(1)` |
 | `rank()` | 기저 벡터의 개수를 `int`로 반환한다. | `O(1)` |
 
@@ -518,6 +519,8 @@ assert(added);
 basis.insert(5);
 assert(basis.rank() == 2 && basis.can_make(3)); // 6 XOR 5 = 3
 assert(basis.kth(0) == 0 && basis.kth(2) == 5 && !basis.kth(4));
+assert(basis.index(5) == 2 && !basis.index(4)); // 0, 3, 5, 6
+assert(basis.less(4) == 2 && basis.less(8) == 4);
 assert(basis.max_xor(8) == 14 && basis.min_xor(8) == 8);
 
 _xor_basis<3> other;
