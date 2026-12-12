@@ -458,7 +458,7 @@ public:
 
     template <class F>
     static void it_divisor(span<const pair<u64, int>> fc, const F& f){ // O(d)
-        auto dfs = [&](auto&& self, int idx, u64 v) -> void{
+        auto dfs = [&](auto&& self, int idx, u64 v){
             if(idx == (int)fc.size()){ f(v); return; }
             auto [p, e] = fc[idx];
             self(self, idx + 1, v);
@@ -711,7 +711,7 @@ public:
     void it_divisor(int x, const F& f) const{ // O(log |x| + d)
         if(!x) return;
         auto fc = factorize_cnt(x);
-        auto dfs = [&](auto&& self, int idx, int v) -> void{
+        auto dfs = [&](auto&& self, int idx, int v){
             if(idx == (int)fc.size()){ f(v); return; }
             auto [p, e] = fc[idx];
             self(self, idx + 1, v);
