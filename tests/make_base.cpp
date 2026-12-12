@@ -47,6 +47,12 @@ void check_sorted_nodes(bool base){
             CHECK(read.less(l,r,{threshold})==less);CHECK(read.eq(l,r,{threshold})==equal);
             CHECK(read.greater(l,r,{threshold})==greater);CHECK(read.leq(l,r,{threshold})==less+equal);
             CHECK(read.geq(l,r,{threshold})==greater+equal);
+            for(long long hi:{-4,0,4}){
+                int expected=0;
+                for(int i=max(l,int(base));i<=min(r,n);++i)
+                    if(values[i]&&threshold<=*values[i]&&*values[i]<=hi)++expected;
+                CHECK(read.count(l,r,{threshold},{hi})==expected);
+            }
         }
     };
     verify();
@@ -58,11 +64,11 @@ void check_sorted_nodes(bool base){
             tree.make(input);
         }else{
             int i=base+rng()%6;long long v=(int)(rng()%9)-4;
-            tree.update(i,{v});values[i]=v;
+            tree.set(i,{v});values[i]=v;
         }
         verify();
     }
-    tree.clear(0,0);CHECK(tree.eq(0,0,{0})==0);tree.update(0,{0});CHECK(tree.eq(0,0,{0})==1);
+    tree.clear(0,0);CHECK(tree.eq(0,0,{0})==0);tree.set(0,{0});CHECK(tree.eq(0,0,{0})==1);
     tree.clear(0,1);CHECK(tree.geq(0,0,{0})==0);
 }
 class pst_text {
@@ -92,6 +98,9 @@ template<class T>
 concept has_pst_inverse = requires(const T& tree,typename T::node a){tree.inv(a);};
 static_assert(!has_pst_difference<_pst<>>);
 static_assert(!has_pst_inverse<_pst<group>>);
+static_assert(!has_pst_inverse<_pst_diff<>>);
+static_assert(same_as<_pst<>::policy,monoid>);
+static_assert(same_as<_pst_diff<>::policy,group>);
 static_assert(has_pst_difference<_pst_diff<>>);
 static_assert(is_base_of_v<_pst<group>,_pst_diff<>>);
 static_assert(is_same_v<_pst<>::node,monoid::node>);
@@ -161,7 +170,7 @@ void check_pst_diff(bool base){
     }
     CHECK(tree.node_count()==nodes);
     CHECK(read.query(roots.back(),base,n).v==accumulate(versions.back().begin()+base,versions.back().end(),0LL));
-    CHECK(read.inv({7}).v==-7);
+    CHECK(_pst_diff<>::policy::inv({7}).v==-7);
     tree.clear(0,base);CHECK(tree.node_count()==0);CHECK(tree.diff_query(0,0,-1,1).v==0);
     auto always=[](const auto&){return true;};
     CHECK(tree.diff_max_right(0,0,base,always)==0);CHECK(tree.diff_min_left(0,0,0,always)==int(base));

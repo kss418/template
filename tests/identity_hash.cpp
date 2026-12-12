@@ -287,6 +287,27 @@ void check_deque_hash_build(){
     check_deque_hash_build_mod<1000000007,1000000009>();check_deque_hash_build_mod<2147483647,2147483629>();
 }
 
+void check_hash_lcp(){
+    hash_templates::_hash<> h;
+    auto verify=[&](const vector<int>& a){
+        int n=a.size();
+        for(int i=0;i<=n;i++)for(int j=0;j<=n;j++){
+            int k=0;
+            while(i+k<n&&j+k<n&&a[i+k]==a[j+k])++k;
+            CHECK(as_const(h).lcp(i,j)==k);
+        }
+    };
+    verify({});
+    h.build("banana");CHECK(h.lcp(1,3)==3);
+    for(int n=0;n<=8;n++)for(int mask=0;mask<(1<<n);mask++){
+        vector<int> a(n);
+        for(int i=0;i<n;i++)a[i]=((mask>>i)&1)-1;
+        h.build(a);verify(a);
+        h.push_back(-1);a.push_back(-1);verify(a);
+        h.pop_back();a.pop_back();verify(a);
+    }
+}
+
 void check_hash_operations(){
     const pair<int,int> key{37,41}, mod{1'000'000'007,1'000'000'009};
     hash_templates::_hash<> prefix(key);hash_templates::_deque_hash<> window(256,key);
@@ -939,7 +960,7 @@ void run(){for(bool base:{false,true}){check_monoids(base);check_actions(base);}
 int main(){
     int failures = 0;
     for(auto [name,test]:vector<pair<string,void(*)()>>{{"hld_direction",bidirectional_checks::check_hld_direction},{"bidirectional",bidirectional_checks::run},{"lazy_equality",check_lazy_equality},{"factory_construction",check_factory_construction},{"default_lazy",check_default_lazy},{"explicit_id",check_explicit_id},
-        {"affine",check_affine},{"hash_defaults",check_hash_defaults},{"hash_operations",check_hash_operations},{"hash_build",check_hash_build},{"deque_hash_build",check_deque_hash_build},{"deque_hash_reuse",check_deque_hash_reuse},{"fixed_hash",check_fixed_hash}}){
+        {"affine",check_affine},{"hash_defaults",check_hash_defaults},{"hash_lcp",check_hash_lcp},{"hash_operations",check_hash_operations},{"hash_build",check_hash_build},{"deque_hash_build",check_deque_hash_build},{"deque_hash_reuse",check_deque_hash_reuse},{"fixed_hash",check_fixed_hash}}){
         try{test();cout<<"PASS "<<name<<'\n';}catch(const exception& e){++failures;cerr<<"FAIL "<<name<<": "<<e.what()<<'\n';}
     }
     cout<<checks<<" identity/initial-leaf/hash checks, "<<failures<<" failed groups\n";

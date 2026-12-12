@@ -22,12 +22,14 @@
 | `size()` | 현재 원소 수를 `int`로 반환한다. | `O(1)` |
 | `ret(int l, int r)` | 시작 위치에 관계없이 비교할 수 있는 구간 해시를 반환한다. 두 나머지를 `ll`의 상위·하위 32비트에 담는다. `l > r`이면 `0`이다. | `O(1)` |
 | `same(int l1, int r1, int l2, int r2)` | 두 구간의 길이와 두 모듈러의 해시가 모두 같으면 `true`다. 두 빈 구간도 `true`다. | `O(1)` |
+| `lcp(int i, int j) const` | `i`, `j`에서 시작하는 두 접미사의 최장 공통 접두사 길이를 반환한다. `0 <= i, j <= size()`이며 `size()`는 빈 접미사다. | `O(log n)` |
 
 ### 사용 예시
 
 ```cpp
 _hash<> h;
 h.build("abab");
+assert(h.lcp(0, 2) == 2); // "abab"와 "ab"의 공통 접두사
 assert(h.same(0, 1, 2, 3)); // 두 "ab"는 시작 위치가 달라도 같은 해시
 assert(h.ret(0, 1) == h.ret(2, 3));
 
@@ -43,7 +45,7 @@ assert(h.ret(0, -1) == 0);
 
 ## Deque Hash
 
-`_deque_hash<mod1 = 1000000007, mod2 = 1000000009>`는 양끝을 수정할 수 있는 정수열의 구간 해시를 계산한다. `_hash`와 모듈러·키가 같으면 같은 구간의 `ret()`도 같다. 스니펫은 `>>mint` 다음에 `>>deque_hash`를 넣는다. [소스](../Hash.cpp#L88) · [VS Code 스니펫 `>>deque_hash`](../snippets/deque_hash.code-snippets) · [Hash](#hash)
+`_deque_hash<mod1 = 1000000007, mod2 = 1000000009>`는 양끝을 수정할 수 있는 정수열의 구간 해시를 계산한다. `_hash`와 모듈러·키가 같으면 같은 구간의 `ret()`도 같다. 스니펫은 `>>mint` 다음에 `>>deque_hash`를 넣는다. [소스](../Hash.cpp#L99) · [VS Code 스니펫 `>>deque_hash`](../snippets/deque_hash.code-snippets) · [Hash](#hash)
 
 ### Deque Hash API
 

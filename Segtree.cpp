@@ -466,23 +466,14 @@ public:
 private:
     vector <vector <node>> seg;
     int n, sz = 1;
-    static int count_node(const vector<node>& cur, const node& v, bool is_greater, bool is_less, bool is_eq){
-        int ret = 0;
-        auto lb = lower_bound(all(cur), v);
-        auto ub = upper_bound(all(cur), v);
-        if(is_eq) ret += (int)(ub - lb);                  
-        if(is_greater) ret += (int)(cur.end() - ub);
-        if(is_less) ret += (int)(lb - cur.begin());
-        return ret; 
-    }
-
-    int query(int st, int en, const node& v, bool is_greater, bool is_less, bool is_eq) const{
+    template <class F>
+    int query(int st, int en, const F& f) const{
         st = max(st, (int)base); en = min(en, n);
         if(n < base || st > en) return 0;
         int l = sz + st, r = sz + en, ret = 0;
         while(l <= r){
-            if(l & 1) ret += count_node(seg[l++], v, is_greater, is_less, is_eq);
-            if(!(r & 1)) ret += count_node(seg[r--], v, is_greater, is_less, is_eq);
+            if(l & 1) ret += f(seg[l++]);
+            if(!(r & 1)) ret += f(seg[r--]);
             l >>= 1; r >>= 1;
         }
         return ret;
@@ -506,7 +497,7 @@ public:
         }
     }
 
-    void update(int idx, const node& v){ // O(n)
+    void set(int idx, const node& v){ // O(n)
         if(idx < base || idx > n) return;
         int p = sz + idx; seg[p].assign(1, v); 
         for(int i = p >> 1;i >= 1;i >>= 1){
@@ -516,11 +507,31 @@ public:
         }
     }
 
-    int greater(int st, int en, const node& v) const{ return query(st, en, v, 1, 0, 0); } // O(log^2 n)
-    int less(int st, int en, const node& v) const{ return query(st, en, v, 0, 1, 0); } // O(log^2 n)
-    int geq(int st, int en, const node& v) const{ return query(st, en, v, 1, 0, 1); } // O(log^2 n)
-    int leq(int st, int en, const node& v) const{ return query(st, en, v, 0, 1, 1); } // O(log^2 n)
-    int eq(int st, int en, const node& v) const{ return query(st, en, v, 0, 0, 1); } // O(log^2 n)
+    int greater(int st, int en, const node& v) const{ // O(log^2 n)
+        return query(st, en, [&](const auto& cur){ return cur.end() - upper_bound(all(cur), v); });
+    }
+
+    int less(int st, int en, const node& v) const{ // O(log^2 n)
+        return query(st, en, [&](const auto& cur){ return lower_bound(all(cur), v) - cur.begin(); });
+    }
+
+    int geq(int st, int en, const node& v) const{ // O(log^2 n)
+        return query(st, en, [&](const auto& cur){ return cur.end() - lower_bound(all(cur), v); });
+    }
+
+    int leq(int st, int en, const node& v) const{ // O(log^2 n)
+        return query(st, en, [&](const auto& cur){ return upper_bound(all(cur), v) - cur.begin(); });
+    }
+
+    int count(int st, int en, const node& lo, const node& hi) const{ // O(log^2 n)
+        if(hi < lo) return 0;
+        return query(st, en, [&](const auto& cur){
+            auto l = lower_bound(all(cur), lo);
+            return upper_bound(l, cur.end(), hi) - l;
+        });
+    }
+
+    int eq(int st, int en, const node& v) const{ return count(st, en, v, v); } // O(log^2 n)
 };
 
 template <class policy>
@@ -545,14 +556,13 @@ struct group{
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree
-template <class policy = monoid>
+template <class Policy = monoid>
 class _pst{
 protected:
     bool base;
 public:
+    using policy = Policy;
     using node = typename policy::node;
-    node op(const node& l, const node& r) const{ return policy::op(l, r); }
-    node id() const{ return policy::id(); }
 protected:
     vector <int> lv, rv;
     vector <node> seg;
@@ -573,17 +583,17 @@ private:
         ll m = midpoint(s, e);
         if(pos <= m) lv[cur] = set(lv[cur], s, m, pos, v);
         else rv[cur] = set(rv[cur], m + 1, e, pos, v);
-        seg[cur] = op(seg[lv[cur]], seg[rv[cur]]);
+        seg[cur] = policy::op(seg[lv[cur]], seg[rv[cur]]);
         return cur;
     }
 
     node query(int idx, ll s, ll e, ll l, ll r) const{
-        if(!idx || r < s || e < l) return id();
+        if(!idx || r < s || e < l) return policy::id();
         if(l <= s && e <= r) return seg[idx];
         ll m = midpoint(s, e);
         node ln = query(lv[idx], s, m, l, r);
         node rn = query(rv[idx], m + 1, e, l, r);
-        return op(ln, rn);
+        return policy::op(ln, rn);
     }
 
     template<class F>
@@ -592,7 +602,7 @@ private:
         if(!right && p < s) return p + 1;
         if(!idx) return right ? e : s;
         if((right && p <= s) || (!right && e <= p)){
-            node nxt = right ? op(v, seg[idx]) : op(seg[idx], v);
+            node nxt = right ? policy::op(v, seg[idx]) : policy::op(seg[idx], v);
             if(f(nxt)){ v = nxt; return right ? e : s; }
             if(s == e) return right ? s - 1 : s + 1;
         }
@@ -612,7 +622,7 @@ public:
     void clear(ll n, bool base = 1){
         this->n = n; this->base = base;
         lv.assign(1, 0); rv.assign(1, 0);
-        seg.assign(1, id());
+        seg.assign(1, policy::id());
     }
 
     int node_count() const{
@@ -630,45 +640,43 @@ public:
 
     node query(int rt, ll l, ll r) const{ // O(log n)
         l = max((ll)base, l); r = min(n, r);
-        if(l > r) return id();
+        if(l > r) return policy::id();
         return query(rt, base, n, l, r);
     }
 
     template<class F>
     ll max_right(int rt, ll l, const F& f) const{
-        assert(base <= l && l <= n + 1); assert(f(id()));
+        assert(base <= l && l <= n + 1); assert(f(policy::id()));
         if(l > n) return n;
-        node v = id();
+        node v = policy::id();
         return bisect(rt, base, n, l, 1, f, v);
     }
 
     template<class F>
     ll min_left(int rt, ll r, const F& f) const{
-        assert(base - 1 <= r && r <= n); assert(f(id()));
+        assert(base - 1 <= r && r <= n); assert(f(policy::id()));
         if(r < base) return base;
-        node v = id();
+        node v = policy::id();
         return bisect(rt, base, n, r, 0, f, v);
     }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree-difference
-template<has_inv policy = group>
-class _pst_diff : public _pst<policy> {
+template<has_inv Policy = group>
+class _pst_diff : public _pst<Policy> {
 private:
-    using tree = _pst<policy>;
+    using tree = _pst<Policy>;
     using tree::base;
     using tree::n;
     using tree::lv;
     using tree::rv;
     using tree::seg;
 public:
+    using policy = Policy;
     using node = typename tree::node;
-    using tree::op;
-    using tree::id;
-    node inv(const node& a) const{ return policy::inv(a); }
 private:
     node diff_seg(int idx1, int idx2) const{
-        return op(seg[idx2], inv(seg[idx1]));
+        return policy::op(seg[idx2], policy::inv(seg[idx1]));
     }
 
     template<class F>
@@ -678,7 +686,7 @@ private:
         if(!idx1 && !idx2) return right ? e : s;
         if((right && p <= s) || (!right && e <= p)){
             node diff = diff_seg(idx1, idx2);
-            node nxt = right ? op(v, diff) : op(diff, v);
+            node nxt = right ? policy::op(v, diff) : policy::op(diff, v);
             if(f(nxt)){ v = nxt; return right ? e : s; }
             if(s == e) return right ? s - 1 : s + 1;
         }
@@ -701,23 +709,23 @@ public:
 
     node diff_query(int rt1, int rt2, ll l, ll r) const{
         l = max((ll)base, l); r = min(n, r);
-        if(l > r) return id();
-        return op(this->query(rt2, l, r), inv(this->query(rt1, l, r)));
+        if(l > r) return policy::id();
+        return policy::op(this->query(rt2, l, r), policy::inv(this->query(rt1, l, r)));
     }
 
     template<class F>
     ll diff_max_right(int rt1, int rt2, ll l, const F& f) const{
-        assert(base <= l && l <= n + 1); assert(f(id()));
+        assert(base <= l && l <= n + 1); assert(f(policy::id()));
         if(l > n) return n;
-        node v = id();
+        node v = policy::id();
         return bisect_diff(rt1, rt2, base, n, l, 1, f, v);
     }
 
     template<class F>
     ll diff_min_left(int rt1, int rt2, ll r, const F& f) const{
-        assert(base - 1 <= r && r <= n); assert(f(id()));
+        assert(base - 1 <= r && r <= n); assert(f(policy::id()));
         if(r < base) return base;
-        node v = id();
+        node v = policy::id();
         return bisect_diff(rt1, rt2, base, n, r, 0, f, v);
     }
 };

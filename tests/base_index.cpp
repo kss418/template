@@ -982,7 +982,7 @@ void check_defaults(){
     graphs::_hungarian<> assignment;assignment.build();CHECK(assignment.ret()==0);
     graphs::_lca lca;lca.build();graphs::_vtree vt;vt.build();CHECK(vt.make({}).empty());
     range_templates::_hld_path<range_templates::_seg<>> hld;hld.build();
-    range_templates::_mt<> single(0,0);single.update(0,{3});CHECK(single.eq(0,0,{3})==1);
+    range_templates::_mt<> single(0,0);single.set(0,{3});CHECK(single.eq(0,0,{3})==1);
     vector<range_templates::monoid::node> empty;
     range_templates::_seg<> seg(span<const range_templates::monoid::node>(empty),0);CHECK(seg.query(0,0).v==0);
     range_templates::_seg<> default_seg(4);default_seg.set(0,{99});default_seg.set(1,{3});CHECK(default_seg.query(0,4).v==3);
