@@ -207,6 +207,9 @@ assert(!_gcd::solve(6, 5, 14)); // gcd(6, 14)는 5를 나누지 못한다.
 | `inconsistent()` | 모순으로 공통 해가 없으면 `true`를 반환한다. | `O(1)` |
 | `get_value()` | 해의 대표값을 `[0, get_mod())` 범위의 `ll`로 반환한다. 모순이면 `0`이다. | `O(1)` |
 | `get_mod()` | 모듈러의 최소공배수를 `ll`로 반환한다. 모순이면 `0`이다. | `O(1)` |
+| `min_ge(ll l)` | `l` 이상인 최소 해를 `optional<ll>`로 반환한다. 모순이거나 해가 `LLONG_MAX`를 넘으면 `nullopt`다. | `O(1)` |
+| `max_le(ll r)` | `r` 이하인 최대 해를 `optional<ll>`로 반환한다. 모순이거나 해가 `LLONG_MIN`보다 작으면 `nullopt`다. | `O(1)` |
+| `count(ll l, ll r)` | 닫힌 구간 `[l, r]`의 해 개수를 `i128`로 반환한다. 모순이거나 `l > r`이면 `0`이다. | `O(1)` |
 
 ### 사용 예시
 
@@ -219,6 +222,9 @@ crt.build();
 auto solution = crt.ret();
 assert(!solution.inconsistent());
 assert(solution.get_value() == 23 && solution.get_mod() == 24);
+assert(solution.min_ge(-10) == -1);
+assert(solution.max_le(50) == 47);
+assert(solution.count(-1, 47) == 3); // -1, 23, 47
 
 crt.add(_dynamic_mint(0, 2));
 crt.build();
@@ -227,7 +233,7 @@ assert(crt.ret().inconsistent());
 
 ## Discrete Logarithm
 
-`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L523) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint)
+`_dlog`는 밑 `a`와 모듈러 `m`을 전처리하고, 각 `b`에 대해 `a^x ≡ b (mod m)`을 만족하는 가장 작은 음이 아닌 지수 `x`를 구한다. Pohlig–Hellman과 baby-step giant-step을 사용한다. [소스](../Number_Theory.cpp#L543) · [VS Code 스니펫 `>>dlog`](../snippets/dlog.code-snippets) · [Dynamic Modint](#dynamic-modint)
 
 스니펫은 `>>dynamic_mint` → `>>pr` → `>>dlog` 순서로 넣는다. [Pollard Rho](#pollard-rho)
 
@@ -259,7 +265,7 @@ assert(d.ret(7) == -1);
 
 ## Pollard Rho
 
-`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L324) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
+`_pr`은 `u64` 정수를 결정적 Miller–Rabin으로 소수 판정하고, Brent 방식의 Pollard Rho로 소인수분해한다. 분해 결과로 오일러 피 함수, 뫼비우스 함수, 양의 약수 개수와 합을 계산할 수 있다. [소스](../Number_Theory.cpp#L344) · [VS Code 스니펫 `>>pr`](../snippets/pr.code-snippets)
 
 ### Pollard Rho API
 
@@ -313,7 +319,7 @@ assert(_pr::divisor_num(factors) == 24 && _pr::divisor_sum(factors) == 1170);
 
 ## Linear Sieve
 
-`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L609) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
+`_ls`는 각 수의 최소 소인수를 선형 시간에 전처리한다. 소수 판정, 소인수분해, 약수 조회를 지원하고 플래그로 오일러 피 함수와 뫼비우스 함수를 함께 전처리할 수 있다. [소스](../Number_Theory.cpp#L629) · [VS Code 스니펫 `>>ls`](../snippets/ls.code-snippets)
 
 ### Linear Sieve API
 
@@ -361,7 +367,7 @@ assert(sieve.count() == 4 && sieve.is_prime(-7));
 
 ## Prime Tower
 
-`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pr`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L736) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
+`_pt`는 등록 순서대로 아래쪽부터 쌓은 거듭제곱 탑 `a₀^(a₁^(a₂^...))`의 나머지를 계산한다. 각 등록 모듈러에 대한 나머지를 중국인의 나머지 정리로 합쳐, 등록 값의 최소공배수 `M`을 최종 모듈러로 쓴다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>pr`, `>>pt` 순서로 넣는다. [소스](../Number_Theory.cpp#L756) · [VS Code 스니펫 `>>pt`](../snippets/pt.code-snippets)
 
 ### Prime Tower API
 
@@ -405,7 +411,7 @@ assert(tower.ret().get_value() == 65536);
 
 ## Floor Sum
 
-`floor_sum::ret()`은 각 항을 음의 무한대 방향으로 내림한 뒤 합산한다. [소스](../Number_Theory.cpp#L789) · [VS Code 스니펫 `>>floor_sum`](../snippets/floor_sum.code-snippets)
+`floor_sum::ret()`은 각 항을 음의 무한대 방향으로 내림한 뒤 합산한다. [소스](../Number_Theory.cpp#L809) · [VS Code 스니펫 `>>floor_sum`](../snippets/floor_sum.code-snippets)
 
 $$
 \sum_{i=0}^{n-1}\left\lfloor\frac{ai+b}{m}\right\rfloor
@@ -426,7 +432,7 @@ static_assert(floor_sum::ret(4, 3, -2, 1) == -4); // 0 - 1 - 1 - 2
 
 ## Quotient
 
-`_quotient`은 정수 나눗셈의 몫이 일정한 최대 구간 `[l, r]`을 왼쪽부터 순회한다. 입력은 음이 아닌 `ll`이며, 순회 범위가 비면 콜백을 호출하지 않는다. [소스](../Number_Theory.cpp#L809) · [VS Code 스니펫 `>>quotient`](../snippets/quotient.code-snippets)
+`_quotient`은 정수 나눗셈의 몫이 일정한 최대 구간 `[l, r]`을 왼쪽부터 순회한다. 입력은 음이 아닌 `ll`이며, 순회 범위가 비면 콜백을 호출하지 않는다. [소스](../Number_Theory.cpp#L829) · [VS Code 스니펫 `>>quotient`](../snippets/quotient.code-snippets)
 
 ### Quotient API
 

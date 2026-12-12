@@ -1410,11 +1410,23 @@ void check_crt(){
     crt g;g.add(2,3);g.add(pair<long long,long long>{3,5});g.add(mint(8,15));g.build();
     const auto& read=g;CHECK(!read.ret().inconsistent());
     CHECK(read.ret().get_value()==8 && read.ret().get_mod()==15);
+    CHECK(read.ret().min_ge(10)==23 && read.ret().max_le(40)==38);
+    CHECK(read.ret().count(1,40)==3 && read.ret().count(-7,-7)==1);
+    CHECK(read.ret().count(9,22)==0 && read.ret().count(8,-7)==0);
     const auto* stored=&read.ret();for(int i=0;i<5;++i)CHECK(&read.ret()==stored);
     g.build();CHECK(read.ret().get_value()==8 && read.ret().get_mod()==15);
     g.add(0,3);g.build();CHECK(read.ret().inconsistent());
     g.clear();g.add(2,3);g.add(3,5);g.build();CHECK(!read.ret().inconsistent() && read.ret().get_value()==8);
     g.clear();g.build();CHECK(read.ret().get_value()==0 && read.ret().get_mod()==1);
+    static_assert(same_as<decltype(read.ret().count(0,0)),__int128_t>);
+    CHECK(read.ret().count(LLONG_MIN,LLONG_MAX)==(__int128_t(1)<<64));
+    CHECK(read.ret().min_ge(LLONG_MIN)==LLONG_MIN && read.ret().max_le(LLONG_MAX)==LLONG_MAX);
+    g.clear();g.add(0,LLONG_MAX);g.build();
+    CHECK(!read.ret().max_le(LLONG_MIN) && read.ret().min_ge(LLONG_MIN)==-LLONG_MAX);
+    CHECK(read.ret().count(LLONG_MIN,LLONG_MAX)==3);
+    g.clear();g.add(-1,LLONG_MAX);g.build();
+    CHECK(!read.ret().min_ge(LLONG_MAX) && read.ret().max_le(LLONG_MAX)==LLONG_MAX-1);
+    CHECK(read.ret().count(LLONG_MAX,LLONG_MAX)==0);
     for(long long m=1;m<=9;++m)for(long long n=1;n<=9;++n)for(long long a=0;a<m;++a)for(long long b=0;b<n;++b){
         long long mod=lcm(m,n),want=-1;
         for(long long x=0;x<mod;++x)if(x%m==a && x%n==b){want=x;break;}
@@ -1422,6 +1434,17 @@ void check_crt(){
         CHECK(r.inconsistent()==(want==-1));
         if(want!=-1){CHECK(!r.inconsistent());CHECK(r.get_value()==want);CHECK(r.get_mod()==mod);}
         if(want==-1)CHECK(r.get_value()==0 && r.get_mod()==0);
+        for(int l=-20;l<=20;++l){
+            optional<long long> lo,hi;
+            int cnt=0;
+            for(int j=0;j<mod;++j){
+                if((l+j-a)%m==0 && (l+j-b)%n==0)lo=l+j;
+                if((l-j-a)%m==0 && (l-j-b)%n==0)hi=l-j;
+            }
+            for(int j=l;j<=20;++j)cnt+=(j-a)%m==0 && (j-b)%n==0;
+            CHECK(r.min_ge(l)==lo && r.max_le(l)==hi);
+            CHECK(r.count(l,20)==cnt);
+        }
         g.build();CHECK(read.ret().inconsistent()==(want==-1));
         if(want!=-1)CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
     }

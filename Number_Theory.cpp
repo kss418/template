@@ -280,6 +280,26 @@ public:
         bool inconsistent() const{ return status == state::inconsistent; } // O(1)
         ll get_value() const{ return value; } // O(1)
         ll get_mod() const{ return mod; } // O(1)
+
+        optional<ll> min_ge(ll l) const{ // O(1)
+            if(inconsistent()) return nullopt;
+            i128 v = (i128)l + _dynamic_mint::norm((i128)value - l, mod);
+            if(v > LLONG_MAX) return nullopt;
+            return (ll)v;
+        }
+
+        optional<ll> max_le(ll r) const{ // O(1)
+            if(inconsistent()) return nullopt;
+            i128 v = (i128)r - _dynamic_mint::norm((i128)r - value, mod);
+            if(v < LLONG_MIN) return nullopt;
+            return (ll)v;
+        }
+
+        i128 count(ll l, ll r) const{ // O(1)
+            auto start = min_ge(l);
+            if(!start || *start > r) return 0;
+            return ((i128)r - *start) / mod + 1;
+        }
     };
 
 private:

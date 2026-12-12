@@ -82,7 +82,7 @@ assert(table.comb(10, 3) == 0);
 
 ### Result API
 
-`result`는 `_crt::result`다. 조회에서 값으로 반환하므로 테이블을 다시 전처리해도 이미 받은 결과는 유지된다.
+`result`는 [`_crt::result`](Number_Theory.md#result-api)다. 조회에서 값으로 반환하므로 테이블을 다시 전처리해도 이미 받은 결과는 유지된다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
