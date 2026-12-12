@@ -25,27 +25,26 @@ struct monoid{
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#segment-tree
-template <class policy = monoid>
+template <class Policy = monoid>
 class _seg {
     bool base;
 public:
+    using policy = Policy;
     using node = typename policy::node;
-    node op(const node& l, const node& r) const{ return policy::op(l, r); }
-    node id() const{ return policy::id(); }
 private:
     int n, sz; vector <node> seg;
-    node join(const node& a, const node& b, bool right) const{ return right ? op(a, b) : op(b, a); }
+    node join(const node& a, const node& b, bool right) const{ return right ? policy::op(a, b) : policy::op(b, a); }
     void reset_storage(int n){
         this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
-        seg.assign(2 * sz, id());
+        seg.assign(2 * sz, policy::id());
     }
 
     template<class F>
     int bisect(int p, bool right, const F& f) const{
-        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(id()));
+        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(policy::id()));
         if(right) { if (p == n + 1) return n; }
         else { if (p == base - 1) return base; }
-        int i = right ? (p + sz) : (p + 1 + sz); node v = id();
+        int i = right ? (p + sz) : (p + 1 + sz); node v = policy::id();
         while(1){
             if(!right) --i;
             if(right) while ((i & 1) == 0) i >>= 1;
@@ -70,32 +69,32 @@ public:
     void clear(int n, bool base = 1){ // O(n)
         this->base = base; reset_storage(n);
         for(int i = base;i <= n;i++) seg[i + sz] = policy::leaf();
-        for(int i = sz - 1;i >= 1;i--) seg[i] = op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
     }
 
     void make(span<const node> arr){ // O(n)
         reset_storage(arr.empty() ? base - 1 : (int)arr.size() - 1);
         for(int i = base;i < (int)arr.size();i++) seg[i + sz] = arr[i];
-        for(int i = sz - 1;i >= 1;i--) seg[i] = op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
     }
 
     node query(int st, int en) const{ // O(log n)
         st = max((int)base, st); en = min(n, en);
-        if(st > en) return id();
-        node l = id(), r = id();
+        if(st > en) return policy::id();
+        node l = policy::id(), r = policy::id();
         st += sz; en += sz;
         while(st <= en){
-            if(st & 1) l = op(l, seg[st++]);
-            if(!(en & 1)) r = op(seg[en--], r);
+            if(st & 1) l = policy::op(l, seg[st++]);
+            if(!(en & 1)) r = policy::op(seg[en--], r);
             st >>= 1; en >>= 1; 
         }
-        return op(l, r);
+        return policy::op(l, r);
     }
 
     void set(int idx, const node& v){ // O(log n)
         if(idx < base || idx > n) return;
         int p = idx + sz; seg[p] = v;
-        for(p >>= 1; p; p >>= 1) seg[p] = op(seg[p << 1], seg[p << 1 | 1]);
+        for(p >>= 1; p; p >>= 1) seg[p] = policy::op(seg[p << 1], seg[p << 1 | 1]);
     }
 
     template<class F>
@@ -130,33 +129,29 @@ struct action{
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#lazy-segment-tree
-template <class policy = action>
+template <class Policy = action>
 class _prop {
     bool base;
 public:
+    using policy = Policy;
     using node = typename policy::node;
     using lazy = typename policy::lazy;
-    node op(const node& l, const node& r) const{ return policy::op(l, r); }
-    node id() const{ return policy::id(); }
 private:
     vector <node> seg; vector <lazy> lz; int sz, h, n;
-    lazy lz_id() const{ return policy::lz_id(); }
-    void prop(node& seg, const lazy& lz) const{ policy::apply(seg, lz); }
-    void comp(lazy& s, const lazy& p) const{ policy::compose(s, p); }
-    node join(const node& a, const node& b, bool right) const{ return right ? op(a, b) : op(b, a); }
+    node join(const node& a, const node& b, bool right) const{ return right ? policy::op(a, b) : policy::op(b, a); }
 
     void reset_storage(int n){
         this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
         h = __lg(sz);
-        seg.assign(2 * sz, id());
-        lz.assign(2 * sz, lz_id());
+        seg.assign(2 * sz, policy::id());
+        lz.assign(2 * sz, policy::lz_id());
     }
 
     void push(int idx){
-        if(lz[idx] == lz_id()) return;
+        if(lz[idx] == policy::lz_id()) return;
         apply(idx << 1, lz[idx]);
         apply(idx << 1 | 1, lz[idx]);
-        lz[idx] = lz_id();
+        lz[idx] = policy::lz_id();
     }
 
     void propagate(int idx){
@@ -167,27 +162,27 @@ private:
     }
 
     void apply(int idx, const lazy& now){
-        prop(seg[idx], now);
-        if(idx < sz) comp(lz[idx], now); 
+        policy::apply(seg[idx], now);
+        if(idx < sz) policy::compose(lz[idx], now);
     }
 
     void rebuild(int idx){
         while(idx > 1){
             idx >>= 1;
-            seg[idx] = op(seg[idx << 1], seg[idx << 1 | 1]);
-            if(lz[idx] == lz_id()) continue;
-            prop(seg[idx], lz[idx]);
+            seg[idx] = policy::op(seg[idx << 1], seg[idx << 1 | 1]);
+            if(lz[idx] == policy::lz_id()) continue;
+            policy::apply(seg[idx], lz[idx]);
         }
     }
 
     template<class F>
     int bisect(int p, bool right, const F& f) {
-        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(id()));
+        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(policy::id()));
         if(right) { if (p == n + 1) return n; }
         else { if (p == base - 1) return base; }
         int i = right ? (p + sz) : (p + 1 + sz);
         if(right) propagate(i); else propagate(i - 1);
-        node v = id();
+        node v = policy::id();
         while(1){
             if(!right) --i;
             if(right) while ((i & 1) == 0) i >>= 1;
@@ -213,13 +208,13 @@ public:
     void clear(int n, bool base = 1){ // O(n)
         this->base = base; reset_storage(n);
         for(int i = base;i <= n;i++) seg[i + sz] = policy::leaf();
-        for(int i = sz - 1;i >= 1;i--) seg[i] = op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
     }
 
     void make(span<const node> arr){ // O(n)
         reset_storage(arr.empty() ? base - 1 : (int)arr.size() - 1);
         for(int i = base;i < (int)arr.size();i++) seg[i + sz] = arr[i];
-        for(int i = sz - 1;i >= 1;i--) seg[i] = op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
     }
 
     node query(int idx){ // O(log n)
@@ -229,19 +224,19 @@ public:
     }
     node query(int st, int en) { // O(log n)
         st = max((int)base, st); en = min(n, en);
-        if(st > en) return id();
+        if(st > en) return policy::id();
 
         int l = (int)st + sz, r = (int)en + sz;
         propagate(l); propagate(r);
 
-        node nl = id(), nr = id();
+        node nl = policy::id(), nr = policy::id();
         while(l <= r){
-            if(l & 1) nl = op(nl, seg[l++]);
-            if(!(r & 1)) nr = op(seg[r--], nr);
+            if(l & 1) nl = policy::op(nl, seg[l++]);
+            if(!(r & 1)) nr = policy::op(seg[r--], nr);
             l >>= 1; r >>= 1;
         }
 
-        return op(nl, nr);
+        return policy::op(nl, nr);
     }
 
     void update(int idx, const lazy& lz){ update(idx, idx, lz); } // O(log n)
@@ -361,13 +356,14 @@ concept is_action = requires(P s, int l, int r, const typename P::lazy& z){ s.up
 template<class backend>
 class _hld_path : public _hld {
 public:
+    using policy = typename backend::policy;
     using node = typename backend::node;
     backend seg;
 private:
     static constexpr bool can_const_query = requires(const backend& s, int l, int r, const node& a){
         { s.query(l, r) } -> std::convertible_to<node>;
-        { s.id() } -> std::convertible_to<node>;
-        { s.op(a, a) } -> std::convertible_to<node>;
+        { policy::id() } -> std::convertible_to<node>;
+        { policy::op(a, a) } -> std::convertible_to<node>;
     };
     bool built = 0;
     void reset_seg(){
@@ -377,13 +373,13 @@ private:
 
     template<class S>
     node query_path(S& s, int st, int en) const{
-        node ret = s.id();
+        node ret = policy::id();
         it_path(st, en, [&](int l, int r, bool rev){
             node part = s.query(l, r);
             if constexpr (requires(const node& v){ { v.reversed() } -> std::same_as<node>; }){
                 if(rev) part = part.reversed();
             }
-            ret = s.op(ret, part);
+            ret = policy::op(ret, part);
         });
         return ret;
     }
@@ -396,7 +392,7 @@ public:
     void build(){
         vector<node> values;
         if(built){
-            values.assign(n + 1, seg.id());
+            values.assign(n + 1, policy::id());
             for(int v = base; v <= n; ++v) values[v] = seg.query(in[v], in[v]);
         }
         _hld::build();
@@ -405,7 +401,7 @@ public:
     }
 
     void make(span<const node> values){
-        vector<node> ordered(n + 1, seg.id());
+        vector<node> ordered(n + 1, policy::id());
         for(int v = base; v <= n && v < (int)values.size(); ++v) ordered[in[v]] = values[v];
         if constexpr (requires(backend& s, span<const node> a){ s.make(a); }) seg.make(ordered);
         else {
@@ -727,22 +723,20 @@ public:
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#fenwick-tree
-template <class policy = group>
+template <class Policy = group>
 class _fw{
     bool base;
 public:
+    using policy = Policy;
     using node = typename policy::node;
-    node op(const node& l, const node& r) const{ return policy::op(l, r); }
-    node id() const{ return policy::id(); }
 private:
     vector <node> bit; int n;
-    node inv(const node& a) const{ return policy::inv(a); }
 public:
     _fw(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     _fw(span<const node> arr, bool base = 1) : base(base){ make(arr); } // O(n)
     void clear(int n, bool base = 1){ // O(n)
         this->n = n; this->base = base;
-        bit.assign(n + 2, id());
+        bit.assign(n + 2, policy::id());
     }
 
     void make(span<const node> arr){ // O(n)
@@ -751,7 +745,7 @@ public:
         for(int i = base;i <= n;i++) bit[i + 1] = arr[i];
         for(int i = 1;i <= n + 1;i++){
             int j = i + (i & -i);
-            if(j <= n + 1) bit[j] = op(bit[j], bit[i]);
+            if(j <= n + 1) bit[j] = policy::op(bit[j], bit[i]);
         }
     }
 
@@ -759,24 +753,24 @@ public:
     node query(int idx) const requires has_inv<policy> { return query(idx, idx); } // O(log n)
     node query(int l, int r) const requires has_inv<policy> { // O(log n)
         l = max(l, (int)base); r = min(r, n);
-        if(l > r) return id();
-        return op(pre(r), inv(pre(l - 1))); 
+        if(l > r) return policy::id();
+        return policy::op(pre(r), policy::inv(pre(l - 1)));
     }
 
     // return 0 ~ idx
     node pre(int idx) const{ // O(log n)
-        node ret = id(); if(idx < base) return ret; idx = min(idx, n);
-        for(int i = idx + 1;i > 0;i -= i & -i) ret = op(ret, bit[i]);
+        node ret = policy::id(); if(idx < base) return ret; idx = min(idx, n);
+        for(int i = idx + 1;i > 0;i -= i & -i) ret = policy::op(ret, bit[i]);
         return ret;
     }
 
     template <class F>
     int max_right(const F& f) const{ // O(log n)
-        node ret = id(); int idx = 0;
+        node ret = policy::id(); int idx = 0;
         for(int step = bit_floor((unsigned)(n + 1));step;step >>= 1){
             int nxt = idx + step;
             if(nxt > n + 1) continue;
-            node tmp = op(ret, bit[nxt]);
+            node tmp = policy::op(ret, bit[nxt]);
             if(f(tmp)) idx = nxt, ret = tmp;
         }
         return idx - 1;
@@ -784,41 +778,39 @@ public:
 
     void set(int idx, const node& v) requires has_inv<policy> { // O(log n)
         if(idx < base || idx > n) return;
-        node cur = query(idx, idx), d = op(v, inv(cur));         
+        node cur = query(idx, idx), d = policy::op(v, policy::inv(cur));
         update(idx, d);                
     }
 
     void update(int idx, const node& v){ // O(log n)
         if(idx < base || idx > n) return;
-        for(int i = idx + 1;i <= n + 1;i += i & -i) bit[i] = op(bit[i], v);
+        for(int i = idx + 1;i <= n + 1;i += i & -i) bit[i] = policy::op(bit[i], v);
     }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#2d-fenwick-tree
-template <class policy = group>
+template <class Policy = group>
 class _fw2d{
     bool base;
 public:
+    using policy = Policy;
     using node = typename policy::node;
-    node op(const node& l, const node& r) const { return policy::op(l, r); }
-    node id() const { return policy::id(); }
 private:
     vector<vector<node>> bit; int n, m;
-    node inv(const node& a) const { return policy::inv(a); }
 public:
     _fw2d(int n = 0, int m = 0, bool base = 1){ clear(n, m, base); } // O(nm)
     void clear(int n, int m, bool base = 1){ // O(nm)
         this->n = n; this->base = base; this->m = m;
-        bit.assign(n + 2, vector<node>(m + 2, id()));
+        bit.assign(n + 2, vector<node>(m + 2, policy::id()));
     }
 
     // return (0,0) ~ (y,x)
     node pre(int y, int x) const{ // O(log n log m)
-        if(y < base || x < base) return id();
-        node ret = id(); x = min(x, m); y = min(y, n);
+        if(y < base || x < base) return policy::id();
+        node ret = policy::id(); x = min(x, m); y = min(y, n);
         for(int i = y + 1; i > 0; i -= i & -i){
             for(int j = x + 1; j > 0; j -= j & -j){
-                ret = op(ret, bit[i][j]);
+                ret = policy::op(ret, bit[i][j]);
             }
         }
         return ret;
@@ -829,25 +821,25 @@ public:
     node query(int y1, int x1, int y2, int x2) const requires has_inv<policy> { // O(log n log m)
         x1 = max(x1, (int)base); y1 = max(y1, (int)base);
         x2 = min(x2, m); y2 = min(y2, n);
-        if(x1 > x2 || y1 > y2) return id();
+        if(x1 > x2 || y1 > y2) return policy::id();
         node a = pre(y2, x2), b = pre(y2, x1 - 1);
         node c = pre(y1 - 1, x2), d = pre(y1 - 1, x1 - 1);
-        node ab = op(a, inv(b)), cd = op(inv(c), d);
-        return op(ab, cd);
+        node ab = policy::op(a, policy::inv(b)), cd = policy::op(policy::inv(c), d);
+        return policy::op(ab, cd);
     }
 
     void update(int y, int x, const node& v){ // O(log n log m)
         if(y < base || y > n || x < base || x > m) return;
         for(int i = y + 1; i <= n + 1; i += i & -i){
             for(int j = x + 1; j <= m + 1; j += j & -j){
-                bit[i][j] = op(bit[i][j], v);
+                bit[i][j] = policy::op(bit[i][j], v);
             }
         }
     }
 
     void set(int y, int x, const node& v) requires has_inv<policy> { // O(log n log m)
         if(y < base || y > n || x < base || x > m) return;
-        node cur = query(y, x), d = op(v, inv(cur));
+        node cur = query(y, x), d = policy::op(v, policy::inv(cur));
         update(y, x, d);
     }
 };

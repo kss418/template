@@ -660,17 +660,22 @@ static_assert(!owns_hld_backend<_hld>);
 static_assert(owns_hld_backend<_hld_path<_seg<>>>);
 static_assert(is_base_of_v<_hld,_hld_path<_seg<>>>);
 
+static_assert(same_as<_seg<>::policy,monoid>);
+static_assert(same_as<_prop<>::policy,action>);
+static_assert(same_as<_fw<>::policy,group>);
+static_assert(same_as<_fw2d<>::policy,group>);
+static_assert(same_as<_hld_path<_fw<>>::policy,group>);
+
 class point_backend {
 public:
-    using node = monoid::node;
+    using policy = monoid;
+    using node = policy::node;
     vector<node> values;
-    node id() const{ return monoid::id(); }
-    node op(const node& a,const node& b) const{ return monoid::op(a,b); }
-    void clear(int n){ values.assign(n+1,id()); }
+    void clear(int n){ values.assign(n+1,policy::id()); }
     void set(int i,const node& v){ values[i]=v; }
     node query(int l,int r) const{
-        node result=id();
-        for(int i=l;i<=r;i++) result=op(result,values[i]);
+        node result=policy::id();
+        for(int i=l;i<=r;i++) result=policy::op(result,values[i]);
         return result;
     }
 };
@@ -912,9 +917,9 @@ void check_hld_fenwick(bool base,int mode){
         _fw2d<> grid(base+1,base+1,base);
         using node=_fw2d<>::node;
         grid.set(base,base,node{3});grid.set(base+1,base+1,node{5});
-        const auto& ops=grid;
-        CHECK(ops.op(ops.id(),grid.query(base,base,base+1,base+1)).v==8);
-        CHECK(ops.op(grid.query(base,base),grid.query(base+1,base+1)).v==8);
+        using ops=decltype(grid)::policy;
+        CHECK(ops::op(ops::id(),grid.query(base,base,base+1,base+1)).v==8);
+        CHECK(ops::op(grid.query(base,base),grid.query(base+1,base+1)).v==8);
     }
 }
 
