@@ -81,6 +81,17 @@ public:
         if(l1 > r1) return true;
         return arr.x.ret(l1, r1) == arr.x.ret(l2, r2) && arr.y.ret(l1, r1) == arr.y.ret(l2, r2);
     }
+
+    int lcp(int i, int j) const{ // O(log n)
+        int lo = 0, hi = size() - max(i, j);
+        if(i == j) return hi;
+        while(lo < hi){
+            int mid = midpoint(hi, lo);
+            if(same(i, i + mid - 1, j, j + mid - 1)) lo = mid;
+            else hi = mid - 1;
+        }
+        return lo;
+    }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Hash.md#deque-hash
