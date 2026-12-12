@@ -51,6 +51,17 @@ public:
 class _lucas{ // mod == prime
 private:
     int mod = 0; vector <int> fac, ifac;
+
+    int comb_internal(u64 n, u64 r) const{ // O(log_mod(r))
+        int ret = 1;
+        while(r){
+            int a = n % mod, b = r % mod;
+            if(a < b) return 0;
+            ret = (ll)ret * fac[a] % mod * ifac[b] % mod * ifac[a - b] % mod;
+            n /= mod; r /= mod;
+        }
+        return ret;
+    }
 public:
     _lucas() = default;
     _lucas(int mod){ build(mod); } // O(mod)
@@ -67,14 +78,7 @@ public:
 
     int comb(ll n, ll r) const{ // O(log_mod(r))
         if(n < r || n < 0 || r < 0) return 0;
-        int ret = 1;
-        while(r){
-            int a = n % mod, b = r % mod;
-            if(a < b) return 0;
-            ret = (ll)ret * fac[a] % mod * ifac[b] % mod * ifac[a - b] % mod;
-            n /= mod; r /= mod;
-        }
-        return ret;
+        return comb_internal(n, r);
     }
 
     int perm(ll n, ll r) const{ // O(1)
@@ -87,8 +91,7 @@ public:
     int multicomb(ll n, ll r) const{ // O(log_mod(r))
         if(n < 0 || r < 0) return 0;
         if(!n) return !r;
-        i128 total = (i128)n + r - 1;
-        return comb((ll)total, r);
+        return comb_internal((u64)n + r - 1, r);
     }
 };
 
@@ -104,17 +107,23 @@ private:
 
         int mul(int a, int b) const{ return (ll)a * b % mod; } // O(1)
 
-        ll vp(ll n) const{ // O(log_p(n))
-            ll ret = 0;
-            while(n){ n /= p; ret += n; }
-            return ret;
+        pair<int, u64> factorial(u64 n) const{ // O(log_p(n))
+            int ret = 1; u64 power = 0;
+            while(n){
+                ret = mul(ret, pre[n % mod]);
+                if((n / mod) & 1) ret = mul(ret, pre[mod]);
+                n /= p; power += n;
+            }
+            return {ret, power};
         }
 
-        int f(ll n) const{ // O(log_p(n))
-            if(!n) return 1;
-            int rem = n % mod, ret = pre[rem];
-            if((n / mod) & 1) ret = mul(ret, pre[mod]);
-            return mul(ret, f(n / p));
+        int comb_internal(u64 n, u64 r) const{ // O(log_p(n) + log mod)
+            auto [a, va] = factorial(n);
+            auto [b, vb] = factorial(r);
+            auto [c, vc] = factorial(n - r);
+            u64 power = va - vb - vc;
+            if(power >= (u64)e) return 0;
+            return cal(a, mul(b, c), (int)power);
         }
 
         int cal(int numerator, int denominator, int power) const{ // O(log mod + log power)
@@ -136,16 +145,22 @@ private:
 
         int comb(ll n, ll r) const{ // O(log_p(n) + log mod)
             if(n < 0 || r < 0 || r > n) return 0;
-            ll now = vp(n) - vp(r) - vp(n - r);
-            if(now >= e) return 0;
-            return cal(f(n), mul(f(r), f(n - r)), (int)now);
+            return comb_internal(n, r);
         }
 
         int perm(ll n, ll r) const{ // O(log_p(n) + log mod)
             if(n < 0 || r < 0 || r > n) return 0;
-            ll now = vp(n) - vp(n - r);
-            if(now >= e) return 0;
-            return cal(f(n), f(n - r), (int)now);
+            auto [a, va] = factorial(n);
+            auto [b, vb] = factorial(n - r);
+            u64 power = va - vb;
+            if(power >= (u64)e) return 0;
+            return cal(a, b, (int)power);
+        }
+
+        int multicomb(ll n, ll r) const{ // O(log_p(n + r) + log mod)
+            if(n < 0 || r < 0) return 0;
+            if(!n) return !r;
+            return comb_internal((u64)n + r - 1, r);
         }
     };
 
@@ -198,10 +213,7 @@ public:
     }
 
     result multicomb(ll n, ll r) const{ // O(k log(n + r) + log M)
-        if(n < 0 || r < 0) return comb(-1, 0);
-        if(!n) return comb(0, r ? 1 : 0);
-        i128 total = (i128)n + r - 1;
-        return comb((ll)total, r);
+        return query([&](const auto& table){ return table.multicomb(n, r); });
     }
 
     void clear(){ factors.clear(); c.clear(); l.clear(); mod = 1; } // O(sum(p^e))

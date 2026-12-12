@@ -59,6 +59,7 @@
   - Linear Sieve/φ, μ ([`_ls`](docs/Number_Theory.md#linear-sieve))
   - Prime Tower ([`_pt`](docs/Number_Theory.md#prime-tower))
   - Floor Sum ([`floor_sum::ret`](docs/Number_Theory.md#floor-sum))
+  - Quotient ([`_quotient`](docs/Number_Theory.md#quotient))
 - `Others.cpp`
   - Binary Search ([`_bs`](docs/Others.md#binary-search), [`_fbs`](docs/Others.md#real-binary-search))
   - LCS ([`_lcs`](docs/Others.md#longest-common-subsequence))

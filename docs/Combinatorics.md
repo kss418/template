@@ -44,7 +44,7 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 | `get_mod()` | 현재 모듈러를 반환한다. 전처리 전에는 `0`이다. | `O(1)` |
 | `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(log_mod(r))` |
 | `perm(ll n, ll r)` | 순열 `nPr`을 반환한다. 음수 인자, `r > n` 또는 `r > n % mod`이면 `0`이다. | `O(1)` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(log_mod(r))` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `n + r - 1`이 `LLONG_MAX`를 넘어도 `C(n + r - 1, r)`을 계산한다. | `O(log_mod(r))` |
 
 ### 사용 예시
 
@@ -55,6 +55,7 @@ assert(table.comb(1'000'000'000'000LL, 1) == 1); // n mod 7
 assert(table.perm(10, 3) == 6); // 10 * 9 * 8 mod 7
 assert(table.perm(10, 4) == 0); // 10 * 9 * 8 * 7에는 7이 포함된다.
 assert(table.multicomb(4, 3) == 6); // C(6, 3) mod 7
+assert(table.multicomb(2, LLONG_MAX) == 1); // 2^63 mod 7
 
 table.build(5); // 모듈러를 바꾸고 다시 전처리
 assert(table.comb(10, 3) == 0);
@@ -64,7 +65,7 @@ assert(table.comb(10, 3) == 0);
 
 ## Comb CRT
 
-`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수는 가장 큰 지수만 저장한다. 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L97) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
+`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수는 가장 큰 지수만 저장한다. 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L100) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
 
 ### Comb CRT API
 
@@ -76,7 +77,7 @@ assert(table.comb(10, 3) == 0);
 | `build()` | 소수 거듭제곱별 테이블과 CRT 병합 계수를 다시 계산한다. 각 `p^e < INT_MAX`이고 `M <= LLONG_MAX`여야 한다. | `O(S)` |
 | `comb(ll n, ll r)` | 조합 `nCr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(k log n + log M)` |
 | `perm(ll n, ll r)` | 순열 `nPr`의 나머지를 담은 `result`를 반환한다. 음수 인자 또는 `r > n`이면 나머지는 `0`이다. | `O(k log n + log M)` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수의 나머지를 담은 `result`를 반환한다. 음수 인자면 나머지는 `0`이고, `n == 0`이면 `r == 0`일 때만 `1 mod M`이다. 그 외에는 `comb(n + r - 1, r)`로 계산하며 `n + r - 1 <= LLONG_MAX`여야 한다. | `O(k log(n + r) + log M)` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수의 나머지를 담은 `result`를 반환한다. 음수 인자면 나머지는 `0`이고, `n == 0`이면 `r == 0`일 때만 `1 mod M`이다. 그 외에는 `n + r - 1`이 `LLONG_MAX`를 넘어도 `C(n + r - 1, r)`을 계산한다. | `O(k log(n + r) + log M)` |
 | `clear()` | 등록한 인수와 테이블을 모두 지운다. | `O(S)` |
 
 ### Result API
@@ -101,6 +102,7 @@ table.build(); // lcm(4, 8, 9) = 72
 auto result = table.comb(10, 4);
 assert(result.get_mod() == 72);
 assert(result.get_value() == 66); // 210 mod 72
+assert(table.multicomb(2, LLONG_MAX).get_value() == 8); // 2^63 mod 72
 
 constexpr ll n = 1'000'000'000'000LL;
 auto large = table.comb(n, n - 1); // 같은 테이블로 큰 n과 r을 조회
