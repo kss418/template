@@ -277,13 +277,13 @@ assert(five.count() == 1);
 
 ## Aho-Corasick
 
-`_ac<Alphabet>`은 텍스트에서 여러 패턴의 출현을 찾는다. `_ac<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L475) · [VS Code 스니펫 `>>ac`](../snippets/ac.code-snippets)
+`_ac<Alphabet>`은 텍스트에서 여러 패턴의 출현을 찾는다. `_ac<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L480) · [VS Code 스니펫 `>>ac`](../snippets/ac.code-snippets)
 
 `insert()`로 패턴을 등록한 뒤 `build()`를 호출하고 매칭을 조회한다. 패턴을 더 등록하면 다시 `build()`를 호출한다.
 
 ### Aho-Corasick API
 
-`s`는 `std::span<const int>` 또는 `const std::string&`다. 문자열과 `go()`에 넘긴 문자는 `Alphabet::encode()`로 변환한다. 정수 수열은 `[0, Alphabet::size)` 범위의 라벨을 받는다.
+`s`는 `std::span<const int>` 또는 `std::string_view`로 받는다. 문자열은 임시 벡터 없이 순회한다. 문자열과 `go()`에 넘긴 문자는 `Alphabet::encode()`로 변환한다. 정수 수열은 `[0, Alphabet::size)` 범위의 라벨을 받는다.
 
 `L`은 입력 길이, `N`은 상태 수, `Σ`는 `Alphabet::size`다.
 
@@ -299,6 +299,7 @@ assert(five.count() == 1);
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(L)` |
 | `count_each(s)` | 길이 `size()`의 `vector<ll>`을 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(L + N)` |
+| `it_order(const F& f, bool rev = 0)` | `build()` 후 루트부터 BFS 순서로 모든 상태에 `f(state node)`를 호출한다. `rev = 1`이면 역순이다. | `O(N)` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(L)` |
 
 ### State API
@@ -308,6 +309,8 @@ assert(five.count() == 1);
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `id()` | 상태 번호를 반환한다. | `O(1)` |
+| `depth()` | 루트에서 이 상태까지의 패턴 접두사 길이를 반환한다. | `O(1)` |
+| `fail()` | 현재 접두사보다 짧은 접미사 중 가장 긴 패턴 접두사 상태를 반환한다. 없거나 현재 상태가 루트면 루트를 반환한다. | `O(1)` |
 | `terminal_count()` | 이 상태에 직접 등록된 패턴의 등록 횟수를 반환한다. | `O(1)` |
 | `match_count()` | 현재 위치에서 매칭된 패턴 수를 중복 등록까지 포함해 반환한다. | `O(1)` |
 | `go(unsigned char c)` | 문자 `c`를 인코딩해 읽은 뒤의 상태를 반환한다. | `O(1)` |
@@ -325,9 +328,18 @@ auto he = ac.insert("he");
 auto she = ac.insert("she");
 ac.build();
 
+assert(she.depth() == 3 && she.fail().id() == he.id()); // "she" → "he"
 assert(ac.count("she") == 2); // "she"와 "he"가 한 번씩 나온다.
 auto each = ac.count_each("she");
 assert(each[he.id()] == 1 && each[she.id()] == 1); // 패턴별 출현 횟수
+
+// 긴 접두사부터 실패 링크를 따라 출현 횟수를 누적한다.
+vector<ll> freq(ac.size());
+ac.it_state("she", [&](auto st){ freq[st.id()]++; });
+ac.it_order([&](auto st){
+    if(st.id()) freq[st.fail().id()] += freq[st.id()];
+}, true);
+assert(freq == each);
 
 auto sh = ac.get_state("sh");
 assert(ac.count_each("shxsh")[sh.id()] == 2); // 패턴 접두사의 출현 횟수
@@ -366,13 +378,13 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 
 ## Sparse Aho-Corasick
 
-`_sparse_ac<T>`는 `T` 타입의 라벨 수열에서 여러 패턴의 출현을 찾는다. 기본 `T`는 `ll`이다. `T`는 기본 생성, 복사, `==` 비교가 가능해야 한다. [소스](../Automata.cpp#L611) · [VS Code 스니펫 `>>sparse_ac`](../snippets/sparse_ac.code-snippets)
+`_sparse_ac<T>`는 `T` 타입의 라벨 수열에서 여러 패턴의 출현을 찾는다. 기본 `T`는 `ll`이다. `T`는 기본 생성, 복사, `==` 비교가 가능해야 한다. [소스](../Automata.cpp#L638) · [VS Code 스니펫 `>>sparse_ac`](../snippets/sparse_ac.code-snippets)
 
 패턴 등록이나 추가 후에는 `build()`를 호출한다. 중복 등록과 매칭 구간 순회는 [Aho-Corasick 예시](#위치별-매칭)를 참고한다.
 
 ### Sparse Aho-Corasick API
 
-`s`는 `std::span<const T>` 또는 `const std::string&`다. 문자열은 각 바이트의 `unsigned char` 값을 `T`로 변환해 라벨로 쓴다.
+`s`는 `std::span<const T>` 또는 `std::string_view`로 받는다. 문자열은 임시 벡터 없이 순회한다. 문자열은 각 바이트의 `unsigned char` 값을 `T`로 변환해 라벨로 쓴다.
 
 `L`은 입력 길이, `N`은 상태 수, `H`는 가장 긴 패턴 길이, `D`는 상태당 최대 자식 수다. 라벨 연산 비용은 `O(1)`로 본다.
 
@@ -388,6 +400,7 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 | `terminal()` | 상태 번호로 접근하는 패턴 끝 여부 배열을 참조로 반환한다. | `O(1)` |
 | `count(s)` | 겹치는 출현과 중복 등록을 모두 포함한 총 매칭 수를 반환한다. | `O(LD)` |
 | `count_each(s)` | 길이 `size()`의 `vector<ll>`을 반환한다. 패턴과 비어 있지 않은 패턴 접두사의 출현 횟수를 상태 번호로 조회한다. 같은 패턴을 중복 등록해도 출현 횟수는 그대로다. | `O(N + LD)` |
+| `it_order(const F& f, bool rev = 0)` | `build()` 후 루트부터 BFS 순서로 모든 상태에 `f(state node)`를 호출한다. `rev = 1`이면 역순이다. | `O(N)` |
 | `it_state(s, const F& f)` | 루트에서 시작해 각 라벨을 읽은 뒤 `f(state node)`를 한 번 호출한다. | `O(LD)` |
 
 루트부터 `L`개의 라벨을 이어서 읽으면 `go()`에 걸리는 총 시간은 `O(LD)`이다.
@@ -399,6 +412,8 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `id()` | 상태 번호를 반환한다. | `O(1)` |
+| `depth()` | 루트에서 이 상태까지의 패턴 접두사 길이를 반환한다. | `O(1)` |
+| `fail()` | 현재 접두사보다 짧은 접미사 중 가장 긴 패턴 접두사 상태를 반환한다. 없거나 현재 상태가 루트면 루트를 반환한다. | `O(1)` |
 | `terminal_count()` | 이 상태에 직접 등록된 패턴의 등록 횟수를 반환한다. | `O(1)` |
 | `match_count()` | 현재 위치에서 끝나는 패턴 수를 중복 등록까지 포함해 반환한다. | `O(1)` |
 | `go(const T& c)` | 라벨 `c` 하나를 읽은 뒤의 상태를 반환한다. | 최악 `O(HD)` |
@@ -423,4 +438,5 @@ assert(ac.count_each(text)[word_state.id()] == 2);
 
 auto last = ac.get_state(text); // 텍스트 끝에서 word와 일치
 assert(last.id() == word_state.id());
+assert(last.depth() == 2 && last.fail().id() == ac.root().id());
 ```
