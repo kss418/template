@@ -150,6 +150,10 @@ void check_vtree_span(bool base){
 
 void check_lca_numeric(bool base){
     graphs::_lca_path<> tree(base+3,base);
+    tree.add(base,base+1,LLONG_MIN,LLONG_MIN+1);tree.build();
+    CHECK(tree.query(base,base+1).v==LLONG_MIN);
+    CHECK(tree.query(base+1,base).v==LLONG_MIN+1);
+    tree.clear(base+3,base);
     tree.add(base,base+1,-5000000000000LL,-7000000000000LL);
     tree.add(base+1,base+2,3000000000000LL,9000000000000LL);
     tree.build();

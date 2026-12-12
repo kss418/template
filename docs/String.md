@@ -110,6 +110,7 @@ assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
 | `cnt_odd()` | 홀수 길이 팰린드롬 부분 구간의 개수를 `ll`로 반환한다. | `O(1)` |
 | `cnt_even()` | 짝수 길이 팰린드롬 부분 구간의 개수를 `ll`로 반환한다. | `O(1)` |
 | `max_len()` | 가장 긴 팰린드롬 길이를 반환한다. 빈 입력은 `0`이다. | `O(1)` |
+| `longest() const` | 가장 긴 팰린드롬의 양 끝 인덱스를 `pair<int, int>`로 반환한다. 동률이면 가장 왼쪽 구간, 빈 입력이면 `{0, -1}`이다. | `O(1)` |
 | `is_pal(int l, int r)` | `[l, r]`이 팰린드롬인지 확인한다. `0 <= l <= r < n`이어야 한다. | `O(1)` |
 | `range_odd(int idx)` | 인덱스 `idx`를 중심으로 하는 최대 홀수 길이 구간의 양 끝을 반환한다. `0 <= idx < n`이어야 한다. | `O(1)` |
 | `range_even(int idx)` | `idx - 1`과 `idx` 사이를 중심으로 하는 최대 짝수 길이 구간의 양 끝을 반환한다. 길이가 `0`이면 `{idx, idx - 1}`이다. `build()` 후 `0 <= idx <= n`에서 사용할 수 있다. | `O(1)` |
@@ -119,6 +120,7 @@ assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
 ```cpp
 _mnc<> mnc("abba");
 assert(mnc.is_pal(0, 3) && mnc.max_len() == 4);
+assert(mnc.longest() == make_pair(0, 3));
 assert(mnc.range_even(2) == make_pair(0, 3)); // 두 b 사이가 중심
 assert(mnc.range_odd(1) == make_pair(1, 1)); // 인덱스 1의 b가 중심
 assert(mnc.cnt_odd() == 4 && mnc.cnt_even() == 2); // 짝수 길이는 "bb", "abba"
@@ -126,7 +128,7 @@ assert(mnc.cnt_odd() == 4 && mnc.cnt_even() == 2); // 짝수 길이는 "bb", "ab
 
 ## Z Algorithm
 
-`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L219) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
+`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L220) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
 
 ### Z Algorithm API
 

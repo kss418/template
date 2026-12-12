@@ -13,7 +13,7 @@
       "        ll v;",
       "        cost(ll v = 0) : v(v){}",
       "    };",
-      "    static node id(){ return {MINF}; }",
+      "    static node id(){ return {numeric_limits<ll>::lowest()}; }",
       "    static node lift(const cost& c){ return {c.v}; }",
       "    static node merge(const node& a, const node& b){ return {max(a.v, b.v)}; }",
       "};",

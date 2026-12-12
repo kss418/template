@@ -342,6 +342,7 @@ assert(pst.diff_min_left(before, after, 5, fits) == 3); // [3, 5]의 차이 합�
 | `void update(int idx, const node& v)` | 인덱스 `idx`의 기존 값에 `v`를 `op()`로 누적한다. | `O(log N)` |
 | `void set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. `has_inv<policy>`가 필요하다. | `O(log N)` |
 | `node pre(int idx) const` | `[base, idx]`의 집계값을 반환한다. | `O(log N)` |
+| `int max_right(const F& f) const` | `f(pre(r))`가 참인 가장 큰 `r`을 반환한다. 빈 접두사만 가능하면 `base - 1`이다. `f(id())`가 참이고 한 번 거짓이 되면 계속 거짓이어야 한다. | `O(log N)` |
 | `node query(int idx) const` | 인덱스 `idx`의 값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N)` |
 | `node query(int l, int r) const` | 양 끝을 포함한 `[l, r]`의 집계값을 반환한다. `has_inv<policy>`가 필요하다. | `O(log N)` |
 | `node op(const node& l, const node& r) const` | 두 값을 `policy::op(l, r)`로 결합한다. | `O(1)` |
@@ -368,6 +369,8 @@ assert(pst.diff_min_left(before, after, 5, fits) == 3); // [3, 5]의 차이 합�
 vector<group::node> a{0, 2, 1, 4}; // a[0]은 건너뛴다
 _fw<> fw(a);
 assert(fw.pre(2).v == 3); // [1, 2]의 합
+int idx = fw.max_right([](auto v){ return v.v < 4; }) + 1;
+assert(idx == 3); // 누적합이 처음으로 4 이상이 되는 위치
 
 fw.update(2, {3}); // 인덱스 2의 값에 3을 더한다
 assert(fw.query(2, 3).v == 8);
@@ -377,7 +380,7 @@ assert(fw.query(3).v == 5);
 
 ## 2D Fenwick Tree
 
-`_fw2d<policy>`는 격자에서 점 누적과 접두 직사각형 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 직사각형 집계도 할 수 있다. [소스](../Segtree.cpp#L787) · [VS Code 스니펫 `>>fw2d`](../snippets/fw2d.code-snippets)
+`_fw2d<policy>`는 격자에서 점 누적과 접두 직사각형 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 직사각형 집계도 할 수 있다. [소스](../Segtree.cpp#L799) · [VS Code 스니펫 `>>fw2d`](../snippets/fw2d.code-snippets)
 
 ### 2D Fenwick Tree API
 
@@ -412,7 +415,7 @@ assert(grid.query(1, 2).v == 3);
 
 ## Bidirectional Monoid
 
-`bidirectional<P>`는 정책 `P`의 정방향과 역방향 집계값을 한 노드에 저장한다. `_seg<bidirectional<P>>`와 같이 쓸 수 있으며, `_hld_path`는 경로가 분해 인덱스의 감소 방향으로 진행하는 구간에서 `reversed()`를 호출한다. [소스](../Segtree.cpp#L845) · [VS Code 스니펫 `>>bidirectional`](../snippets/bidirectional.code-snippets)
+`bidirectional<P>`는 정책 `P`의 정방향과 역방향 집계값을 한 노드에 저장한다. `_seg<bidirectional<P>>`와 같이 쓸 수 있으며, `_hld_path`는 경로가 분해 인덱스의 감소 방향으로 진행하는 구간에서 `reversed()`를 호출한다. [소스](../Segtree.cpp#L857) · [VS Code 스니펫 `>>bidirectional`](../snippets/bidirectional.code-snippets)
 
 ### Bidirectional Monoid API
 
@@ -455,7 +458,7 @@ assert(result.backward == "bA"); // 3→1→2
 
 ## Bidirectional Action
 
-`bidirectional_action<P>`는 `bidirectional<P>`에 lazy 갱신을 더한 정책이다. `_prop<bidirectional_action<P>>`와 같이 쓸 수 있다. 스니펫은 `>>bidirectional`과 원본 lazy 정책을 필요로 한다. [소스](../Segtree.cpp#L865) · [VS Code 스니펫 `>>bidirectional_action`](../snippets/bidirectional_action.code-snippets)
+`bidirectional_action<P>`는 `bidirectional<P>`에 lazy 갱신을 더한 정책이다. `_prop<bidirectional_action<P>>`와 같이 쓸 수 있다. 스니펫은 `>>bidirectional`과 원본 lazy 정책을 필요로 한다. [소스](../Segtree.cpp#L877) · [VS Code 스니펫 `>>bidirectional_action`](../snippets/bidirectional_action.code-snippets)
 
 ### Bidirectional Action API
 
