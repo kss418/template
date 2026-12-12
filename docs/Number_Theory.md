@@ -405,7 +405,7 @@ assert(tower.ret().get_value() == 65536);
 
 ## Floor Sum
 
-`floor_sum`은 각 항을 음의 무한대 방향으로 내림한 뒤 합산한다. [소스](../Number_Theory.cpp#L789) · [VS Code 스니펫 `>>floor_sum`](../snippets/floor_sum.code-snippets)
+`floor_sum::ret()`은 각 항을 음의 무한대 방향으로 내림한 뒤 합산한다. [소스](../Number_Theory.cpp#L789) · [VS Code 스니펫 `>>floor_sum`](../snippets/floor_sum.code-snippets)
 
 $$
 \sum_{i=0}^{n-1}\left\lfloor\frac{ai+b}{m}\right\rfloor
@@ -415,11 +415,11 @@ $$
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `floor_sum(ll n, ll m, ll a, ll b)` | `n >= 0`, `m > 0`에서 합을 `i128`로 반환한다. `a`와 `b`는 음수도 허용하며 `n == 0`이면 `0`이다. 최종 합은 `i128` 범위에 들어야 한다. | `O(log m)` |
+| `floor_sum::ret(ll n, ll m, ll a, ll b)` | `n >= 0`, `m > 0`에서 합을 `i128`로 반환한다. `a`와 `b`는 음수도 허용하며 `n == 0`이면 `0`이다. 최종 합은 `i128` 범위에 들어야 한다. | `O(log m)` |
 
 ### 사용 예시
 
 ```cpp
-static_assert(floor_sum(4, 3, 2, 1) == 4);   // 0 + 1 + 1 + 2
-static_assert(floor_sum(4, 3, -2, 1) == -4); // 0 - 1 - 1 - 2
+static_assert(floor_sum::ret(4, 3, 2, 1) == 4);   // 0 + 1 + 1 + 2
+static_assert(floor_sum::ret(4, 3, -2, 1) == -4); // 0 - 1 - 1 - 2
 ```

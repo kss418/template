@@ -961,24 +961,24 @@ void check_fixed_matrix_mod(){
 }
 
 void check_floor_sum(){
-    using numeric_templates::floor_sum;
+    namespace floor_sum = numeric_templates::floor_sum;
     using wide=__int128_t;
-    static_assert(same_as<decltype(floor_sum(0,1,0,0)),wide>);
-    static_assert(floor_sum(4,3,-2,1)==-4);
+    static_assert(same_as<decltype(floor_sum::ret(0,1,0,0)),wide>);
+    static_assert(floor_sum::ret(4,3,-2,1)==-4);
     for(int m=1;m<=15;++m)for(int a=-18;a<=18;++a)for(int b=-18;b<=18;++b){
         wide sum=0;
         for(int n=0;n<=20;++n){
-            CHECK(floor_sum(n,m,a,b)==sum);
+            CHECK(floor_sum::ret(n,m,a,b)==sum);
             int v=a*n+b;
             sum+=v/m-(v%m<0);
         }
     }
     constexpr wide n=LLONG_MAX;
-    CHECK(floor_sum(LLONG_MAX,LLONG_MAX,LLONG_MIN,LLONG_MAX)==1-n*(n-1)/2);
-    CHECK(floor_sum(LLONG_MAX,1,-1,LLONG_MIN)==n*LLONG_MIN-n*(n-1)/2);
-    CHECK(floor_sum(LLONG_MAX,1,5,LLONG_MIN)==n*(5*((n-1)/2)+LLONG_MIN));
-    CHECK(floor_sum(0,1,LLONG_MIN,LLONG_MIN)==0);
-    CHECK(floor_sum(LLONG_MAX,LLONG_MAX,LLONG_MAX-1,LLONG_MAX-1)==n*(n-1)/2);
+    CHECK(floor_sum::ret(LLONG_MAX,LLONG_MAX,LLONG_MIN,LLONG_MAX)==1-n*(n-1)/2);
+    CHECK(floor_sum::ret(LLONG_MAX,1,-1,LLONG_MIN)==n*LLONG_MIN-n*(n-1)/2);
+    CHECK(floor_sum::ret(LLONG_MAX,1,5,LLONG_MIN)==n*(5*((n-1)/2)+LLONG_MIN));
+    CHECK(floor_sum::ret(0,1,LLONG_MIN,LLONG_MIN)==0);
+    CHECK(floor_sum::ret(LLONG_MAX,LLONG_MAX,LLONG_MAX-1,LLONG_MAX-1)==n*(n-1)/2);
 }
 
 void check_fixed_matrix(){

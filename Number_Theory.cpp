@@ -786,19 +786,21 @@ public:
 };
 
 // https://github.com/kss418/template/blob/master/docs/Number_Theory.md#floor-sum
-constexpr i128 floor_sum(ll n, ll m, ll a, ll b){ // O(log m)
-    using u128 = __uint128_t;
-    u128 ret = 0;
-    while(n){
-        ll qa = a / m, qb = b / m;
-        a %= m; b %= m;
-        if(a < 0){ a += m; qa--; }
-        if(b < 0){ b += m; qb--; }
-        ret += (u128)n * (n - 1) / 2 * qa + (u128)n * qb;
-        i128 cur = (i128)a * n + b;
-        if(cur < m) break;
-        n = cur / m; b = cur % m;
-        swap(a, m);
+namespace floor_sum{
+    constexpr i128 ret(ll n, ll m, ll a, ll b){ // O(log m)
+        using u128 = __uint128_t;
+        u128 ret = 0;
+        while(n){
+            ll qa = a / m, qb = b / m;
+            a %= m; b %= m;
+            if(a < 0){ a += m; qa--; }
+            if(b < 0){ b += m; qb--; }
+            ret += (u128)n * (n - 1) / 2 * qa + (u128)n * qb;
+            i128 cur = (i128)a * n + b;
+            if(cur < m) break;
+            n = cur / m; b = cur % m;
+            swap(a, m);
+        }
+        return (i128)ret;
     }
-    return (i128)ret;
 }
