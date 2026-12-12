@@ -1312,24 +1312,30 @@ void check_dynamic_mint_unsigned(){
     for(int trial=0;trial<500;++trial){verify(rng(),rng(),rng()|high);u64 e=rng(),want=1;for(u64 i=0;i<e%16;++i)want=want*3%17;equal(mint(3,17).pow(e),want,17);}
 }
 
+template<class T>
+concept crt_public_storage = requires(T t){t.arr;} || requires(T t){t.status;} ||
+    requires(T t){t.value;} || requires(T t){t.mod;};
+static_assert(!crt_public_storage<numeric_templates::_crt>);
+static_assert(!crt_public_storage<numeric_templates::_crt::result>);
+
 void check_crt(){
     using crt=numeric_templates::_crt;using mint=numeric_templates::_dynamic_mint;
     static_assert(same_as<decltype(declval<const crt&>().ret()),const crt::result&>);
     crt g;g.add(2,3);g.add(pair<long long,long long>{3,5});g.add(mint(8,15));g.build();
-    const auto& read=g;CHECK(read.ret().status==crt::state::known);
+    const auto& read=g;CHECK(!read.ret().inconsistent());
     CHECK(read.ret().get_value()==8 && read.ret().get_mod()==15);
     const auto* stored=&read.ret();for(int i=0;i<5;++i)CHECK(&read.ret()==stored);
-    CHECK(g.arr.size()==3);g.build();CHECK(read.ret().get_value()==8 && read.ret().get_mod()==15);
+    g.build();CHECK(read.ret().get_value()==8 && read.ret().get_mod()==15);
     g.add(0,3);g.build();CHECK(read.ret().inconsistent());
-    g.arr.back()=mint(2,3);g.build();CHECK(read.ret().status==crt::state::known && read.ret().get_value()==8);
+    g.clear();g.add(2,3);g.add(3,5);g.build();CHECK(!read.ret().inconsistent() && read.ret().get_value()==8);
     g.clear();g.build();CHECK(read.ret().get_value()==0 && read.ret().get_mod()==1);
     for(long long m=1;m<=9;++m)for(long long n=1;n<=9;++n)for(long long a=0;a<m;++a)for(long long b=0;b<n;++b){
         long long mod=lcm(m,n),want=-1;
         for(long long x=0;x<mod;++x)if(x%m==a && x%n==b){want=x;break;}
         g.clear();g.add(a-m,m);g.add(b+n,n);g.build();const auto& r=read.ret();
         CHECK(r.inconsistent()==(want==-1));
-        if(want!=-1){CHECK(r.status==crt::state::known);CHECK(r.get_value()==want);CHECK(r.get_mod()==mod);}
-        CHECK(g.arr.size()==2 && g.arr[0].get_value()==a && g.arr[1].get_value()==b);
+        if(want!=-1){CHECK(!r.inconsistent());CHECK(r.get_value()==want);CHECK(r.get_mod()==mod);}
+        if(want==-1)CHECK(r.get_value()==0 && r.get_mod()==0);
         g.build();CHECK(read.ret().inconsistent()==(want==-1));
         if(want!=-1)CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
     }
@@ -1343,10 +1349,10 @@ void check_crt(){
     }
     long long mx=numeric_limits<long long>::max();
     g.clear();g.add(numeric_limits<long long>::min(),mx);g.add(-1,mx);g.add(0,1);g.build();
-    CHECK(read.ret().status==crt::state::known && read.ret().get_value()==mx-1 && read.ret().get_mod()==mx);
+    CHECK(!read.ret().inconsistent() && read.ret().get_value()==mx-1 && read.ret().get_mod()==mx);
     long long m=3037000499LL,n=3037000493LL,mod=(long long)((__int128_t)m*n),want=mod-1234567;
     g.clear();g.add(want%m,m);g.add(want%n,n);g.build();CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
-    reverse(all(g.arr));g.build();CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
+    g.clear();g.add(want%n,n);g.add(want%m,m);g.build();CHECK(read.ret().get_value()==want && read.ret().get_mod()==mod);
     g.clear();g.add(1,1LL<<62);g.add(1,2);g.build();CHECK(read.ret().get_value()==1 && read.ret().get_mod()==(1LL<<62));
     g.clear();g.add(0,1LL<<62);g.add(1,6);g.build();CHECK(read.ret().inconsistent());
 }
@@ -1358,7 +1364,7 @@ void check_comb_crt(){
     vector<vector<factor>> cases{{{2,1}},{{2,2}},{{2,3}},{{2,5}},{{2,8}},{{3,1}},{{3,2}},{{3,3}},{{3,5}},
         {{5,2}},{{5,3}},{{7,2}},{{11,2}},{{2,3},{3,2}},{{2,4},{3,3},{5,1}},{{2,1},{2,2},{2,3}}, {}};
     auto verify=[](const combinatorics::_comb_crt::result& result,long long wanted,long long mod){
-        CHECK(result.status==numeric_templates::_crt::state::known);CHECK(result.get_mod()==mod);CHECK(result.get_value()==wanted);
+        CHECK(!result.inconsistent());CHECK(result.get_mod()==mod);CHECK(result.get_value()==wanted);
     };
     for(const auto& factors:cases){
         combinatorics::_comb_crt table;long long mod=1;
@@ -1405,6 +1411,14 @@ void check_comb_crt(){
     const auto& read=reused;auto snapshot=read.comb(10,4);verify(snapshot,66,72);
     reused.add(5,1);reused.build();verify(read.comb(10,4),210,360);verify(snapshot,66,72);
 
+    crt_comb full;
+    for(int p:{649657,7,73,127,337,92737})full.add(p,1);
+    full.build();full.add(7,2);full.add(7,1);full.add(7,2);full.build();
+    verify(full.comb(LLONG_MAX-1,1),LLONG_MAX-1,LLONG_MAX);
+    verify(full.comb(LLONG_MAX,1),0,LLONG_MAX);
+    verify(full.perm(LLONG_MAX-1,2),2,LLONG_MAX);
+    verify(full.multicomb(LLONG_MAX-1,2),0,LLONG_MAX);
+
     crt_comb wide;
     wide.add(2,17);wide.add(3,11);wide.add(5,7);wide.build();
     constexpr long long wide_mod=(1ll<<17)*177147*78125;
@@ -1424,12 +1438,12 @@ void check_crt_dependents(){
     for(int n=0;n<=20;++n)for(int r=-1;r<=n+1;++r){
         auto result=comb.comb(n,r);static_assert(same_as<decltype(result),crt::result>);
         long long want=r<0 || r>n ? 0 : pascal[n][r]%72;
-        CHECK(result.status==crt::state::known && result.get_value()==want && result.get_mod()==72);
+        CHECK(!result.inconsistent() && result.get_value()==want && result.get_mod()==72);
     }
     auto saved=comb.comb(10,4);comb.add(5,1);comb.build();auto changed=comb.comb(10,4);
     CHECK(saved.get_mod()==72 && changed.get_mod()==360 && changed.get_value()==210);
     comb.clear();comb.add(2,1);comb.add(2,2);comb.build();auto repeated=comb.comb(10,4);
-    CHECK(repeated.status==crt::state::known && repeated.get_mod()==4 && repeated.get_value()==2);
+    CHECK(!repeated.inconsistent() && repeated.get_mod()==4 && repeated.get_value()==2);
     comb.clear();comb.add(7,1);comb.build();CHECK(comb.comb(4,2).get_value()==6);
     combinatorics::_comb_crt mixed;mixed.add(2,3);mixed.add(3,1);mixed.add(5,1);mixed.build();
     for(int n=0;n<=20;n++)for(int r=0;r<=n;r++){
@@ -1437,7 +1451,7 @@ void check_crt_dependents(){
     }
     numeric_templates::_pt tower;tower.add(2);tower.add(3);tower.add(2);tower.add_mod(72);tower.build();
     const auto& read=tower;static_assert(same_as<decltype(read.ret()),const crt::result&>);
-    CHECK(read.ret().status==crt::state::known && read.ret().get_value()==8 && read.ret().get_mod()==72);
+    CHECK(!read.ret().inconsistent() && read.ret().get_value()==8 && read.ret().get_mod()==72);
     tower.clear();tower.add(3);tower.add(3);tower.add(2);tower.add_mod(72);
     tower.build();CHECK(read.ret().get_value()==27);tower.build();CHECK(read.ret().get_value()==27);
     tower.add_mod(5);tower.build();CHECK(read.ret().get_value()==243 && read.ret().get_mod()==360);
@@ -1848,6 +1862,17 @@ void check_pollard_one(){
 
     pr p;
     CHECK(p.factorize_cnt(1).empty());
+    CHECK(p.divisor(0).empty() && p.divisor(1)==vector<uint64_t>{1});
+    CHECK(pr::divisor(empty)==vector<uint64_t>{1});
+    for(uint64_t n=0;n<=80;++n){
+        vector<uint64_t> ds;
+        for(uint64_t d=1;d<=n;++d)if(n%d==0)ds.push_back(d);
+        CHECK(p.divisor(n)==ds);
+        vector<pair<uint64_t,int>> fc;
+        p.it_factor(n,[&](uint64_t prime,int e){fc.emplace_back(prime,e);});
+        CHECK(fc==p.factorize_cnt(n));
+        if(n)CHECK(pr::divisor(fc)==ds);
+    }
     CHECK(p.phi(1) == 1); CHECK(p.divisor_num(1) == 1); CHECK(p.divisor_sum(1) == 1);
     array<int,81> mu{}; mu[1]=1;
     for(uint64_t n = 1; n <= 80; ++n){
@@ -1864,6 +1889,9 @@ void check_pollard_one(){
     }
 
     auto fc=p.factorize_cnt(UINT64_MAX);
+    auto ds=pr::divisor(fc);
+    CHECK(ds.size()==128 && ds.front()==1 && ds.back()==UINT64_MAX && is_sorted(all(ds)));
+    for(auto d:ds)CHECK(UINT64_MAX%d==0);
     CHECK(p.phi(fc)==9208981628670443520ull);
     CHECK(p.mobius(fc)==-1); CHECK(p.divisor_num(fc)==128);
     CHECK(p.divisor_sum(fc)==(__uint128_t(1) << 64) + 12975236915480337152ull);
