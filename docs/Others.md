@@ -56,45 +56,53 @@ static_assert(lo == 0.375L && !reaches(lo)); // 0.5에 못 미치는 왼쪽 경�
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
-| `max(ll l, ll r, const F& f)` | 구간의 최댓값을 반환한다. 최댓값은 초기값 `MINF` 이상이어야 한다. | `O(log N)` |
-| `min(ll l, ll r, const F& f)` | 구간의 최솟값을 반환한다. 최솟값은 초기값 `INF` 이하여야 한다. | `O(log N)` |
+| `max(ll l, ll r, const F& f)` | 구간의 최댓값을 반환한다. | `O(log N)` |
+| `argmax(ll l, ll r, const F& f)` | 최댓값을 갖는 가장 작은 정수 위치를 반환한다. | `O(log N)` |
+| `min(ll l, ll r, const F& f)` | 구간의 최솟값을 반환한다. | `O(log N)` |
+| `argmin(ll l, ll r, const F& f)` | 최솟값을 갖는 가장 작은 정수 위치를 반환한다. | `O(log N)` |
 
 ### 사용 예시
 
 ```cpp
 auto loss = [](ll v){ return (v - 8) * (v - 8) + 3; };
 assert(_ts::min(-20, 20, loss) == 3); // v = 8에서의 함수값
+assert(_ts::argmin(-20, 20, loss) == 8);
 
 auto score = [](ll v){ return 10 - (v - 2) * (v - 2); };
 assert(_ts::max(-20, 20, score) == 10);
+assert(_ts::argmax(-20, 20, score) == 2);
 ```
 
 ## Real Ternary Search
 
-`_fts`의 정적 함수는 연속인 단봉 함수에서 최댓값이나 최솟값을 `ld`로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. [소스](../Others.cpp#L88) · [VS Code 스니펫 `>>fts`](../snippets/fts.code-snippets)
+`_fts`의 정적 함수는 연속인 단봉 함수에서 최댓값이나 최솟값을 `ld`로 근사한다. `l <= r`인 유한 구간과 `iter >= 0`을 넘긴다. [소스](../Others.cpp#L94) · [VS Code 스니펫 `>>fts`](../snippets/fts.code-snippets)
 
 ### Real Ternary Search API
 
-함수는 최적 구간의 양쪽에서 엄격히 단조여야 한다. `iter`번 구간을 줄인 뒤 남은 구간의 양 끝에서 함수값을 평가한다. 근사의 정밀도는 구간 폭, 반복 횟수, `f`의 형태와 부동소수점 정밀도에 따라 달라진다. 시간은 `f` 호출 횟수 기준이다.
+함수는 최적 구간의 양쪽에서 엄격히 단조여야 한다. `iter`번 구간을 줄인 뒤 남은 구간의 양 끝에서 함수값을 평가한다. 근사의 최적점 근처에서 함수값이 같게 반올림되면 위치 오차가 함수값 오차보다 클 수 있다. 시간은 `f` 호출 횟수 기준이다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `max(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 증가하고 이후 감소하는 함수에서 최댓값을 근사한다. 마지막 양 끝의 함수값 중 큰 값을 반환한다. | `O(iter)` |
+| `argmax(ld l, ld r, const F& f, int iter = 120)` | 최댓값을 근사한 끝점의 위치를 반환한다. 두 끝점의 함수값이 같으면 왼쪽을 선택한다. | `O(iter)` |
 | `min(ld l, ld r, const F& f, int iter = 120)` | 최적 구간까지 감소하고 이후 증가하는 함수에서 최솟값을 근사한다. 마지막 양 끝의 함수값 중 작은 값을 반환한다. | `O(iter)` |
+| `argmin(ld l, ld r, const F& f, int iter = 120)` | 최솟값을 근사한 끝점의 위치를 반환한다. 두 끝점의 함수값이 같으면 왼쪽을 선택한다. | `O(iter)` |
 
 ### 사용 예시
 
 ```cpp
 auto loss = [](ld v){ return 2.L + fabsl(v - 1.25L); };
 assert(fabsl(_fts::min(-5, 5, loss) - 2.L) < 1e-12L);
+assert(fabsl(_fts::argmin(-5, 5, loss) - 1.25L) < 1e-12L);
 
 auto score = [](ld v){ return 4.L - (v + 0.75L) * (v + 0.75L); };
 assert(fabsl(_fts::max(-5, 5, score) - 4.L) < 1e-12L);
+assert(fabsl(_fts::argmax(-5, 5, score) + 0.75L) < 1e-7L);
 ```
 
 ## Longest Common Subsequence
 
-`_lcs`는 두 문자열에서 문자 순서를 유지하며 고를 수 있는 가장 긴 공통 부분 수열을 구한다. [소스](../Others.cpp#L113) · [VS Code 스니펫 `>>lcs`](../snippets/lcs.code-snippets)
+`_lcs`는 두 문자열에서 문자 순서를 유지하며 고를 수 있는 가장 긴 공통 부분 수열을 구한다. [소스](../Others.cpp#L131) · [VS Code 스니펫 `>>lcs`](../snippets/lcs.code-snippets)
 
 ### Longest Common Subsequence API
 
@@ -105,7 +113,7 @@ assert(fabsl(_fts::max(-5, 5, score) - 4.L) < 1e-12L);
 | `_lcs()` | 두 빈 문자열로 초기화한다. | `O(1)` |
 | `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O(nm + n + m)` |
 | `build(const string& a, const string& b)` | 두 입력과 DP 테이블을 교체한다. | `O(nm + n + m)` |
-| `ret()` | 최장 공통 부분 수열의 길이를 반환한다. | `O(1)` |
+| `ret()` | 최장 공통 부분 수열의 길이를 `int`로 반환한다. | `O(1)` |
 | `track()` | 최장 공통 부분 수열 하나를 문자열로 반환한다. | `O(n + m)` |
 
 ### 사용 예시
@@ -120,7 +128,7 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 
 ## Mo's Algorithm
 
-`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L178) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
+`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L196) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
 
 ### Mo's Algorithm API
 
@@ -174,7 +182,7 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 
 ## Convex Hull Trick
 
-`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L238) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L256) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
 
 ### Convex Hull Trick API
 
@@ -207,7 +215,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L314) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L332) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 
@@ -253,7 +261,7 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 
 ## Gauss-Jordan Elimination
 
-`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L364) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L382) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
 
 ### Gauss API
 

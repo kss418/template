@@ -156,25 +156,25 @@ void check_pbs_range(bool first,long long lo,int width,unsigned seed){
     offline::_pbs<pbs_sum_policy> tree(lo,hi);
     vector<long long> limits={-1,0,1,3,total,total+1};
     for(int i=0;i<8;++i)limits.push_back((int)(rng()%(total+4))-1);
-    for(auto limit:limits){int id=tree.q.size();CHECK(tree.add({limit,!first})==id);}
+    for(int i=0;i<(int)limits.size();++i)CHECK(tree.add({limits[i],!first})==i);
     auto verify=[&](){
         pbs_sum_policy::sum=99999;pbs_sum_policy::position=999;
         int resets=pbs_sum_policy::resets;tree.build(first);CHECK(pbs_sum_policy::resets>resets);
-        const auto& result=as_const(tree).get_result();CHECK(result.size()==tree.q.size());
-        for(size_t i=0;i<tree.q.size();++i){
+        const auto& result=as_const(tree).get_result();CHECK(result.size()==limits.size());
+        for(size_t i=0;i<limits.size();++i){
             long long expected=first?hi+1:lo-1,sum=0;
             for(int offset=0;offset<width;++offset){
                 sum+=pbs_sum_policy::values[offset];
-                bool ok=tree.q[i].prefix?sum<=tree.q[i].limit:sum>=tree.q[i].limit;
+                bool ok=first?sum>=limits[i]:sum<=limits[i];
                 if(ok){expected=lo+offset;if(first)break;}
             }
             CHECK(result[i]==expected);
         }
     };
     verify();verify();
-    pbs_sum_policy::values[0]+=2;tree.q[0].limit=first?0:total+5;
-    CHECK(tree.add({total+2,!first})==(int)limits.size());verify();
-    tree.clear(lo,hi);CHECK(tree.add({0,!first})==0);verify();
+    pbs_sum_policy::values[0]+=2;
+    CHECK(tree.add({total+2,!first})==(int)limits.size());limits.push_back(total+2);verify();
+    tree.clear(lo,hi);limits={0};CHECK(tree.add({0,!first})==0);verify();
     tree.clear();tree.build(first);CHECK(tree.get_result().empty());
     CHECK(tree.add({0,!first})==0);tree.build(first);CHECK(tree.get_result()==vector<long long>{first?0:-1});
 }
@@ -199,11 +199,14 @@ void check_pbs_connect(bool base,unsigned seed){
     pbs_connect_policy::base=base;pbs_connect_policy::n=n;pbs_connect_policy::edges.clear();
     for(int i=0;i<m;++i)pbs_connect_policy::edges.push_back({base+(int)(rng()%6),base+(int)(rng()%6)});
     offline::_pbs<pbs_connect_policy> tree(0,m);
-    for(int a=base;a<=n;++a)for(int b=base;b<=n;++b){int id=tree.q.size();CHECK(tree.add({a,b})==id);}
+    vector<pbs_connect_policy::query> queries;
+    for(int a=base;a<=n;++a)for(int b=base;b<=n;++b){
+        CHECK(tree.add({a,b})==(int)queries.size());queries.emplace_back(a,b);
+    }
     auto verify=[&](){
-        tree.build();const auto& result=as_const(tree).get_result();CHECK(result.size()==tree.q.size());
-        for(size_t id=0;id<tree.q.size();++id){
-            auto q=tree.q[id];long long expected=m+1;
+        tree.build();const auto& result=as_const(tree).get_result();CHECK(result.size()==queries.size());
+        for(size_t id=0;id<queries.size();++id){
+            auto q=queries[id];long long expected=m+1;
             for(int t=0;t<=m;++t){
                 vector<vector<int>> adj(n+1);
                 for(int i=0;i<t;++i){auto[a,b]=pbs_connect_policy::edges[i];adj[a].push_back(b);adj[b].push_back(a);}
@@ -214,7 +217,7 @@ void check_pbs_connect(bool base,unsigned seed){
             CHECK(result[id]==expected);
         }
     };
-    verify();verify();tree.q[0]={base,base};CHECK(tree.add({base,n})==36);
+    verify();verify();CHECK(tree.add({base,n})==36);queries.emplace_back(base,n);
     swap(pbs_connect_policy::edges.front(),pbs_connect_policy::edges.back());verify();
     tree.clear(0,0);CHECK(tree.add({base,n})==0);tree.build();CHECK(tree.get_result()==vector<long long>{1});
 }

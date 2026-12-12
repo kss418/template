@@ -61,7 +61,7 @@ public:
 class _ts{
 private:
     template <bool MAX, class F>
-    static constexpr ll ternary(ll l, ll r, const F& f){
+    static constexpr pair<ll, ll> ternary(ll l, ll r, const F& f){
         while((i128)r - l > 3){
             ll d = ((i128)r - l) / 3, st = l + d, en = r - d;
             auto a = f(st), b = f(en);
@@ -69,43 +69,61 @@ private:
             else r = en;
         }
 
-        ll result = MAX ? MINF : INF;
-        for(i128 cur = l;cur <= r;cur++){
-            ll val = f((ll)cur);
-            result = MAX ? std::max(result, val) : std::min(result, val);
+        ll pos = l, result = f(l);
+        while(l < r){
+            ll val = f(++l);
+            if(MAX ? val > result : val < result) pos = l, result = val;
         }
-        return result;
+        return {pos, result};
     }
 public:
     template <class F>
-    static constexpr ll max(ll l, ll r, const F& f){ return ternary<true>(l, r, f); }
+    static constexpr ll max(ll l, ll r, const F& f){ return ternary<true>(l, r, f).second; }
 
     template <class F>
-    static constexpr ll min(ll l, ll r, const F& f){ return ternary<false>(l, r, f); }
+    static constexpr ll min(ll l, ll r, const F& f){ return ternary<false>(l, r, f).second; }
+
+    template <class F>
+    static constexpr ll argmax(ll l, ll r, const F& f){ return ternary<true>(l, r, f).first; }
+
+    template <class F>
+    static constexpr ll argmin(ll l, ll r, const F& f){ return ternary<false>(l, r, f).first; }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#real-ternary-search
 class _fts{
 private:
     template <bool MAX, class F>
-    static constexpr ld ternary(ld l, ld r, const F& f, int iter){
+    static constexpr pair<ld, ld> ternary(ld l, ld r, const F& f, int iter){
         for(int i = 0;i < iter;i++){
             ld st = std::lerp(l, r, 1.L / 3), en = std::lerp(r, l, 1.L / 3);
             auto a = f(st), b = f(en);
             if(MAX ? a < b : a > b) l = st;
             else r = en;
         }
-        return MAX ? std::max(f(l), f(r)) : std::min(f(l), f(r));
+        ld a = f(l), b = f(r);
+        if(MAX ? a < b : a > b) return {r, b};
+        return {l, a};
     }
 public:
     template <class F>
     static constexpr ld max(ld l, ld r, const F& f, int iter = 120){
-        return ternary<true>(l, r, f, iter);
+        return ternary<true>(l, r, f, iter).second;
     }
 
     template <class F>
     static constexpr ld min(ld l, ld r, const F& f, int iter = 120){
-        return ternary<false>(l, r, f, iter);
+        return ternary<false>(l, r, f, iter).second;
+    }
+
+    template <class F>
+    static constexpr ld argmax(ld l, ld r, const F& f, int iter = 120){
+        return ternary<true>(l, r, f, iter).first;
+    }
+
+    template <class F>
+    static constexpr ld argmin(ld l, ld r, const F& f, int iter = 120){
+        return ternary<false>(l, r, f, iter).first;
     }
 };
 
@@ -113,15 +131,15 @@ public:
 class _lcs{
 private:
     string a, b;
-    vector <vector<ll>> dp;
-    ll n, m;
+    vector <vector<int>> dp;
+    int n, m;
 public:
     _lcs() : _lcs("", ""){}
     _lcs(const string& a, const string& b){ build(a, b); }
 
     void build(const string& s, const string& t){
         a = s; b = t;
-        n = a.size(); m = b.size(); dp.assign(n + 1, vector<ll>(m + 1, 0));
+        n = a.size(); m = b.size(); dp.assign(n + 1, vector<int>(m + 1, 0));
         for(int i = 0;i < n;i++){
             for(int j = 0;j < m;j++){
                 if(a[i] == b[j]){
@@ -134,10 +152,10 @@ public:
         }
     }
 
-    ll ret() const{ return dp[n][m]; } // lcs 길이 반환
+    int ret() const{ return dp[n][m]; } // lcs 길이 반환
 
     string track() const{ // lcs string 반환
-        string ret; ll cy = n, cx = m;
+        string ret; int cy = n, cx = m;
         while(cy && cx){
             if(a[cy - 1] == b[cx - 1]){
                 ret.push_back(a[cy - 1]); cy--; cx--;
@@ -314,9 +332,9 @@ template<class policy = pbs_policy>
 class _pbs{
 public:
     using query = typename policy::query;
+private:
     ll lo, hi;
     vector<query> q;
-private:
     vector<ll> result;
 public:
     _pbs(ll lo = 0, ll hi = -1){ clear(lo, hi); } // O(1)
@@ -336,20 +354,20 @@ public:
         if(q.empty() || lo > hi) return;
         ll w = hi - lo + 1;
         vector<ll> l(q.size(), 0), r(q.size(), w - 1);
-        vector<vector<int>> bucket(w);
+        vector<int> head(w), nxt(q.size());
         while(1){
-            for(auto& cur : bucket) cur.clear();
+            fill(all(head), -1);
             bool pending = 0;
-            for(int i = 0; i < (int)q.size(); i++){
+            for(int i = (int)q.size() - 1;i >= 0;i--){
                 if(l[i] > r[i]) continue;
                 ll mid = midpoint(l[i], r[i]);
-                bucket[mid].push_back(i); pending = 1;
+                nxt[i] = head[mid]; head[mid] = i; pending = 1;
             }
             if(!pending) break;
             policy::reset();
             for(ll mid = 0; mid < w; mid++){
                 ll t = lo + mid; policy::apply(t);
-                for(int id : bucket[mid]){
+                for(int id = head[mid];id != -1;id = nxt[id]){
                     bool ok = policy::check(q[id]);
                     if(ok) result[id] = t;
                     if(ok == first) r[id] = mid - 1;

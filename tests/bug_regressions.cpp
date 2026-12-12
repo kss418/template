@@ -2823,6 +2823,13 @@ void check_binary_search_large_bounds(){
 }
 
 void check_ternary_search_large_bounds(){
+    static_assert(offline::_ts::min(0,0,[](long long){return LLONG_MAX;})==LLONG_MAX);
+    static_assert(offline::_ts::max(0,0,[](long long){return LLONG_MIN;})==LLONG_MIN);
+    for(int a=-10;a<=10;++a)for(int b=a;b<=10;++b){
+        auto loss=[&](long long v){return max({a-v,0LL,v-b});};
+        CHECK(offline::_ts::argmin(-10,10,loss)==a);
+        CHECK(offline::_ts::argmax(-10,10,[&](long long v){return -loss(v);})==a);
+    }
     constexpr auto f=[](long long v){return v<1?1-v:v-1;};
     static_assert(offline::_ts::min(-2,2,f)==0);
     static_assert(offline::_ts::max(-2,2,[&](long long v){return -f(v);})==0);
@@ -2843,6 +2850,8 @@ void check_ternary_search_large_bounds(){
 }
 
 void check_real_ternary_search_large_bounds(){
+    static_assert(offline::_fts::argmax(-1,1,[](long double v){return v;},0)==1);
+    static_assert(offline::_fts::argmin(-1,1,[](long double v){return v*v;},0)==-1);
     static_assert(offline::_fts::min(1,1,[](long double v){return v;},1)==1);
     static_assert(offline::_fts::max(-1,-1,[](long double v){return v;},1)==-1);
 
@@ -2850,6 +2859,8 @@ void check_real_ternary_search_large_bounds(){
     for(auto [l,r,peak]:array{tuple{bound/2,bound,0.75L},tuple{-bound,-bound/2,-0.75L},
         tuple{-bound,bound,0.25L},tuple{bound,bound,1.L},tuple{-bound,-bound,-1.L}}){
         auto distance=[&](long double v){CHECK(isfinite(v) && l<=v && v<=r);return abs(v/bound-peak);};
+        CHECK(distance(offline::_fts::argmin(l,r,distance))<1e-15L);
+        CHECK(distance(offline::_fts::argmax(l,r,[&](long double v){return -distance(v);}))<1e-15L);
         CHECK(offline::_fts::min(l,r,distance)<1e-15L);
         CHECK(offline::_fts::max(l,r,[&](long double v){return -distance(v);})>-1e-15L);
     }
@@ -3393,6 +3404,7 @@ void check_area_translated(){
 
 void check_lcs_build_api(){
     offline::_lcs lcs;
+    static_assert(is_same_v<decltype(lcs.ret()),int>);
     const auto& read=lcs;
     CHECK(read.ret()==0);CHECK(read.track().empty());
     lcs.build("abcde","ace");CHECK(lcs.ret()==3);CHECK(lcs.track()=="ace");
