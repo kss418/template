@@ -328,6 +328,21 @@ public:
         return ret;
     }
 
+    _mod_matrix pow_sum(u64 k) const{ // O(n^3 log k)
+        assert(n == m);
+        if(!k) return _mod_matrix(n, n);
+        if(k == 1) return id(n);
+        _mod_matrix base = *this, sum = id(n), ret(n, n);
+        while(k){
+            if(k & 1) ret = sum + base * ret;
+            k >>= 1;
+            if(!k) break;
+            sum += base * sum;
+            base *= base;
+        }
+        return ret;
+    }
+
     _mod_matrix transpose() const{
         _mod_matrix ret(m, n);
         for(int i = 0;i < n;i++) for(int j = 0;j < m;j++) ret.at(j, i) = at(i, j);

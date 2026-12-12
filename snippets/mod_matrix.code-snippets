@@ -74,6 +74,21 @@
     "        return ret;",
     "    }",
     "",
+    "    _mod_matrix pow_sum(u64 k) const{ // O(n^3 log k)",
+    "        assert(n == m);",
+    "        if(!k) return _mod_matrix(n, n);",
+    "        if(k == 1) return id(n);",
+    "        _mod_matrix base = *this, sum = id(n), ret(n, n);",
+    "        while(k){",
+    "            if(k & 1) ret = sum + base * ret;",
+    "            k >>= 1;",
+    "            if(!k) break;",
+    "            sum += base * sum;",
+    "            base *= base;",
+    "        }",
+    "        return ret;",
+    "    }",
+    "",
     "    _mod_matrix transpose() const{",
     "        _mod_matrix ret(m, n);",
     "        for(int i = 0;i < n;i++) for(int j = 0;j < m;j++) ret.at(j, i) = at(i, j);",
@@ -89,6 +104,6 @@
     "    }",
     "};"
   ],
-  "description": "Modular matrix over _mint<mod>; requires >>mint. Zero-based at(i,j) access and rows()/cols() dimension getters. Supports +, -, *, +=, -=, *= and shape-aware equality; *= supports self-multiplication and rectangular results. pow(u64 k) requires a square matrix and skips the final unused square. set/add take u64 values. clear(n,m) resets dimensions and fills every entry with zero, including when the dimensions stay the same. Signed values can be assigned through at(i,j)."
+  "description": "Modular matrix over _mint<mod>; requires >>mint. Zero-based at(i,j) access and rows()/cols() dimension getters. Supports +, -, *, +=, -=, *= and shape-aware equality; *= supports self-multiplication and rectangular results. pow(u64 k) requires a square matrix and skips the final unused square. pow_sum(k) returns I + A + ... + A^(k-1) for square A, with zero for k = 0. set/add take u64 values. clear(n,m) resets dimensions and fills every entry with zero, including when the dimensions stay the same. Signed values can be assigned through at(i,j)."
 }
 }
