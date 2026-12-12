@@ -140,7 +140,7 @@
     "",
     "    template <class F>",
     "    static void it_divisor(span<const pair<u64, int>> fc, const F& f){ // O(d)",
-    "        auto dfs = [&](auto&& self, int idx, u64 v) -> void{",
+    "        auto dfs = [&](auto&& self, int idx, u64 v){",
     "            if(idx == (int)fc.size()){ f(v); return; }",
     "            auto [p, e] = fc[idx];",
     "            self(self, idx + 1, v);",
