@@ -876,14 +876,18 @@ public:
 };
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#segment
-template <signed_integral T = i128>
+template <class T = i128>
 class _segment{
 public:
-    using frac = _frac<T>; using point = _vec<frac>;
+    using frac = decltype([]{
+        if constexpr(signed_integral<T>) return _frac<T>();
+        else return T();
+    }());
+    using point = _vec<T>; using exact = _vec<frac>;
     enum class kind{ none, touch, cross, overlap };
     class result{
     public:
-        kind type = kind::none; point l, r;
+        kind type = kind::none; exact l, r;
         bool intersects() const{ return type != kind::none; }
         bool touches() const{ return type == kind::touch; }
         bool proper() const{ return type == kind::cross; }
@@ -895,6 +899,42 @@ private:
         if(a.get_x() != b.get_x()) return a.get_x() < b.get_x();
         return a.get_y() < b.get_y();
     }
+
+    int side(const point& p) const{
+        T c = direction().cross(p - a);
+        return (c > 0) - (c < 0);
+    }
+
+    kind classify(const _segment& ot, result* out) const{
+        int a1 = side(ot.a), a2 = side(ot.b);
+        if(a1 * a2 > 0) return kind::none;
+        int b1 = ot.side(a), b2 = ot.side(b);
+        if(b1 * b2 > 0) return kind::none;
+
+        if(!a1 && !a2 && !b1 && !b2){
+            auto [l1, r1] = minmax(a, b, less);
+            auto [l2, r2] = minmax(ot.a, ot.b, less);
+            const auto& l = max(l1, l2, less), &r = min(r1, r2, less);
+            if(less(r, l)) return kind::none;
+            if(out){ out->l = exact(l); out->r = exact(r); }
+            return l == r ? kind::touch : kind::overlap;
+        }
+
+        if(!a1 || !a2 || !b1 || !b2){
+            if(out){
+                const auto& p = !a1 ? ot.a : !a2 ? ot.b : !b1 ? a : b;
+                out->l = out->r = exact(p);
+            }
+            return kind::touch;
+        }
+
+        if(out){
+            auto u = direction(), v = ot.direction();
+            frac t = frac((ot.a - a).cross(v)) / u.cross(v);
+            out->l = out->r = exact(a) + exact(u) * t;
+        }
+        return kind::cross;
+    }
 public:
     _segment() = default;
     _segment(const point& a, const point& b) : a(a), b(b){}
@@ -902,68 +942,58 @@ public:
     const point& end() const{ return b; }
 
     point direction() const{ return b - a; }
-    point midpoint() const{ return (a + b) / 2; }
-    frac length2() const{ return a.dist2(b); }
+    exact midpoint() const{ return exact(a + b) / 2; }
+    T length2() const{ return a.dist2(b); }
     ld length() const{ return a.dist(b); }
 
-    bool contains(const point& p) const{
-        auto w = p - a;
-        return direction().cross(w) == 0 && w.dot(p - b) <= 0;
+    template <class U = T> requires (same_as<U, T> || same_as<U, frac>)
+    bool contains(const _vec<U>& p) const{
+        auto [lx, rx] = minmax(a.get_x(), b.get_x());
+        auto [ly, ry] = minmax(a.get_y(), b.get_y());
+        if(p.get_x() < lx || p.get_x() > rx || p.get_y() < ly || p.get_y() > ry) return false;
+        return _vec<U>(direction()).cross(p - _vec<U>(a)) == 0;
     }
 
-    point project(const point& p) const{
+    exact project(const point& p) const{
         auto v = direction();
-        frac d2 = v.norm2();
-        if(d2 == 0) return a;
-
-        frac t = (p - a).dot(v);
-        if(t <= 0) return a;
-        if(t >= d2) return b;
-        return a + v * (t / d2);
+        T d2 = v.norm2();
+        if(d2 == 0) return exact(a);
+        T t = (p - a).dot(v);
+        if(t <= 0) return exact(a);
+        if(t >= d2) return exact(b);
+        return exact(a) + exact(v) * (frac(t) / d2);
     }
 
     frac dist2(const point& p) const{
         auto v = direction(), w = p - a;
-        frac t = w.dot(v);
+        T t = w.dot(v);
         if(t <= 0) return w.norm2();
-        frac d2 = v.norm2();
+        T d2 = v.norm2();
         if(t >= d2) return b.dist2(p);
 
         frac c = v.cross(w);
-        return c * c / d2;
+        return c * (c / d2);
     }
 
     ld dist(const point& p) const{ return sqrtl((ld)dist2(p)); }
 
+    kind relation(const _segment& ot) const{ return classify(ot, nullptr); }
+    bool intersects(const _segment& ot) const{ return relation(ot) != kind::none; }
+
     result intersect(const _segment& ot) const{
-        auto u = direction(), v = ot.direction();
-        auto w = ot.a - a;
-        frac d = u.cross(v);
-
-        if(d == 0){
-            if(u.cross(w) != 0 || v.cross(w) != 0) return {};
-
-            auto [l1, r1] = minmax(a, b, less);
-            auto [l2, r2] = minmax(ot.a, ot.b, less);
-            auto l = max(l1, l2, less), r = min(r1, r2, less);
-            if(less(r, l)) return {};
-            return {l == r ? kind::touch : kind::overlap, l, r};
-        }
-
-        frac t = w.cross(v) / d, s = w.cross(u) / d;
-        if(t < 0 || t > 1 || s < 0 || s > 1) return {};
-
-        auto p = a + u * t;
-        if(t == 0 || t == 1 || s == 0 || s == 1) return {kind::touch, p, p};
-        return {kind::cross, p, p};
+        result ret;
+        ret.type = classify(ot, &ret);
+        return ret;
     }
 
-    frac dist2(const _segment& ot) const{
-        if(intersect(ot).intersects()) return 0;
+    template <same_as<_segment> S>
+    frac dist2(const S& ot) const{
+        if(intersects(ot)) return 0;
         return min({dist2(ot.a), dist2(ot.b), ot.dist2(a), ot.dist2(b)});
     }
 
-    ld dist(const _segment& ot) const{ return sqrtl((ld)dist2(ot)); }
+    template <same_as<_segment> S>
+    ld dist(const S& ot) const{ return sqrtl((ld)dist2(ot)); }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#polygon

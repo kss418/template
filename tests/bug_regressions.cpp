@@ -3330,35 +3330,37 @@ void check_circle(){
     CHECK(c.contains({1,0}) && !c.contains({F(11,10),0}));
 }
 
-void check_segment(){
-    using S=geometry::_segment<>;using P=S::point;using F=S::frac;
+template<class T>
+void check_segment_type(){
+    using S=geometry::_segment<T>;using P=typename S::point;
+    using E=typename S::exact;using F=typename S::frac;
     using Pair=geometry::pll;
+    static_assert(same_as<P,geometry::_vec<T>> && same_as<E,geometry::_vec<F>>);
+    static_assert(same_as<decltype(S().length2()),T> && same_as<decltype(S().midpoint()),E>);
+    static_assert(same_as<decltype(S().project(P())),E> && same_as<decltype(S().dist2(P())),F>);
     const S zero,diag({0,0},{2,1}),vertical({1,-2},{1,3});
-    CHECK(zero.start()==P() && zero.end()==P() && zero.project({4,3})==P());
+    CHECK(zero.start()==P() && zero.end()==P() && zero.project({4,3})==E());
     CHECK(zero.dist2({3,4})==25 && zero.dist({3,4})==5);
-    CHECK(diag.direction()==P(2,1) && diag.midpoint()==P(1,F(1,2)));
+    CHECK(diag.direction()==P(2,1) && diag.midpoint()==E(1,F(1,2)));
     CHECK(diag.length2()==5 && fabsl(diag.length()-sqrtl(5))<1e-15L);
-    CHECK(diag.project({1,0})==P(F(4,5),F(2,5)) && diag.dist2({1,0})==F(1,5));
+    CHECK(diag.project({1,0})==E(F(4,5),F(2,5)) && diag.dist2({1,0})==F(1,5));
     auto cross=diag.intersect(vertical);
     CHECK(cross.proper() && cross.l==diag.midpoint() && cross.l==cross.r);
-    const S half({F(1,2),1},{F(3,2),1}),above({1,3},{1,4});
-    CHECK(half.dist2(above)==4 && above.dist(half)==2);
-    auto overlap=vertical.intersect(S({1,F(5,2)},{1,F(-1,2)}));
-    CHECK(overlap.overlaps() && overlap.l==P(1,F(-1,2)) && overlap.r==P(1,F(5,2)));
     vector<Pair> points;
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)points.emplace_back(i,j);
-    auto pt=[](Pair p){return P(p.first,p.second);};
+    auto pt=[](Pair p){return P(T(p.first),T(p.second));};
     for(auto a:points)for(auto b:points){
         S s(pt(a),pt(b));
         for(auto c:points){
-            P p=pt(c),q=s.project(p);
+            P p=pt(c);E q=s.project(p);
             CHECK(s.contains(p)==geometry::_li::on_segment(a,b,c));
-            CHECK(s.contains(q) && s.dist2(p)==p.dist2(q));
-            CHECK((p-q).dot(s.start()-q)<=0 && (p-q).dot(s.end()-q)<=0);
+            CHECK(s.contains(q) && s.dist2(p)==E(p).dist2(q));
+            CHECK((E(p)-q).dot(E(s.start())-q)<=0 && (E(p)-q).dot(E(s.end())-q)<=0);
             for(auto d:points){
                 S t(pt(c),pt(d));
                 auto hit=s.intersect(t),rev=t.intersect(s);
                 auto ref=geometry::_li::intersect(a,b,c,d);
+                CHECK(s.relation(t)==hit.type && s.intersects(t)==ref.intersects());
                 CHECK(hit.intersects()==ref.intersects() && hit.touches()==ref.touches());
                 CHECK(hit.proper()==ref.proper() && hit.overlaps()==ref.overlaps());
                 CHECK(hit.type==rev.type && hit.l==rev.l && hit.r==rev.r);
@@ -3371,6 +3373,25 @@ void check_segment(){
             }
         }
     }
+}
+
+void check_segment(){
+    using S=geometry::_segment<>;using F=S::frac;using Q=geometry::_segment<F>;using P=Q::point;
+    static_assert(same_as<S::frac,geometry::_frac<>> && same_as<Q::frac,F>);
+    check_segment_type<__int128_t>();
+    check_segment_type<F>();
+    const Q half({F(1,2),1},{F(3,2),1}),above({1,3},{1,4}),vertical({1,-2},{1,3});
+    CHECK(half.dist2(above)==4 && above.dist(half)==2);
+    auto overlap=vertical.intersect(Q({1,F(5,2)},{1,F(-1,2)}));
+    CHECK(overlap.overlaps() && overlap.l==P(1,F(-1,2)) && overlap.r==P(1,F(5,2)));
+    const Q a({0,0},{F(1,2),F(1,3)}),b({0,F(1,3)},{F(1,2),0});
+    CHECK(a.relation(b)==Q::kind::cross && a.intersect(b).l==P(F(1,4),F(1,6)));
+    CHECK(a.project({F(1,2),0})==P(F(9,26),F(3,13)) && a.dist2({F(1,2),0})==F(1,13));
+    const S wide({LLONG_MIN,0},{LLONG_MAX,0}),tall({0,LLONG_MIN},{0,LLONG_MAX});
+    CHECK(wide.intersects(tall) && wide.relation(tall)==S::kind::cross && wide.dist2(tall)==0);
+    CHECK(!S({LLONG_MIN,0},{LLONG_MIN+1,0}).contains({LLONG_MAX,0}));
+    const geometry::_segment<long long> small({0,0},{2,1});
+    CHECK(small.dist2({1,0})==geometry::_frac<long long>(1,5));
 }
 
 template<class G>

@@ -572,7 +572,9 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 `_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L880) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
-`frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 외적의 제곱과 분수 비교의 교차 곱을 포함한 모든 중간값이 `T` 범위에 들어야 한다. `M`은 분수 연산에서 `gcd`에 넘기는 정수의 최대 크기다.
+`point`는 입력 좌표 `_vec<T>`, `exact`는 분수 좌표 `_vec<frac>`이다. 기본값 `_segment<>`는 `i128` 좌표를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, 분수 좌표 `_segment<_frac<>>`에서는 `point`와 `exact`가 같다.
+
+좌표 차이, 외적, 분수 비교의 교차 곱 등 모든 중간값은 기반 정수 타입 범위에 들어야 한다. 표는 정수 좌표 기준이다. 분수 좌표에서는 약분이 필요한 연산에 `O(log M)`이 걸린다. `M`은 `gcd`에 넘기는 정수의 최대 크기다.
 
 ### Segment API
 
@@ -580,18 +582,20 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 | --- | --- | --- |
 | `_segment()`, `_segment(const point& a, const point& b)` | 기본값은 원점 하나다. `a == b`인 점 선분도 허용한다. | `O(1)` |
 | `start()`, `end()` | 입력 순서대로 양 끝점을 `const point&`로 반환한다. | `O(1)` |
-| `direction()` | 방향 벡터 `b - a`를 반환한다. | `O(log M)` |
-| `midpoint()` | 중점을 `point`로 반환한다. | `O(log M)` |
-| `length2()`, `length()` | 길이의 제곱은 `frac`, 길이는 `ld`로 반환한다. | `O(log M)` |
-| `contains(const point& p)` | `p`가 끝점을 포함한 선분 위에 있으면 `true`다. | `O(log M)` |
-| `project(const point& p)` | 선분에서 `p`에 가장 가까운 점을 반환한다. 수선의 발이 선분 밖이면 가까운 끝점을 반환한다. | `O(log M)` |
+| `direction()` | 방향 벡터 `b - a`를 `point`로 반환한다. | `O(1)` |
+| `midpoint()` | 중점을 `exact`로 반환한다. | `O(log M)` |
+| `length2()`, `length()` | 길이의 제곱은 `T`, 길이는 `ld`로 반환한다. | `O(1)` |
+| `contains(const point& p)` | 끝점을 포함해 선분 위에 있으면 `true`다. `exact`로 구한 교점도 검사할 수 있다. | `O(1)`, 분수 입력은 `O(log M)` |
+| `project(const point& p)` | 선분에서 `p`에 가장 가까운 점을 `exact`로 반환한다. 수선의 발이 선분 밖이면 가까운 끝점을 반환한다. | `O(log M)` |
 | `dist2(const point& p)`, `dist(const point& p)` | 점과 선분 사이의 최단 거리 제곱은 `frac`, 거리는 `ld`로 반환한다. | `O(log M)` |
 | `dist2(const _segment& ot)`, `dist(const _segment& ot)` | 두 선분 사이의 최단 거리 제곱은 `frac`, 거리는 `ld`로 반환한다. 만나면 `0`이다. | `O(log M)` |
+| `relation(const _segment& ot)` | 교점 좌표를 계산하지 않고 교차 유형 `kind`를 반환한다. | `O(1)` |
+| `intersects(const _segment& ot)` | 공통점이 하나라도 있으면 `true`다. | `O(1)` |
 | `intersect(const _segment& ot)` | 교차 유형과 좌표를 `result`로 반환한다. | `O(log M)` |
 
 ### Result API
 
-`intersects()`는 공통점이 하나라도 있으면 `true`다. 모든 판정은 `O(1)`이다.
+`l`과 `r`은 `exact`다. `result::intersects()`는 공통점이 하나라도 있으면 `true`다. 모든 판정은 `O(1)`이다.
 
 | `type` | 판정 | `l`, `r` |
 | --- | --- | --- |
@@ -604,23 +608,25 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ```cpp
 using S = _segment<>;
-using P = S::point;
 using F = S::frac;
-
-S s({0, 0}, {2, 1});
-assert(s.project({3, 2}) == s.end()); // 수선의 발이 선분 밖
+S s({0, 0}, {2, 1}), t({1, -1}, {1, 2});
+assert(s.intersects(t) && s.relation(t) == S::kind::cross);
+assert(s.project({3, 2}) == S::exact(s.end())); // 수선의 발이 선분 밖
 assert(s.dist2({1, 0}) == F(1, 5));
 
-auto hit = s.intersect(S({1, -1}, {1, 2}));
-assert(hit.proper() && hit.l == P(1, F(1, 2)));
+auto hit = s.intersect(t);
+assert(hit.proper() && hit.l == S::exact(1, F(1, 2)));
+assert(s.contains(hit.l));
 
-auto part = s.intersect(S({4, 2}, {1, F(1, 2)})); // 역순으로 입력
-assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
+using Q = _segment<F>;
+Q a({0, 0}, {2, 1}), b({4, 2}, {1, F(1, 2)});
+auto part = a.intersect(b);
+assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 ```
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L971) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1001) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 
