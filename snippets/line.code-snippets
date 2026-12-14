@@ -33,6 +33,17 @@
     "    const _frac<T>& intercept() const{ assert(!vert); return b; } // O(1)",
     "    T vertical_x() const{ assert(vert); return x; } // O(1)",
     "",
+    "    _vec<T> direction() const{ // O(1)",
+    "        if(vert) return {0, 1};",
+    "        return {a.den(), a.num()};",
+    "    }",
+    "",
+    "    _vec<ld> project(const _vec<ld>& p) const{ // O(1)",
+    "        if(vert) return {(ld)x, p.get_y()};",
+    "        _vec<ld> base(0, (ld)b);",
+    "        return base + (p - base).project(_vec<ld>(direction()));",
+    "    }",
+    "",
     "    _frac<T> f(const _frac<T>& x) const{",
     "        assert(!vert);",
     "        return a * x + b;",
@@ -70,6 +81,6 @@
     "    bool same(const _line& ot) const{ return relation(ot) == relation_type::coincident; } // O(1)",
     "};"
   ],
-  "description": "Exact lines over signed_integral T (default i128), using _frac<T>. Requires >>frac. Construct from two distinct pair<T,T> points or a slope and an integer point; all remaining coordinate and fraction arithmetic must fit T. is_vertical() identifies vertical lines; slope()/intercept()/f() require a nonvertical line, vertical_x() requires a vertical line. relation() returns relation_type::point/parallel/coincident. contains() accepts fraction-coordinate pairs and convertible integer-coordinate pairs. intersect(other) returns optional<pair<_frac<T>, _frac<T>>>: coordinates for a unique intersection, nullopt for parallel or coincident lines; same() tests coincidence."
+  "description": "Exact lines over signed_integral T (default i128), using _frac<T>. Requires >>frac and >>vec. direction() returns a reduced direction independent of input order. project(p) returns the perpendicular foot as _vec<ld>. Construct from two distinct pair<T,T> points or a slope and an integer point; all remaining coordinate and fraction arithmetic must fit T. is_vertical() identifies vertical lines; slope()/intercept()/f() require a nonvertical line, vertical_x() requires a vertical line. relation() returns relation_type::point/parallel/coincident. contains() accepts fraction-coordinate pairs and convertible integer-coordinate pairs. intersect(other) returns optional<pair<_frac<T>, _frac<T>>>: coordinates for a unique intersection, nullopt for parallel or coincident lines; same() tests coincidence."
 }
 }

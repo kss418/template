@@ -2204,6 +2204,12 @@ void check_line_extended_type(){
     static_assert(same_as<decltype(declval<const line&>().slope()),const frac&>);
     static_assert(same_as<decltype(declval<const line&>().vertical_x()),T>);
     static_assert(same_as<decltype(declval<const line&>().f(frac())),frac>);
+    using vec=geometry::_vec<T>;using real=geometry::_vec<long double>;
+    static_assert(same_as<decltype(declval<const line&>().direction()),vec>);
+    static_assert(same_as<decltype(declval<const line&>().project(real())),real>);
+    const line slope(frac(-2,3),point{1,2});
+    CHECK(slope.direction()==vec(3,-2));
+    CHECK(slope.project({3,5}).dist(real(1,2))<1e-12L);
     line zero;CHECK(zero.contains({0,0}) && !zero.contains({0,1}));
     CHECK(zero.relation(zero)==kind::coincident);
     vector<point> points;for(int px=-1;px<=1;++px)for(int py=-1;py<=1;++py)points.push_back({px,py});
@@ -2212,6 +2218,16 @@ void check_line_extended_type(){
     for(auto [p,q]:ends){
         const line first(p,q);auto [a,b,c]=coefficients(p,q);
         CHECK(first.contains(p) && first.contains(q));
+        auto dir=first.direction();
+        CHECK(dir==line(q,p).direction());
+        CHECK(first.is_vertical()?dir==vec(0,1):dir.get_x()>0);
+        CHECK(dir==dir.reduce() && a*dir.get_x()+b*dir.get_y()==0);
+        for(real u:{real(1.25L,-2.5L),real(p),real(0,0)}){
+            auto foot=first.project(u);
+            CHECK(fabsl(a*foot.get_x()+b*foot.get_y()+c)<1e-12L);
+            CHECK(fabsl((u-foot).dot(real(dir)))<1e-12L);
+            CHECK(first.project(foot).dist(foot)<1e-12L);
+        }
         for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)CHECK(first.contains(point{T(px),T(py)})==(a*px+b*py+c==0));
         for(int px=-3;px<=3;++px)for(int py=-3;py<=3;++py){
             pair<frac,frac> v{frac(px,2),frac(py,2)};CHECK(first.contains(v)==(a*px+b*py+2*c==0));

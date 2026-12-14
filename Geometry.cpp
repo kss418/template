@@ -374,6 +374,78 @@ namespace _area{
     }
 }
 
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#vec
+template <class T = i128>
+class _vec{
+private:
+    T x, y;
+public:
+    _vec(T x = 0, T y = 0) : x(x), y(y){}
+    _vec(pair<T, T> p) : _vec(p.x, p.y){}
+    _vec(pair<T, T> a, pair<T, T> b) : _vec(b.x - a.x, b.y - a.y){}
+
+    template <class U>
+    explicit _vec(const _vec<U>& v) : x((T)v.get_x()), y((T)v.get_y()){}
+
+    const T& get_x() const{ return x; }
+    const T& get_y() const{ return y; }
+
+    operator pair<T, T>() const{ return {x, y}; }
+
+    _vec& operator+=(const _vec& v){ x += v.x; y += v.y; return *this; }
+    _vec& operator-=(const _vec& v){ x -= v.x; y -= v.y; return *this; }
+    _vec& operator*=(T k){ x *= k; y *= k; return *this; }
+    _vec& operator/=(T k){ x /= k; y /= k; return *this; }
+
+    friend _vec operator+(_vec a, const _vec& b){ return a += b; }
+    friend _vec operator-(_vec a, const _vec& b){ return a -= b; }
+    friend _vec operator*(_vec a, T k){ return a *= k; }
+    friend _vec operator*(T k, _vec a){ return a *= k; }
+    friend _vec operator/(_vec a, T k){ return a /= k; }
+
+    _vec operator-() const{ return {-x, -y}; }
+    bool operator==(const _vec& v) const = default;
+
+    T dot(const _vec& v) const{ return x * v.x + y * v.y; }
+    T cross(const _vec& v) const{ return x * v.y - y * v.x; }
+    T norm2() const{ return dot(*this); }
+    ld norm() const{ return hypotl((ld)x, (ld)y); }
+
+    T dist2(const _vec& v) const{ return (*this - v).norm2(); }
+    ld dist(const _vec& v) const{ return (*this - v).norm(); }
+
+    _vec<ld> unit() const{
+        ld len = norm();
+        if(!len) return {};
+        return _vec<ld>(*this) / len;
+    }
+
+    _vec reduce() const requires signed_integral<T>{
+        T g = gcd(x, y);
+        return g ? *this / g : _vec();
+    }
+
+    _vec perp() const{ return {-y, x}; }
+
+    _vec<ld> rotate(ld rad) const{
+        ld cs = cosl(rad), sn = sinl(rad);
+        return {(ld)x * cs - (ld)y * sn, (ld)x * sn + (ld)y * cs};
+    }
+
+    ld angle() const{ return atan2l((ld)y, (ld)x); }
+    ld angle(const _vec& v) const{ return fabsl(signed_angle(v)); }
+    ld signed_angle(const _vec& v) const{ return atan2l((ld)cross(v), (ld)dot(v)); }
+
+    bool parallel(const _vec& v) const{ return cross(v) == 0; }
+    bool orthogonal(const _vec& v) const{ return dot(v) == 0; }
+
+    _vec project(const _vec& v) const requires (!integral<T>){
+        T d = v.norm2();
+        if(d == 0) return {};
+        return v * (dot(v) / d);
+    }
+};
+
 //LINE
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#line
 template <signed_integral T = i128>
@@ -405,6 +477,17 @@ public:
     const _frac<T>& slope() const{ assert(!vert); return a; } // O(1)
     const _frac<T>& intercept() const{ assert(!vert); return b; } // O(1)
     T vertical_x() const{ assert(vert); return x; } // O(1)
+
+    _vec<T> direction() const{ // O(1)
+        if(vert) return {0, 1};
+        return {a.den(), a.num()};
+    }
+
+    _vec<ld> project(const _vec<ld>& p) const{ // O(1)
+        if(vert) return {(ld)x, p.get_y()};
+        _vec<ld> base(0, (ld)b);
+        return base + (p - base).project(_vec<ld>(direction()));
+    }
 
     _frac<T> f(const _frac<T>& x) const{
         assert(!vert);
@@ -736,76 +819,4 @@ public:
     u64 less(u64 x) const{ return locate(x).first; } // O(max_bit)
     const array<u64, N>& get_basis() const{ return basis; } // O(1)
     int rank() const{ return rk; } // O(1)
-};
-
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#vec
-template <class T = i128>
-class _vec{
-private:
-    T x, y;
-public:
-    _vec(T x = 0, T y = 0) : x(x), y(y){}
-    _vec(pair<T, T> p) : _vec(p.x, p.y){}
-    _vec(pair<T, T> a, pair<T, T> b) : _vec(b.x - a.x, b.y - a.y){}
-
-    template <class U>
-    explicit _vec(const _vec<U>& v) : x((T)v.get_x()), y((T)v.get_y()){}
-
-    const T& get_x() const{ return x; }
-    const T& get_y() const{ return y; }
-
-    operator pair<T, T>() const{ return {x, y}; }
-
-    _vec& operator+=(const _vec& v){ x += v.x; y += v.y; return *this; }
-    _vec& operator-=(const _vec& v){ x -= v.x; y -= v.y; return *this; }
-    _vec& operator*=(T k){ x *= k; y *= k; return *this; }
-    _vec& operator/=(T k){ x /= k; y /= k; return *this; }
-
-    friend _vec operator+(_vec a, const _vec& b){ return a += b; }
-    friend _vec operator-(_vec a, const _vec& b){ return a -= b; }
-    friend _vec operator*(_vec a, T k){ return a *= k; }
-    friend _vec operator*(T k, _vec a){ return a *= k; }
-    friend _vec operator/(_vec a, T k){ return a /= k; }
-
-    _vec operator-() const{ return {-x, -y}; }
-    bool operator==(const _vec& v) const = default;
-
-    T dot(const _vec& v) const{ return x * v.x + y * v.y; }
-    T cross(const _vec& v) const{ return x * v.y - y * v.x; }
-    T norm2() const{ return dot(*this); }
-    ld norm() const{ return hypotl((ld)x, (ld)y); }
-
-    T dist2(const _vec& v) const{ return (*this - v).norm2(); }
-    ld dist(const _vec& v) const{ return (*this - v).norm(); }
-
-    _vec<ld> unit() const{
-        ld len = norm();
-        if(!len) return {};
-        return _vec<ld>(*this) / len;
-    }
-
-    _vec reduce() const requires signed_integral<T>{
-        T g = gcd(x, y);
-        return g ? *this / g : _vec();
-    }
-
-    _vec perp() const{ return {-y, x}; }
-
-    _vec<ld> rotate(ld rad) const{
-        ld cs = cosl(rad), sn = sinl(rad);
-        return {(ld)x * cs - (ld)y * sn, (ld)x * sn + (ld)y * cs};
-    }
-
-    ld angle() const{ return atan2l((ld)y, (ld)x); }
-    ld angle(const _vec& v) const{ return fabsl(signed_angle(v)); }
-    ld signed_angle(const _vec& v) const{ return atan2l((ld)cross(v), (ld)dot(v)); }
-
-    bool parallel(const _vec& v) const{ return cross(v) == 0; }
-    bool orthogonal(const _vec& v) const{ return dot(v) == 0; }
-
-    _vec project(const _vec& v) const requires (!integral<T>){
-        T d = v.norm2();
-        if(d == 0) return {};
-        return v * (dot(v) / d);
-    }
 };
