@@ -2174,7 +2174,7 @@ void check_line_same(){
     geometry::_line<> diagonal(P{0,0},P{2,1}),vertical(P{3,0},P{3,1});
     auto intersection=diagonal.intersect(vertical);CHECK(intersection.has_value());CHECK(*intersection==make_pair(frac(3),frac(3,2)));
     intersection=vertical.intersect(diagonal);CHECK(intersection.has_value());CHECK(*intersection==make_pair(frac(3),frac(3,2)));
-    wide big=wide(1)<<70;geometry::_line<> steep(frac(big+1,2),P{0,1});
+    wide big=wide(1)<<70;auto steep=geometry::_line<>::from_slope(frac(big+1,2),P{0,1});
     CHECK(steep.f(frac(2))==big+2);CHECK(steep.slope()==frac(big+1,2) && steep.intercept()==1);
     geometry::_line<> large(P{0,4000000000LL},P{4000000000LL,0});
     CHECK(large.f(frac(1))==3999999999LL);CHECK(large.slope()==-1 && large.intercept()==4000000000LL);
@@ -2199,7 +2199,7 @@ template<signed_integral T>
 void check_line_extended_type(){
     using line=geometry::_line<T>;using frac=geometry::_frac<T>;using point=pair<T,T>;using wide=__int128_t;
     using kind=typename line::relation_type;
-    static_assert(same_as<decltype(&line::intersect),optional<pair<frac,frac>>(line::*)(const line&)const>);
+    static_assert(same_as<decltype(&line::intersect),optional<geometry::_vec<frac>>(line::*)(const line&)const>);
     static_assert(!line_public_storage<line>);
     static_assert(same_as<decltype(declval<const line&>().slope()),const frac&>);
     static_assert(same_as<decltype(declval<const line&>().vertical_x()),T>);
@@ -2207,9 +2207,16 @@ void check_line_extended_type(){
     using vec=geometry::_vec<T>;using real=geometry::_vec<long double>;
     static_assert(same_as<decltype(declval<const line&>().direction()),vec>);
     static_assert(same_as<decltype(declval<const line&>().project(real())),real>);
-    const line slope(frac(-2,3),point{1,2});
+    const auto slope=line::from_slope(frac(-2,3),point{1,2});
     CHECK(slope.direction()==vec(3,-2));
-    CHECK(slope.project({3,5}).dist(real(1,2))<1e-12L);
+    CHECK(slope.project({3,5})==geometry::_vec<frac>(1,2));
+    using exact=geometry::_vec<frac>;
+    const line diagonal_test({0,0},{2,1});
+    CHECK(diagonal_test.project({1,0})==exact(frac(4,5),frac(2,5)));
+    CHECK(diagonal_test.dist2({1,0})==frac(1,5));
+    CHECK(diagonal_test.reflect({1,0})==exact(frac(3,5),frac(4,5)));
+    CHECK(diagonal_test.side({1,0})==-1 && diagonal_test.side({1,1})==1);
+    CHECK(line({0,0},{0,-1}).side({-1,0})==1);
     line zero;CHECK(zero.contains({0,0}) && !zero.contains({0,1}));
     CHECK(zero.relation(zero)==kind::coincident);
     vector<point> points;for(int px=-1;px<=1;++px)for(int py=-1;py<=1;++py)points.push_back({px,py});
@@ -2222,11 +2229,23 @@ void check_line_extended_type(){
         CHECK(dir==line(q,p).direction());
         CHECK(first.is_vertical()?dir==vec(0,1):dir.get_x()>0);
         CHECK(dir==dir.reduce() && a*dir.get_x()+b*dir.get_y()==0);
+        const point at{2,3};
+        auto along=first.parallel(at),normal=first.perpendicular(at);
+        CHECK(along.contains(at) && normal.contains(at));
+        CHECK(along.direction()==dir && normal.direction().orthogonal(dir));
+        CHECK(first.intersect(normal)==first.project(vec(at)));
+        exact v(frac(1,2),frac(-2,3)),foot=first.project(v);
+        CHECK(first.contains(foot) && first.side(foot)==0);
+        CHECK(first.reflect(first.reflect(v))==v && first.reflect(v)+v==foot*2);
+        CHECK(first.dist2(v)==v.dist2(foot));
+        CHECK(fabsl(first.dist(v)-real(v).dist(real(foot)))<1e-12L);
         for(real u:{real(1.25L,-2.5L),real(p),real(0,0)}){
             auto foot=first.project(u);
             CHECK(fabsl(a*foot.get_x()+b*foot.get_y()+c)<1e-12L);
             CHECK(fabsl((u-foot).dot(real(dir)))<1e-12L);
             CHECK(first.project(foot).dist(foot)<1e-12L);
+            CHECK(first.reflect(first.reflect(u)).dist(u)<1e-12L);
+            CHECK(fabsl(first.dist2(u)-u.dist2(foot))<1e-12L);
         }
         for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)CHECK(first.contains(point{T(px),T(py)})==(a*px+b*py+c==0));
         for(int px=-3;px<=3;++px)for(int py=-3;py<=3;++py){
@@ -2243,7 +2262,7 @@ void check_line_extended_type(){
             CHECK(reverse.has_value()==(expected==kind::point));
             if(expected==kind::point){
                 CHECK(result==reverse && first.contains(*result) && second.contains(*result));
-                wide nx=result->first.num(),dx=result->first.den(),ny=result->second.num(),dy=result->second.den();
+                wide nx=result->get_x().num(),dx=result->get_x().den(),ny=result->get_y().num(),dy=result->get_y().den();
                 CHECK(a*nx*dy+b*ny*dx+c*dx*dy==0 && d*nx*dy+e*ny*dx+f*dx*dy==0);
             }
         }
