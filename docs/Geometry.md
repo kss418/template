@@ -532,3 +532,54 @@ other.insert(1);
 basis.merge(other);
 assert(basis.rank() == 3 && basis.kth(7) == 7);
 ```
+
+## Vec
+
+`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L743) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
+
+### Vec API
+
+각 연산은 상수 번의 좌표 연산을 사용한다. 중간 계산도 `T` 범위에 들어야 한다. 각도는 라디안이며 반시계 방향이 양수다.
+
+| 함수·연산 | 동작 |
+| --- | --- |
+| `_vec(T x = 0, T y = 0)` | 좌표 `(x, y)`로 생성한다. |
+| `_vec(pair<T, T> p)`, `operator pair<T, T>()` | 좌표 쌍과 벡터를 서로 변환한다. |
+| `_vec(pair<T, T> a, pair<T, T> b)` | `a`에서 `b`로 향하는 벡터 `b - a`를 만든다. |
+| `explicit _vec(const _vec<U>& v)` | 두 성분을 각각 `T`로 명시적으로 변환한다. |
+| `get_x()`, `get_y()` | 각 성분을 `const T&`로 반환한다. |
+| `+`, `-`, `+=`, `-=`, `-v`, `==` | 벡터의 합, 차, 부호 반전, 성분별 동등 비교를 지원한다. |
+| `v * k`, `k * v`, `v / k`, `*=`, `/=` | 스칼라를 `T`로 변환해 계산한다. 나누는 값은 0이 아니어야 한다. 실수 배율이 필요하면 먼저 벡터를 `_vec<ld>`로 변환한다. |
+| `dot(const _vec& v)`, `cross(const _vec& v)` | 내적과 2차원 외적을 각각 `T`로 반환한다. |
+| `norm2()`, `dist2(const _vec& v)` | 길이의 제곱과 두 좌표 사이 거리의 제곱을 `T`로 반환한다. |
+| `norm()`, `dist(const _vec& v)` | 길이와 두 좌표 사이 거리를 `ld`로 반환한다. |
+| `unit()` | 같은 방향의 단위 벡터를 `_vec<ld>`로 반환한다. 영벡터면 영벡터를 반환한다. |
+| `reduce()` | 부호 있는 정수 좌표를 최대공약수로 나눠 방향을 유지한다. 영벡터는 그대로 반환한다. 각 성분의 절댓값이 `T`에 들어야 한다. |
+| `perp()` | 반시계로 90도 회전한 `(-y, x)`를 `_vec<T>`로 반환한다. |
+| `rotate(ld rad)` | `rad`만큼 회전한 벡터를 `_vec<ld>`로 반환한다. |
+| `angle()` | 양의 x축 기준 방향각을 `[-π, π]`로 반환한다. |
+| `angle(const _vec& v)` | 두 벡터 사이의 작은 각을 `[0, π]`로 반환한다. |
+| `signed_angle(const _vec& v)` | 현재 벡터에서 `v`로 가는 회전각을 `[-π, π]`로 반환한다. 각도 조회에는 영벡터를 사용하지 않는다. |
+| `parallel(const _vec& v)`, `orthogonal(const _vec& v)` | 외적과 내적이 각각 정확히 0인지 판정한다. 영벡터와는 둘 다 `true`다. |
+| `project(const _vec& v)` | 현재 벡터를 `v` 방향으로 정사영한 `_vec<T>`를 반환한다. `v`가 영벡터면 영벡터를 반환한다. 정수 타입에서는 호출할 수 없다. |
+
+### 사용 예시
+
+```cpp
+_vec<> a(1, 0), b(2, 3);
+assert(b.perp() == _vec<>(-3, 2));
+assert(b.orthogonal(b.perp()));
+
+auto p = _vec<ld>(a).project(_vec<ld>(b)); // 실수 정사영
+assert(fabsl(p.get_x() - 4.0L / 13) < 1e-12L);
+```
+
+분수 좌표를 쓸 때는 `>>frac`도 추가한다.
+
+```cpp
+using F = _frac<>;
+_vec<F> u(1, 0), v(2, 3);
+auto q = u.project(v); // (u · v) / (v · v) 배의 v
+assert(q == _vec<F>(F(4, 13), F(6, 13)));
+assert((u - q).orthogonal(v));
+```

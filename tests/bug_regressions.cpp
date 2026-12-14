@@ -3184,6 +3184,48 @@ void check_gauss(){
     CHECK(g.ret().get_value().empty());
 }
 
+template<class V>
+concept vec_projectable=requires(const V& a){ { a.project(a) } -> same_as<V>; };
+
+template<class V>
+concept vec_reducible=requires(const V& a){ { a.reduce() } -> same_as<V>; };
+
+void check_vec(){
+    using V=geometry::_vec<>;
+    using R=geometry::_vec<long double>;
+    using F=geometry::_frac<>;
+    using Q=geometry::_vec<F>;
+    static_assert(!vec_projectable<V> && !vec_projectable<geometry::_vec<int>>);
+    static_assert(vec_projectable<R> && vec_projectable<Q>);
+    static_assert(vec_reducible<V> && !vec_reducible<R> && !vec_reducible<Q>);
+    static_assert(!is_convertible_v<V,R> && same_as<decltype(Q().unit()),R>);
+    using P=pair<__int128_t,__int128_t>;
+    const V a(P{1,2},P{4,6}),b(1,0);
+    CHECK(a==V(3,4) && a.get_x()==3 && a.get_y()==4);
+    CHECK(V(P(a))==a && 2*a-a==a && (a+a)/2==a && -a==V(-3,-4));
+    CHECK(a.norm2()==25 && a.norm()==5 && a.dist2(b)==20);
+    CHECK(a.dot(b)==3 && a.cross(b)==-4 && a.perp()==V(-4,3));
+    CHECK(a.orthogonal(a.perp()) && a.parallel(-a));
+    CHECK((-2*a).reduce()==-a && V().reduce()==V() && V().unit()==R());
+    const long double half=acosl(-1)/2;
+    CHECK(b.rotate(half).dist(R(0,1))<1e-12L && b.angle()==0);
+    CHECK(fabsl(b.signed_angle(V(0,-1))+half)<1e-12L);
+    CHECK(fabsl(b.angle(V(0,-1))-half)<1e-12L);
+    CHECK(a.unit().dist(R(0.6L,0.8L))<1e-12L);
+    CHECK(Q(b).project(Q(2,3))==Q(F(4,13),F(6,13)));
+    CHECK(Q(b).project(Q())==Q() && R(b).project(R())==R());
+    for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){
+        const Q u(F(i,2),F(j,3));
+        for(int k=-3;k<=3;k++)for(int l=-3;l<=3;l++){
+            if(!k && !l)continue;
+            const Q v(k,l),p=u.project(v);
+            CHECK(p.parallel(v) && (u-p).orthogonal(v));
+            CHECK(p.project(v)==p && u.project(-v)==p);
+            CHECK(R(u).project(R(v)).dist(R(p))<1e-12L);
+        }
+    }
+}
+
 void check_frac_api(){
     using frac=geometry::_frac<>;using wide=__int128_t;
     static_assert(!frac_public_parts<frac>);
@@ -3783,6 +3825,7 @@ void check_suffix_array_bytes(){
 int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
+        {"vec",check_vec},
         {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
