@@ -3211,6 +3211,11 @@ void check_vec(){
     using R=geometry::_vec<long double>;
     using F=geometry::_frac<>;
     using Q=geometry::_vec<F>;
+    static_assert(!is_invocable_v<multiplies<>,Q,long double> && !is_invocable_v<multiplies<>,double,Q>);
+    static_assert(!is_invocable_v<divides<>,Q,float>);
+    CHECK(Q(3,4)*F(1,2)==Q(F(3,2),2));
+    CHECK(2*Q(1,2)==Q(2,4) && Q(3,4)/2==Q(F(3,2),2));
+    CHECK(R(Q(3,4))*0.5L==R(1.5L,2));
     static_assert(!vec_projectable<V> && !vec_projectable<geometry::_vec<int>>);
     static_assert(vec_projectable<R> && vec_projectable<Q>);
     static_assert(vec_reducible<V> && !vec_reducible<R> && !vec_reducible<Q>);
@@ -3241,6 +3246,9 @@ void check_vec(){
         }
     }
 }
+
+template<class F,class A,class B>
+concept frac_settable=requires(F& f,A a,B b){f.set(a,b);};
 
 void check_frac_api(){
     using frac=geometry::_frac<>;using wide=__int128_t;
@@ -3282,6 +3290,13 @@ concept frac_integer=requires{typename geometry::_frac<T>;};
 template<signed_integral T>
 void check_frac_type(){
     using frac=geometry::_frac<T>;using wide=__int128_t;
+    static_assert(convertible_to<int,frac> && constructible_from<frac,unsigned,long long>);
+    static_assert(!constructible_from<frac,double> && !constructible_from<frac,int,long double> && !constructible_from<frac,float,int>);
+    static_assert(!frac_settable<frac,int,double> && !frac_settable<frac,long double,int>);
+    static_assert(!is_invocable_v<equal_to<>,frac,double> && !is_invocable_v<less<>,float,frac>);
+    static_assert(!is_invocable_v<plus<>,frac,long double> && !is_invocable_v<multiplies<>,double,frac>);
+    frac normalized; normalized.set(6u,-8LL);
+    CHECK(normalized==frac(-3,4) && 0>normalized && normalized<0 && frac(2)==2 && 2==frac(2));
     static_assert(is_constructible_v<long double,const frac&>);
     static_assert(!is_convertible_v<const frac&,long double>);
     static_assert(same_as<decltype(declval<const frac&>().num()),T> && same_as<decltype(declval<const frac&>().den()),T>);

@@ -119,8 +119,12 @@ class _frac{
 private:
     T p, q;
 public:
-    _frac(T p = 0, T q = 1){ set(p, q); }
-    void set(T p, T q){
+    template <integral A = T, integral B = T>
+    _frac(A p = 0, B q = 1){ set(p, q); }
+
+    template <integral A, integral B>
+    void set(A a, B b){
+        T p = a, q = b;
         assert(q);
         if(q < 0){ p = -p; q = -q; }
         if(!p){ this->p = 0; this->q = 1; return; }
@@ -183,7 +187,6 @@ public:
     }
 
     friend bool operator==(const _frac& a, const _frac& b) = default;
-    friend bool operator==(const _frac& a, T b){ return a.q == 1 && a.p == b; }
     friend auto operator<=>(const _frac& a, const _frac& b){ return a.p * b.q <=> b.p * a.q; }
 
     friend _frac operator+(_frac a, const _frac& b){ return a += b; }
