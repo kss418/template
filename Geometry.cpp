@@ -131,6 +131,7 @@ public:
     T num() const{ return p; }
     T den() const{ return q; }
     ld to_ld() const{ return (ld)p / (ld)q; }
+    explicit operator ld() const{ return to_ld(); }
     T floor() const{ return p / q - (p % q < 0); }
     T ceil() const{ return p / q + (p % q > 0); }
 

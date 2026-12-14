@@ -20,6 +20,7 @@
     "    T num() const{ return p; }",
     "    T den() const{ return q; }",
     "    ld to_ld() const{ return (ld)p / (ld)q; }",
+    "    explicit operator ld() const{ return to_ld(); }",
     "    T floor() const{ return p / q - (p % q < 0); }",
     "    T ceil() const{ return p / q + (p % q > 0); }",
     "",
@@ -80,6 +81,6 @@
     "    friend _frac operator/(_frac a, const _frac& b){ return a /= b; }",
     "};"
   ],
-  "description": "Normalized fractions over signed_integral T (default i128), with positive denominators. Use _frac<> for i128 or _frac<int> / _frac<ll> for other integer types. num()/den() read private components; set(p,q) normalizes with q!=0. Supports floor/ceil/to_ld/inv/unary minus, arithmetic and compound assignment, and integer/fraction comparisons through == and <=>. pow(u64 k) computes nonnegative integer powers by binary exponentiation; 0^0 is 1. Addition/subtraction reduce denominator gcds before multiplication; multiplication/division cross-cancel. Remaining intermediate calculations, including normalization/sign changes and comparison cross products, must fit T."
+  "description": "Normalized fractions over signed_integral T (default i128), with positive denominators. Use _frac<> for i128 or _frac<int> / _frac<ll> for other integer types. num()/den() read private components; set(p,q) normalizes with q!=0. Supports explicit conversion to ld, floor/ceil/to_ld/inv/unary minus, arithmetic and compound assignment, and integer/fraction comparisons through == and <=>. pow(u64 k) computes nonnegative integer powers by binary exponentiation; 0^0 is 1. Addition/subtraction reduce denominator gcds before multiplication; multiplication/division cross-cancel. Remaining intermediate calculations, including normalization/sign changes and comparison cross products, must fit T."
 }
 }

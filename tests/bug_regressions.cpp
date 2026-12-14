@@ -3224,6 +3224,8 @@ concept frac_integer=requires{typename geometry::_frac<T>;};
 template<signed_integral T>
 void check_frac_type(){
     using frac=geometry::_frac<T>;using wide=__int128_t;
+    static_assert(is_constructible_v<long double,const frac&>);
+    static_assert(!is_convertible_v<const frac&,long double>);
     static_assert(same_as<decltype(declval<const frac&>().num()),T> && same_as<decltype(declval<const frac&>().den()),T>);
     static_assert(same_as<decltype(declval<const frac&>().floor()),T> && same_as<decltype(declval<const frac&>().ceil()),T>);
     T maximum=numeric_limits<T>::max();
@@ -3242,6 +3244,7 @@ void check_frac_type(){
     vector<frac> values;
     for(long long p=-8;p<=8;++p)for(long long q=-4;q<=4;++q)if(q){
         frac v(p,q);verify(v,p,q);CHECK(v.floor()==(wide)floorl((long double)p/q));CHECK(v.ceil()==(wide)ceill((long double)p/q));
+        CHECK(static_cast<long double>(v)==v.to_ld());
         CHECK(fabsl(v.to_ld()-(long double)p/q)<1e-15L);
         CHECK(!v.num() || v.inv().inv()==v);
         values.push_back(v);
