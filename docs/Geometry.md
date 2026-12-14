@@ -642,6 +642,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 | `make(span<const point> arr)`, `make(span<const pll> arr)` | 꼭짓점을 교체한다. 같은 객체의 `ret()`을 입력으로 넘기지 않는다. | `O(n)` |
 | `add(const point& p)`, `add(const T& x, const T& y)` | 끝에 추가하고 0부터 시작하는 인덱스를 반환한다. | amortized `O(1)` |
 | `size()`, `operator[](int idx)`, `ret()` | 꼭짓점 수, 한 점의 상수 참조, 전체 벡터의 상수 참조를 각각 반환한다. | `O(1)` |
+| `begin()`, `end()` | 저장된 순서대로 꼭짓점을 순회하는 읽기 전용 반복자를 반환한다. | `O(1)` |
 | `it_edge(const F& f)` | 마지막 점에서 첫 점으로 이어지는 변까지 순서대로 `f(a, b)`를 호출한다. | `O(n)` |
 | `signed_area2()`, `area2()` | 부호 있는 넓이의 두 배와 그 절댓값을 각각 `T`로 반환한다. | `O(n)` |
 | `area()` | 정수 좌표에서도 넓이를 `frac`으로 반환한다. | `O(n)` |
@@ -664,6 +665,11 @@ vector<pll> v{{0, 0}, {0, 3}, {4, 3}, {4, 0}, {2, 0}, {0, 0}};
 G p(v);
 p.normalize(); // 닫는 점과 변 위의 (2, 0) 제거
 assert(p.size() == 4 && p.orientation() == -1);
+
+i128 sum = 0;
+for(const auto& pt : p) sum += pt.get_x();
+assert(sum == 8);
+
 assert(p.area2() == 24 && p.area() == 12 && p.perimeter() == 14);
 pll query{2, 1};
 assert(p.locate(G::point(query)) == G::location::inside);

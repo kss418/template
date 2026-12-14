@@ -1036,6 +1036,8 @@ public:
     int size() const{ return (int)v.size(); }
     const point& operator[](int idx) const{ return v[idx]; }
     const vector<point>& ret() const{ return v; }
+    auto begin() const{ return v.begin(); }
+    auto end() const{ return v.end(); }
 
     template <class F>
     void it_edge(const F& f) const{ // O(n)

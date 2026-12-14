@@ -3422,7 +3422,10 @@ geometry::_polygon<>::location polygon_location_oracle(const vector<geometry::pl
 template<class T>
 void check_polygon_normalize(){
     using G=geometry::_polygon<T>;using P=typename G::point;
+    static_assert(same_as<ranges::range_reference_t<G>,const P&>);
+    static_assert(same_as<ranges::range_reference_t<const G>,const P&>);
     G g;
+    CHECK(g.begin()==g.end());
     g.normalize();CHECK(g.size()==0);
     g.add(1,1);g.add(1,1);g.add(1,1);
     g.normalize();CHECK(g.size()==1 && g[0]==P(1,1));
@@ -3440,6 +3443,9 @@ void check_polygon_normalize(){
             g.normalize();
             CHECK(g.size()==6 && g.orientation()==dir && g.signed_area2()==area);
             CHECK(!g.is_convex() && !g.contains({1,2}) && g.contains({3,2}));
+            int idx=0;
+            for(const auto& pt:as_const(g))CHECK(&pt==&g[idx++]);
+            CHECK(idx==g.size());
             auto saved=g.ret();g.normalize();CHECK(g.ret()==saved);
             rotate(v.begin(),v.begin()+1,v.end());
         }
