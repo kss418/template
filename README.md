@@ -35,6 +35,7 @@
   - 2D Vector ([`_vec`](docs/Geometry.md#vec))
   - Circle ([`_circle`](docs/Geometry.md#circle))
   - Segment ([`_segment`](docs/Geometry.md#segment))
+  - Polygon ([`_polygon`](docs/Geometry.md#polygon))
 - `Graph.cpp`
   - LCA / Path Aggregation ([`_lca`](docs/Graph.md#lca), [`lca_policy`](docs/Graph.md#lca-policy), [`_lca_path`](docs/Graph.md#lca-path))
   - Virtual Tree ([`_vtree`](docs/Graph.md#virtual-tree))

@@ -692,3 +692,46 @@ assert(hit.proper() && hit.l == P(1, F(1, 2)));
 auto part = s.intersect(S({4, 2}, {1, F(1, 2)})); // 역순으로 입력
 assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
 ```
+
+## Polygon
+
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1032) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+
+`frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 분수 연산의 중간값은 `T` 범위에 들어야 한다. 꼭짓점 `n`개에 `O(n)` 공간을 쓴다. 표는 분수 연산을 상수 시간으로 보고, `M`은 변의 좌표 차이 중 가장 큰 절댓값이다.
+
+### Polygon API
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_polygon()`, `clear()` | 빈 다각형을 만들거나 모든 꼭짓점을 지운다. | `O(1)`, 삭제 `O(n)` |
+| `_polygon(span<const point> arr)`, `_polygon(span<const pll> arr)` | 분수 또는 정수 좌표로 생성한다. | `O(n)` |
+| `make(span<const point> arr)`, `make(span<const pll> arr)` | 꼭짓점을 교체한다. 같은 객체의 `ret()`을 입력으로 넘기지 않는다. | `O(n)` |
+| `add(const point& p)`, `add(const frac& x, const frac& y)` | 끝에 추가하고 0부터 시작하는 인덱스를 반환한다. | amortized `O(1)` |
+| `size()`, `operator[](int idx)`, `ret()` | 꼭짓점 수, 한 점의 상수 참조, 전체 벡터의 상수 참조를 각각 반환한다. | `O(1)` |
+| `it_edge(const F& f)` | 마지막 점에서 첫 점으로 이어지는 변까지 순서대로 `f(a, b)`를 호출한다. | `O(n)` |
+| `signed_area2()`, `area2()`, `area()` | 부호 있는 넓이의 두 배, 넓이의 두 배, 넓이를 각각 `frac`으로 반환한다. | `O(n)` |
+| `perimeter()` | 둘레를 `ld`로 반환한다. | `O(n)` |
+| `orientation()` | 반시계 방향은 `1`, 시계 방향은 `-1`, 부호 있는 넓이가 0이면 `0`이다. | `O(n)` |
+| `reverse()` | 꼭짓점 순서를 뒤집는다. | `O(n)` |
+| `is_convex(bool strict = false)` | 볼록성을 판정한다. `strict = true`이면 연속한 세 점이 일직선인 경우도 제외한다. 모두 일직선이면 항상 `false`다. | `O(n)` |
+| `centroid()` | 면적 기준 무게중심을 `optional<point>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
+| `locate(const point& p)` | `location`으로 외부 `outside`, 경계 `boundary`, 내부 `inside`를 구분한다. 꼭짓점이 3개 미만이면 `outside`다. | `O(n)` |
+| `contains(const point& p)` | 경계 또는 내부이면 `true`다. | `O(n)` |
+| `locate_convex(const point& p)`, `contains_convex(const point& p)` | 반시계 방향의 엄격한 볼록 다각형에서 각각 `locate()`, `contains()`와 같은 결과를 구한다. | `O(log n)` |
+| `boundary_count()`, `interior_count()` | 모든 꼭짓점이 정수인 단순 다각형에서 경계와 내부의 격자점 수를 각각 `T`로 반환한다. | `O(n log M)` |
+
+### 사용 예시
+
+```cpp
+using G = _polygon<>;
+vector<pll> v{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
+G p(v);
+assert(p.area() == 12 && p.perimeter() == 14);
+assert(p.centroid() == G::point(2, G::frac(3, 2)));
+assert(p.boundary_count() == 14 && p.interior_count() == 6);
+
+if(p.orientation() < 0) p.reverse();
+assert(p.is_convex(true));
+assert(p.locate_convex({4, 1}) == G::location::boundary);
+assert(p.contains_convex({4, 1})); // 경계 포함
+```

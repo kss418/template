@@ -1026,3 +1026,170 @@ public:
 
     ld dist(const _segment& ot) const{ return sqrtl((ld)dist2(ot)); }
 };
+
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#polygon
+template <signed_integral T = i128>
+class _polygon{
+public:
+    using frac = _frac<T>; using point = _vec<frac>;
+    enum class location{ outside, boundary, inside };
+private:
+    vector<point> v;
+    static frac cross(const point& a, const point& b, const point& c){
+        return (b - a).cross(c - a);
+    }
+    static bool on_segment(const point& a, const point& b, const point& p){
+        return cross(a, b, p) == 0 && (p - a).dot(p - b) <= 0;
+    }
+public:
+    _polygon() = default;
+    _polygon(span<const point> arr){ make(arr); }
+    _polygon(span<const pll> arr){ make(arr); }
+
+    void clear(){ v.clear(); }
+    void make(span<const point> arr){ v.assign(all(arr)); } // O(n)
+    void make(span<const pll> arr){ // O(n)
+        clear();
+        for(const auto& [x, y] : arr) add(x, y);
+    }
+
+    int add(const point& p){
+        v.push_back(p);
+        return size() - 1;
+    }
+    int add(const frac& x, const frac& y){ return add({x, y}); }
+
+    int size() const{ return (int)v.size(); }
+    const point& operator[](int idx) const{ return v[idx]; }
+    const vector<point>& ret() const{ return v; }
+
+    template <class F>
+    void it_edge(const F& f) const{ // O(n)
+        int n = size();
+        for(int i = 0;i < n;i++) f(v[i], v[(i + 1) % n]);
+    }
+
+    frac signed_area2() const{ // O(n)
+        frac ret = 0;
+        it_edge([&](const point& a, const point& b){
+            ret += a.cross(b);
+        });
+        return ret;
+    }
+
+    frac area2() const{ // O(n)
+        frac ret = signed_area2();
+        return ret < 0 ? -ret : ret;
+    }
+    frac area() const{ return area2() / 2; } // O(n)
+
+    ld perimeter() const{ // O(n)
+        ld ret = 0;
+        it_edge([&](const point& a, const point& b){
+            ret += a.dist(b);
+        });
+        return ret;
+    }
+
+    int orientation() const{ // O(n)
+        frac ret = signed_area2();
+        return (ret > 0) - (ret < 0);
+    }
+
+    void reverse(){ std::reverse(all(v)); } // O(n)
+
+    bool is_convex(bool strict = false) const{ // O(n)
+        int n = size(), dir = 0;
+        if(n < 3) return false;
+        for(int i = 0;i < n;i++){
+            frac c = cross(v[i], v[(i + 1) % n], v[(i + 2) % n]);
+            if(c == 0){
+                if(strict) return false;
+                continue;
+            }
+
+            int cur = c > 0 ? 1 : -1;
+            if(dir && dir != cur) return false;
+            dir = cur;
+        }
+        return dir != 0;
+    }
+
+    optional<point> centroid() const{ // O(n)
+        point ret;
+        frac sum = 0;
+        it_edge([&](const point& a, const point& b){
+            frac c = a.cross(b);
+            ret += (a + b) * c;
+            sum += c;
+        });
+
+        if(sum == 0) return nullopt;
+        return ret / (3 * sum);
+    }
+
+    location locate(const point& p) const{ // O(n)
+        int n = size();
+        if(n < 3) return location::outside;
+        bool inside = false;
+
+        for(int i = 0;i < n;i++){
+            const auto& a = v[i];
+            const auto& b = v[(i + 1) % n];
+            frac c = cross(a, b, p);
+
+            if(c == 0 && (p - a).dot(p - b) <= 0){
+                return location::boundary;
+            }
+
+            if((a.get_y() > p.get_y()) != (b.get_y() > p.get_y()) &&
+               (c > 0) == (b.get_y() > a.get_y())){
+                inside = !inside;
+            }
+        }
+        return inside ? location::inside : location::outside;
+    }
+
+    // 반시계 방향의 엄격한 볼록 다각형
+    location locate_convex(const point& p) const{ // O(log n)
+        int n = size();
+        if(n < 3) return location::outside;
+        frac l = cross(v[0], v[1], p), r = cross(v[0], v[n - 1], p);
+        if(l < 0 || r > 0) return location::outside;
+
+        if(l == 0) return on_segment(v[0], v[1], p) ? location::boundary : location::outside;
+        if(r == 0) return on_segment(v[0], v[n - 1], p) ? location::boundary : location::outside;
+
+        int lo = 1, hi = n - 2;
+        while(lo < hi){
+            int mid = midpoint(hi, lo);
+            if(cross(v[0], v[mid], p) >= 0) lo = mid;
+            else hi = mid - 1;
+        }
+
+        frac c = cross(v[lo], v[lo + 1], p);
+        if(c > 0) return location::inside;
+        return c < 0 ? location::outside : location::boundary;
+    }
+
+    bool contains(const point& p) const{ // O(n)
+        return locate(p) != location::outside;
+    }
+
+    bool contains_convex(const point& p) const{ // O(log n)
+        return locate_convex(p) != location::outside;
+    }
+
+    T boundary_count() const{ // O(n log M)
+        T ret = 0;
+        it_edge([&](const point& a, const point& b){
+            auto d = b - a;
+            ret += gcd(d.get_x().num(), d.get_y().num());
+        });
+        return ret;
+    }
+
+    T interior_count() const{ // O(n log M)
+        return (area2().num() - boundary_count() + 2) / 2;
+    }
+};

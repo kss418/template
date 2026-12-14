@@ -3365,6 +3365,57 @@ void check_segment(){
     }
 }
 
+void check_polygon(){
+    using G=geometry::_polygon<>;using F=G::frac;using P=G::point;using L=G::location;
+    G p;
+    CHECK(p.size()==0 && p.area()==0 && !p.centroid() && !p.is_convex());
+    CHECK(p.add({0,0})==0 && p.add(2,0)==1);
+    CHECK(!p.contains({1,0}) && !p.contains_convex({1,0}));
+    p.add(4,0);
+    CHECK(!p.is_convex() && !p.centroid() && p.orientation()==0);
+    p.add(4,2);p.add(0,2);
+    CHECK(p.is_convex() && !p.is_convex(true) && p.perimeter()==12);
+    int edges=0;
+    p.it_edge([&](const P& a,const P& b){
+        CHECK(a==p[edges] && b==p.ret()[(edges+1)%p.size()]);edges++;
+    });
+    CHECK(edges==5 && p.centroid()==P(2,1));
+    p.clear();CHECK(p.ret().empty());
+    vector<P> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
+    G q(tri);p.make(tri);
+    CHECK(p.ret()==q.ret() && p.area()==F(3,8) && p.centroid()==P(F(1,2),F(1,6)));
+    CHECK(p.locate_convex({F(3,4),F(1,4)})==L::boundary);
+    CHECK(p.locate({F(1,4),F(1,4)})==L::inside);
+    p.reverse();
+    CHECK(p.orientation()==-1 && p.signed_area2()==F(-3,4) && p.centroid()==q.centroid());
+    vector<vector<geometry::pll>> shapes{
+        {{0,0},{4,0},{4,3},{0,3}},
+        {{-3,-1},{0,-3},{4,-1},{3,2},{-1,4},{-4,2}},
+        {{0,0},{4,0},{4,1},{1,1},{1,4},{0,4}}
+    };
+    for(int k=0;k<3;k++){
+        auto& v=shapes[k];G g(v);p.make(v);
+        CHECK(p.ret()==g.ret() && g.orientation()==1 && g.is_convex(true)==(k!=2));
+        int boundary=0,inside=0;
+        for(int i=-6;i<=6;i++)for(int j=-6;j<=6;j++){
+            auto ref=geometry::_inter::locate(v,{i,j});
+            auto loc=g.locate({i,j});
+            CHECK((loc==L::boundary)==(ref==geometry::_inter::location::boundary));
+            CHECK(g.contains({i,j})==(ref!=geometry::_inter::location::outside));
+            boundary+=loc==L::boundary;inside+=loc==L::inside;
+            if(k!=2){
+                CHECK(g.locate_convex({i,j})==loc && g.contains_convex({i,j})==(loc!=L::outside));
+                P pt(F(i,2),F(j,2));
+                CHECK(g.locate_convex(pt)==g.locate(pt));
+            }
+        }
+        CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
+        g.reverse();
+        CHECK(g.area2()==p.area2() && g.centroid()==p.centroid());
+        CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
+    }
+}
+
 template<class F,class A,class B>
 concept frac_settable=requires(F& f,A a,B b){f.set(a,b);};
 
@@ -3974,7 +4025,7 @@ void check_suffix_array_bytes(){
 int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
-        {"vec",check_vec},{"circle",check_circle},{"segment",check_segment},
+        {"vec",check_vec},{"circle",check_circle},{"segment",check_segment},{"polygon",check_polygon},
         {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
