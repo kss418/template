@@ -3322,6 +3322,49 @@ void check_circle(){
     CHECK(c.contains({1,0}) && !c.contains({F(11,10),0}));
 }
 
+void check_segment(){
+    using S=geometry::_segment<>;using P=S::point;using F=S::frac;
+    using Pair=geometry::pll;
+    const S zero,diag({0,0},{2,1}),vertical({1,-2},{1,3});
+    CHECK(zero.start()==P() && zero.end()==P() && zero.project({4,3})==P());
+    CHECK(zero.dist2({3,4})==25 && zero.dist({3,4})==5);
+    CHECK(diag.direction()==P(2,1) && diag.midpoint()==P(1,F(1,2)));
+    CHECK(diag.length2()==5 && fabsl(diag.length()-sqrtl(5))<1e-15L);
+    CHECK(diag.project({1,0})==P(F(4,5),F(2,5)) && diag.dist2({1,0})==F(1,5));
+    auto cross=diag.intersect(vertical);
+    CHECK(cross.proper() && cross.l==diag.midpoint() && cross.l==cross.r);
+    const S half({F(1,2),1},{F(3,2),1}),above({1,3},{1,4});
+    CHECK(half.dist2(above)==4 && above.dist(half)==2);
+    auto overlap=vertical.intersect(S({1,F(5,2)},{1,F(-1,2)}));
+    CHECK(overlap.overlaps() && overlap.l==P(1,F(-1,2)) && overlap.r==P(1,F(5,2)));
+    vector<Pair> points;
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)points.emplace_back(i,j);
+    auto pt=[](Pair p){return P(p.first,p.second);};
+    for(auto a:points)for(auto b:points){
+        S s(pt(a),pt(b));
+        for(auto c:points){
+            P p=pt(c),q=s.project(p);
+            CHECK(s.contains(p)==geometry::_li::on_segment(a,b,c));
+            CHECK(s.contains(q) && s.dist2(p)==p.dist2(q));
+            CHECK((p-q).dot(s.start()-q)<=0 && (p-q).dot(s.end()-q)<=0);
+            for(auto d:points){
+                S t(pt(c),pt(d));
+                auto hit=s.intersect(t),rev=t.intersect(s);
+                auto ref=geometry::_li::intersect(a,b,c,d);
+                CHECK(hit.intersects()==ref.intersects() && hit.touches()==ref.touches());
+                CHECK(hit.proper()==ref.proper() && hit.overlaps()==ref.overlaps());
+                CHECK(hit.type==rev.type && hit.l==rev.l && hit.r==rev.r);
+                if(hit.intersects()){
+                    CHECK(s.contains(hit.l) && t.contains(hit.l) && s.contains(hit.r) && t.contains(hit.r));
+                    CHECK((hit.l!=hit.r)==hit.overlaps());
+                }
+                F d2=s.dist2(t);
+                CHECK((d2==0)==ref.intersects() && d2==t.dist2(s));
+            }
+        }
+    }
+}
+
 template<class F,class A,class B>
 concept frac_settable=requires(F& f,A a,B b){f.set(a,b);};
 
@@ -3931,7 +3974,7 @@ void check_suffix_array_bytes(){
 int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
-        {"vec",check_vec},{"circle",check_circle},
+        {"vec",check_vec},{"circle",check_circle},{"segment",check_segment},
         {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},

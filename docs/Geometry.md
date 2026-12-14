@@ -642,3 +642,53 @@ _line<> line({5, 0}, {5, 1}); // x = 5
 auto touch = a.intersect(line);
 assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 ```
+
+## Segment
+
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L953) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+
+`frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 외적의 제곱과 분수 비교의 교차 곱을 포함한 모든 중간값이 `T` 범위에 들어야 한다. `M`은 분수 연산에서 `gcd`에 넘기는 정수의 최대 크기다.
+
+### Segment API
+
+| 함수 | 동작 | 시간 |
+| --- | --- | --- |
+| `_segment()`, `_segment(const point& a, const point& b)` | 기본값은 원점 하나다. `a == b`인 점 선분도 허용한다. | `O(1)` |
+| `start()`, `end()` | 입력 순서대로 양 끝점을 `const point&`로 반환한다. | `O(1)` |
+| `direction()` | 방향 벡터 `b - a`를 반환한다. | `O(log M)` |
+| `midpoint()` | 중점을 `point`로 반환한다. | `O(log M)` |
+| `length2()`, `length()` | 길이의 제곱은 `frac`, 길이는 `ld`로 반환한다. | `O(log M)` |
+| `contains(const point& p)` | `p`가 끝점을 포함한 선분 위에 있으면 `true`다. | `O(log M)` |
+| `project(const point& p)` | 선분에서 `p`에 가장 가까운 점을 반환한다. 수선의 발이 선분 밖이면 가까운 끝점을 반환한다. | `O(log M)` |
+| `dist2(const point& p)`, `dist(const point& p)` | 점과 선분 사이의 최단 거리 제곱은 `frac`, 거리는 `ld`로 반환한다. | `O(log M)` |
+| `dist2(const _segment& ot)`, `dist(const _segment& ot)` | 두 선분 사이의 최단 거리 제곱은 `frac`, 거리는 `ld`로 반환한다. 만나면 `0`이다. | `O(log M)` |
+| `intersect(const _segment& ot)` | 교차 유형과 좌표를 `result`로 반환한다. | `O(log M)` |
+
+### Result API
+
+`intersects()`는 공통점이 하나라도 있으면 `true`다. 모든 판정은 `O(1)`이다.
+
+| `type` | 판정 | `l`, `r` |
+| --- | --- | --- |
+| `kind::none` | `!intersects()` | 공통점이 없어 두 좌표를 사용하지 않는다. |
+| `kind::touch` | `touches()` | 한쪽 이상의 끝점에서 만나며 두 값 모두 그 점이다. |
+| `kind::cross` | `proper()` | 두 선분 내부에서 교차하며 두 값 모두 교점이다. |
+| `kind::overlap` | `overlaps()` | 겹치는 구간의 양 끝점을 `(x, y)` 사전순으로 저장한다. |
+
+### 사용 예시
+
+```cpp
+using S = _segment<>;
+using P = S::point;
+using F = S::frac;
+
+S s({0, 0}, {2, 1});
+assert(s.project({3, 2}) == s.end()); // 수선의 발이 선분 밖
+assert(s.dist2({1, 0}) == F(1, 5));
+
+auto hit = s.intersect(S({1, -1}, {1, 2}));
+assert(hit.proper() && hit.l == P(1, F(1, 2)));
+
+auto part = s.intersect(S({4, 2}, {1, F(1, 2)})); // 역순으로 입력
+assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
+```
