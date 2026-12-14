@@ -533,8 +533,7 @@ public:
         auto cmp = vert ? (frac(x) <=> p.x) : (p.y <=> f(p.x));
         return (cmp > 0) - (cmp < 0);
     }
-
-    // 점이 직선 위에 있는지 판정 (정수점과 분수점 지원)
+    
     bool contains(const pair<frac, frac>& p) const{ // O(1)
         if(vert) return p.x == x;
         return f(p.x) == p.y;
