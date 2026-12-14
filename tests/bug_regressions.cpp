@@ -3371,6 +3371,20 @@ concept polygon_boundary=requires(const G& g){g.boundary_count();};
 template<class G>
 concept polygon_interior=requires(const G& g){g.interior_count();};
 
+geometry::_polygon<>::location polygon_location_oracle(const vector<geometry::pll>& p,geometry::pll q){
+    using location=geometry::_polygon<>::location;using wide=__int128_t;
+    if(p.size()<3)return location::outside;
+    int winding=0;
+    for(size_t i=0;i<p.size();++i){
+        auto a=p[i],b=p[(i+1)%p.size()];
+        wide cross=((wide)b.first-a.first)*((wide)q.second-a.second)-((wide)b.second-a.second)*((wide)q.first-a.first);
+        if(!cross && min(a.first,b.first)<=q.first && q.first<=max(a.first,b.first) && min(a.second,b.second)<=q.second && q.second<=max(a.second,b.second))return location::boundary;
+        if(a.second<=q.second && q.second<b.second && cross>0)++winding;
+        if(b.second<=q.second && q.second<a.second && cross<0)--winding;
+    }
+    return winding?location::inside:location::outside;
+}
+
 void check_polygon(){
     using G=geometry::_polygon<>;using F=G::frac;using P=G::point;using L=G::location;
     using Q=geometry::_polygon<F>;using R=Q::point;
@@ -3416,10 +3430,10 @@ void check_polygon(){
         CHECK(p.ret()==g.ret() && g.orientation()==1 && g.is_convex(true)==(k!=2));
         int boundary=0,inside=0;
         for(int i=-6;i<=6;i++)for(int j=-6;j<=6;j++){
-            auto ref=geometry::_inter::locate(v,{i,j});
+            auto ref=polygon_location_oracle(v,{i,j});
             auto loc=g.locate({i,j});
-            CHECK((loc==L::boundary)==(ref==geometry::_inter::location::boundary));
-            CHECK(g.contains({i,j})==(ref!=geometry::_inter::location::outside));
+            CHECK(loc==ref);
+            CHECK(g.contains({i,j})==(ref!=L::outside));
             boundary+=loc==L::boundary;inside+=loc==L::inside;
             if(k!=2){
                 CHECK(g.locate_convex({i,j})==loc && g.contains_convex({i,j})==(loc!=L::outside));
@@ -3691,40 +3705,32 @@ void check_li_api(){
     CHECK(li_api::on_segment({LLONG_MIN,0},{LLONG_MAX,0},{0,0}));
     CHECK(!li_api::on_segment({LLONG_MIN,0},{LLONG_MAX,0},{0,1}));
     vector<point> polygon{{-2,-2},{2,-2},{2,2},{-2,2}};
-    for(auto v:vector<point>{{0,0},{-2,-2},{2,2},{0,-2},{2,0},{0,2},{-2,0}})CHECK(geometry::_inter::ret(polygon,v));
-    for(auto v:vector<point>{{-3,0},{3,0},{0,3},{0,-3}})CHECK(!geometry::_inter::ret(polygon,v));
+    geometry::_polygon<> square(polygon);
+    for(auto v:vector<point>{{0,0},{-2,-2},{2,2},{0,-2},{2,0},{0,2},{-2,0}})CHECK(square.contains(geometry::_vec<>(v)));
+    for(auto v:vector<point>{{-3,0},{3,0},{0,3},{0,-3}})CHECK(!square.contains(geometry::_vec<>(v)));
 }
 
-void check_inter_regressions(){
-    using point=pair<long long,long long>;
+void check_polygon_regressions(){
+    using point=pair<long long,long long>;using G=geometry::_polygon<>;
     vector<point> large{{-2000000000000LL,-2},{2000000000000LL,-2},{2000000000000LL,2},{-2000000000000LL,2}};
-    CHECK(geometry::_inter::ret(large,{0,0}));CHECK(!geometry::_inter::ret(large,{4000000000000LL,0}));
+    G large_poly(large);
+    CHECK(large_poly.contains({0,0}));CHECK(!large_poly.contains({4000000000000LL,0}));
     vector<point> vertex{{-1,-2},{1000000000000LL,1},{-1,2}};
-    CHECK(geometry::_inter::ret(vertex,{0,0}));
+    G vertex_poly(vertex);
+    CHECK(vertex_poly.contains({0,0}));
     vector<point> high{{-2,LLONG_MAX-2},{2,LLONG_MAX-2},{2,LLONG_MAX},{-2,LLONG_MAX}};
-    CHECK(geometry::_inter::ret(high,{0,LLONG_MAX}));CHECK(geometry::_inter::ret(high,{0,LLONG_MAX-1}));
-    CHECK(!geometry::_inter::ret(high,{3,LLONG_MAX}));
+    G high_poly(high);
+    CHECK(high_poly.contains({0,LLONG_MAX}));CHECK(high_poly.contains({0,LLONG_MAX-1}));
+    CHECK(!high_poly.contains({3,LLONG_MAX}));
 }
 
-void check_inter_locations(){
-    namespace inter=geometry::_inter;using location=inter::location;
-    using point=pair<long long,long long>;using wide=__int128_t;
-    static_assert(same_as<decltype(inter::locate(span<const point>{},point{})),location>);
-    static_assert(same_as<decltype(inter::ret(span<const point>{},point{})),bool>);
-    auto oracle=[](const vector<point>& p,point q){
-        if(p.size()<3)return location::outside;
-        int winding=0;
-        for(size_t i=0;i<p.size();++i){
-            auto a=p[i],b=p[(i+1)%p.size()];
-            wide cross=((wide)b.first-a.first)*((wide)q.second-a.second)-((wide)b.second-a.second)*((wide)q.first-a.first);
-            if(!cross && min(a.first,b.first)<=q.first && q.first<=max(a.first,b.first) && min(a.second,b.second)<=q.second && q.second<=max(a.second,b.second))return location::boundary;
-            if(a.second<=q.second && q.second<b.second && cross>0)++winding;
-            if(b.second<=q.second && q.second<a.second && cross<0)--winding;
-        }
-        return winding?location::inside:location::outside;
-    };
+void check_polygon_locations(){
+    using G=geometry::_polygon<>;using location=G::location;using point=geometry::pll;
+    static_assert(same_as<decltype(G().locate(G::point{})),location>);
+    static_assert(same_as<decltype(G().contains(G::point{})),bool>);
     auto verify=[&](const vector<point>& p,point q,location expected){
-        CHECK(inter::locate(p,q)==expected);CHECK(inter::ret(p,q)==(expected!=location::outside));
+        G poly(p);G::point query(q);
+        CHECK(poly.locate(query)==expected);CHECK(poly.contains(query)==(expected!=location::outside));
     };
     for(const auto& p:vector<vector<point>>{{},{{0,0}},{{0,0},{2,0}}})for(auto q:vector<point>{{0,0},{1,0},{1,1}})verify(p,q,location::outside);
     vector<vector<point>> shapes{
@@ -3738,7 +3744,7 @@ void check_inter_locations(){
             for(int direction=0;direction<2;++direction){
                 for(size_t rotation=0;rotation<p.size();++rotation){
                     for(int dx=-1;dx<=7;++dx)for(int dy=-1;dy<=7;++dy){
-                        point q{offset.first+dx,offset.second+dy};auto expected=oracle(p,q);verify(p,q,expected);
+                        point q{offset.first+dx,offset.second+dy};auto expected=polygon_location_oracle(p,q);verify(p,q,expected);
                         auto closed=p;closed.push_back(closed.front());verify(closed,q,expected);
                     }
                     rotate(p.begin(),p.begin()+1,p.end());
@@ -3750,7 +3756,7 @@ void check_inter_locations(){
     vector<point> grid;for(int px=-1;px<=1;++px)for(int py=-1;py<=1;++py)grid.push_back({px,py});
     for(size_t i=0;i<grid.size();++i)for(size_t j=i+1;j<grid.size();++j)for(size_t k=j+1;k<grid.size();++k){
         vector<point> triangle{grid[i],grid[j],grid[k]};
-        for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)verify(triangle,{px,py},oracle(triangle,{px,py}));
+        for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)verify(triangle,{px,py},polygon_location_oracle(triangle,{px,py}));
     }
     vector<point> wide_polygon{{LLONG_MIN,-1},{LLONG_MAX,-1},{LLONG_MAX,1},{LLONG_MIN,1}};
     verify(wide_polygon,{0,0},location::inside);verify(wide_polygon,{LLONG_MIN,0},location::boundary);verify(wide_polygon,{0,2},location::outside);
@@ -3771,12 +3777,12 @@ void check_inter_locations(){
     }
 }
 
-void check_inter_convex(){
-    namespace inter=geometry::_inter; using location=inter::location; using point=geometry::pll;
+void check_polygon_convex(){
+    using G=geometry::_polygon<>;using location=G::location; using point=geometry::pll;
     auto verify=[](span<const point> p,point q){
-        auto expected=inter::locate(p,q);
-        CHECK(inter::locate_convex(p,q)==expected);
-        CHECK(inter::ret_convex(p,q)==(expected!=location::outside));
+        G poly(p);G::point query(q);auto expected=poly.locate(query);
+        CHECK(poly.locate_convex(query)==expected);
+        CHECK(poly.contains_convex(query)==(expected!=location::outside));
     };
     const array<point,2> segment{{{0,0},{2,0}}};
     for(int n=0;n<=2;n++)verify(span<const point>(segment).first(n),{0,0});
@@ -3794,6 +3800,8 @@ void check_inter_convex(){
         }
     }
 
+    const vector<point> far{{LLONG_MIN,0},{LLONG_MIN+2,0},{LLONG_MIN,2}};
+    verify(far,{LLONG_MAX,0});
     const vector<point> wide{{LLONG_MIN,-1},{LLONG_MAX,-1},{LLONG_MAX,1},{LLONG_MIN,1}};
     verify(wide,{0,0}); verify(wide,{LLONG_MAX,0}); verify(wide,{0,2});
 }
@@ -3904,24 +3912,23 @@ void check_dlog_normalized_target(){
     }
 }
 
-void check_dot_api(){
-    namespace dot=geometry::_dot;using point=pair<long long,long long>;using wide=__int128_t;
-    static_assert(same_as<decltype(dot::ret(point{},point{})),long long>);
-    static_assert(same_as<decltype(dot::ret(point{},point{},point{})),long long>);
-    static_assert(same_as<decltype(dot::ret(0LL,0LL,0LL,0LL,0LL,0LL)),long long>);
+void check_vec_dot(){
+    using V=geometry::_vec<>;using point=geometry::pll;using wide=__int128_t;
+    static_assert(same_as<decltype(V().dot(V())),wide>);
     auto vectors=[&](point a,point b){
         wide expected=(wide)a.first*b.first+(wide)a.second*b.second;
-        CHECK(dot::ret(a,b)==expected);CHECK(dot::ret(b,a)==expected);
-        CHECK(dot::ret(a,point{0,0},b)==expected);
+        CHECK(V(a).dot(V(b))==expected);CHECK(V(b).dot(V(a))==expected);
+        CHECK(V(point{},a).dot(V(point{},b))==expected);
     };
     auto points=[&](point l,point m,point r){
         wide expected=((wide)l.first-m.first)*((wide)r.first-m.first)+((wide)l.second-m.second)*((wide)r.second-m.second);
-        CHECK(dot::ret(l,m,r)==expected);CHECK(dot::ret(r,m,l)==expected);
-        CHECK(dot::ret(l.first,l.second,m.first,m.second,r.first,r.second)==expected);
+        CHECK(V(m,l).dot(V(m,r))==expected);CHECK(V(m,r).dot(V(m,l))==expected);
+        CHECK((V(l)-V(m)).dot(V(r)-V(m))==expected);
     };
     vector<point> grid;for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)grid.push_back({px,py});
     for(auto a:grid)for(auto b:grid)vectors(a,b);
     for(auto l:grid)for(auto m:grid)for(auto r:grid)points(l,m,r);
+    vectors({4000000000LL,0},{4000000000LL,0});
     vectors({4000000000LL,4000000000LL},{4000000000LL,-4000000000LL});
     vectors({LLONG_MAX,LLONG_MAX},{LLONG_MAX,-LLONG_MAX});
     vectors({LLONG_MIN,LLONG_MIN},{-1,1});vectors({LLONG_MIN,0},{1,0});vectors({LLONG_MAX,0},{1,0});
@@ -3935,20 +3942,22 @@ void check_dot_api(){
     for(int i=0;i<2000;++i){auto l=point_value(),m=point_value(),r=point_value();vectors(l,r);points(l,m,r);}
 }
 
-void check_area_translated(){
-    namespace area=geometry::_area;
+void check_polygon_area_translated(){
+    using G=geometry::_polygon<>;
     for(long long offset:{1000000000000LL,-1000000000000LL,0LL}){
         for(long long width:{1LL,2000000000LL}){
             vector<pair<long long,long long>> polygon{{offset,offset},{offset+width,offset},{offset+width,offset+1},{offset,offset+1}};
             for(int rotation=0;rotation<4;rotation++){
-                CHECK(area::ret(polygon)==2*width);
-                reverse(polygon.begin(),polygon.end());CHECK(area::ret(polygon)==2*width);
+                CHECK(G(polygon).area2()==2*width);
+                reverse(polygon.begin(),polygon.end());CHECK(G(polygon).area2()==2*width);
                 reverse(polygon.begin(),polygon.end());rotate(polygon.begin(),polygon.begin()+1,polygon.end());
             }
         }
     }
-    vector<pair<long long,long long>> empty;CHECK(area::ret(empty)==0);
-    vector<pair<long long,long long>> triangle{{0,0},{3,0},{0,1}};CHECK(area::ret(triangle)==3);
+    vector<geometry::pll> big{{0,0},{4000000000LL,0},{0,4000000000LL}};
+    CHECK(G(big).area2()==(__int128_t)4000000000LL*4000000000LL);
+    vector<pair<long long,long long>> empty;CHECK(G(empty).area2()==0);
+    vector<pair<long long,long long>> triangle{{0,0},{3,0},{0,1}};CHECK(G(triangle).area2()==3);
 }
 
 void check_lcs_build_api(){
@@ -4050,10 +4059,10 @@ int main(){
         {"catalan",check_catalan},
         {"quotient",check_quotient},{"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
-        {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"inter_regressions",check_inter_regressions},{"inter_locations",check_inter_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"dot_api",check_dot_api},
-        {"inter_convex",check_inter_convex},
+        {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"polygon_regressions",check_polygon_regressions},{"polygon_locations",check_polygon_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"vec_dot",check_vec_dot},
+        {"polygon_convex",check_polygon_convex},
         {"dlog_small_moduli",check_dlog_small_moduli},{"dlog_large_arithmetic",check_dlog_large_arithmetic},
-        {"dlog_normalized_target",check_dlog_normalized_target},{"area_translated",check_area_translated},
+        {"dlog_normalized_target",check_dlog_normalized_target},{"polygon_area_translated",check_polygon_area_translated},
         {"suffix_array_bytes",check_suffix_array_bytes},{"string_build_api",check_string_build_api},{"lcs_build_api",check_lcs_build_api}}){
         try { test(); cout << "PASS " << name << '\n'; }
         catch(const exception& e){ ++failures; cerr << "FAIL " << name << ": " << e.what() << '\n'; }

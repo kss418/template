@@ -358,21 +358,6 @@ public:
     }
 };
 
-//AREA
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#area
-namespace _area{
-    inline ll ret(span<const pll> v){ // div by 2
-        i128 num = 0;
-        for(int i = 0;i < v.size();i++){
-            auto [x1, y1] = v[i];
-            auto [x2, y2] = v[(i + 1) % v.size()];
-            num += (i128)x1 * y2 - (i128)x2 * y1;
-        }
-
-        return (ll)abs(num);
-    }
-}
-
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#vec
 template <class T = i128>
 class _vec{
@@ -539,48 +524,6 @@ public:
     bool same(const _line& ot) const{ return relation(ot) == relation_type::coincident; } // O(1)
 };
 
-// 점 다각형 내부 판별
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#inter
-namespace _inter{
-    enum class location{ outside, boundary, inside };
-
-    inline location locate(span<const pll> p, pll now){ // O(n)
-        ll sz = p.size();
-        if(sz < 3) return location::outside;
-        bool inside = 0;
-        for(ll i = 0;i < sz;i++){
-            auto a = p[i], b = p[(i + 1) % sz];
-            if(_li::on_segment(a, b, now)) return location::boundary;
-            if((a.y > now.y) != (b.y > now.y) && (_li::ccw(a, b, now) > 0) == (b.y > a.y)) inside = !inside;
-        }
-        return inside ? location::inside : location::outside;
-    }
-
-    inline location locate_convex(span<const pll> p, pll now){ // O(log n)
-        int sz = p.size();
-        if(sz < 3) return location::outside;
-        int l = _ccw::ret(p[0], p[1], now), r = _ccw::ret(p[0], p[sz - 1], now);
-        if(l == -1 || r == 1) return location::outside;
-
-        if(!l) return _li::on_segment(p[0], p[1], now) ? location::boundary : location::outside;
-        if(!r) return _li::on_segment(p[0], p[sz - 1], now) ? location::boundary : location::outside;
-
-        int lo = 1, hi = sz - 2;
-        while(lo < hi){
-            int mid = midpoint(hi, lo);
-            if(_ccw::ret(p[0], p[mid], now) >= 0) lo = mid;
-            else hi = mid - 1;
-        }
-
-        int side = _ccw::ret(p[lo], p[lo + 1], now);
-        if(side == 1) return location::inside;
-        return side < 0 ? location::outside : location::boundary;
-    }
-
-    inline bool ret(span<const pll> p, pll now){ return locate(p, now) != location::outside; } // O(n)
-    inline bool ret_convex(span<const pll> p, pll now){ return locate_convex(p, now) != location::outside; } // O(log n)
-}
-
 //ROTATING CALIPUS
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#rc
 class _rc{
@@ -656,22 +599,6 @@ public:
     ll dist2() const{ return (ll)mx; } // O(1)
     ld dist() const{ return len; } // O(1)
 };
-
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#dot
-namespace _dot{
-    inline ll ret(pll a, pll b){ // O(1)
-        return (ll)((i128)a.x * b.x + (i128)a.y * b.y);
-    }
-
-    // ret > 0 -> angle < 90, ret < 0 -> angle > 90, ret == 0 -> angle == 90
-    inline ll ret(pll l, pll m, pll r){ // O(1)
-        i128 ax = (i128)m.x - l.x, ay = (i128)m.y - l.y;
-        i128 bx = (i128)m.x - r.x, by = (i128)m.y - r.y;
-        return (ll)(ax * bx + ay * by);
-    }
-
-    inline ll ret(ll x1, ll y1, ll x2, ll y2, ll x3, ll y3){ return ret({x1, y1}, {x2, y2}, {x3, y3}); } // O(1)
-}
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#gf2
 template <size_t m>
@@ -1042,8 +969,10 @@ private:
     static T cross(const point& a, const point& b, const point& c){
         return (b - a).cross(c - a);
     }
-    static bool on_segment(const point& a, const point& b, const point& p){
-        return cross(a, b, p) == 0 && (p - a).dot(p - b) <= 0;
+    static bool in_box(const point& a, const point& b, const point& p){
+        auto [lx, rx] = minmax(a.get_x(), b.get_x());
+        auto [ly, ry] = minmax(a.get_y(), b.get_y());
+        return lx <= p.get_x() && p.get_x() <= rx && ly <= p.get_y() && p.get_y() <= ry;
     }
 public:
     _polygon() = default;
@@ -1142,7 +1071,7 @@ public:
             const auto& b = v[(i + 1) % n];
             T c = cross(a, b, p);
 
-            if(c == 0 && (p - a).dot(p - b) <= 0){
+            if(c == 0 && in_box(a, b, p)){
                 return location::boundary;
             }
 
@@ -1161,8 +1090,8 @@ public:
         T l = cross(v[0], v[1], p), r = cross(v[0], v[n - 1], p);
         if(l < 0 || r > 0) return location::outside;
 
-        if(l == 0) return on_segment(v[0], v[1], p) ? location::boundary : location::outside;
-        if(r == 0) return on_segment(v[0], v[n - 1], p) ? location::boundary : location::outside;
+        if(l == 0) return in_box(v[0], v[1], p) ? location::boundary : location::outside;
+        if(r == 0) return in_box(v[0], v[n - 1], p) ? location::boundary : location::outside;
 
         int lo = 1, hi = n - 2;
         while(lo < hi){

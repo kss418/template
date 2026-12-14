@@ -265,31 +265,9 @@ a.clear(1, 1); // 같은 크기여도 원소는 0으로 초기화
 assert(a.at(0, 0) == 0);
 ```
 
-## Area
-
-`_area`는 단순 다각형 넓이의 두 배를 구한다. 꼭짓점은 경계를 따라 시계 또는 반시계 순서로 넣는다. 마지막 점에서 첫 점으로 돌아가는 변은 함수가 포함한다. [소스](../Geometry.cpp#L363) · [VS Code 스니펫 `>>area`](../snippets/area.code-snippets)
-
-### Area API
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `ret(span<const pll> v)` | 신발끈 공식의 합에 절댓값을 취해 두 배 넓이를 `ll`로 반환한다. 점이 3개 미만이면 `0`이다. | `O(n)` |
-
-`n = v.size()`다. 곱과 누적합은 `i128` 범위에, 두 배 넓이는 `ll` 범위에 있어야 한다.
-
-### 사용 예시
-
-```cpp
-vector<pll> polygon{{0, 0}, {3, 0}, {0, 1}};
-ll twice = _area::ret(polygon); // 삼각형 넓이는 1.5
-assert(twice == 3);
-reverse(polygon.begin(), polygon.end());
-assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어도 넓이는 같다.
-```
-
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L451) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L436) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
 
 ### Line API
 
@@ -347,49 +325,9 @@ assert(diagonal.parallel({0, 1}).same(other));
 assert(!diagonal.intersect(other));
 ```
 
-## Inter
-
-`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L544) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
-
-### Inter API
-
-`p`는 다각형 경계를 따라 나열한 정수 좌표 꼭짓점이다. 마지막 꼭짓점과 첫 꼭짓점도 변으로 잇는다. 꼭짓점이 3개 미만이면 `outside`다. 좌표의 계산 범위는 `_ccw`와 같고, 추가 공간은 `O(1)`이다. [CCW](#ccw)
-
-`locate()`와 `ret()`은 시계·반시계 순서와 마지막에 반복한 시작점을 허용한다. 꼭짓점이 3개 이상이고 모두 일직선 위에 있으면 변 위에 있는 점은 `boundary`, 그 밖의 점은 `outside`다.
-
-`locate_convex()`와 `ret_convex()`에는 볼록 다각형에서 방향이 바뀌는 꼭짓점만 반시계 순서로 한 번씩 넣는다. 시작 꼭짓점은 자유롭게 고를 수 있으며 `_ch::ret()`의 결과를 바로 넘길 수 있다. [볼록 껍질](#convex-hull)
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `locate(span<const pll> p, pll now)` | `location::outside`, `location::boundary`, `location::inside` 중 하나를 반환한다. 변과 꼭짓점 위의 점은 `boundary`다. | 꼭짓점 `n`개에 `O(n)` |
-| `ret(span<const pll> p, pll now)` | 점이 내부 또는 경계에 있으면 `true`를 반환한다. | `O(n)` |
-| `locate_convex(span<const pll> p, pll now)` | 볼록 다각형에서 점의 위치를 `location`으로 반환한다. | `O(log n)` |
-| `ret_convex(span<const pll> p, pll now)` | 점이 볼록 다각형의 내부 또는 경계에 있으면 `true`를 반환한다. | `O(log n)` |
-
-### 사용 예시
-
-```cpp
-using _inter::location;
-vector<pll> polygon{{0, 0}, {6, 0}, {6, 6}, {4, 6},
-                    {4, 2}, {2, 2}, {2, 6}, {0, 6}};
-assert(_inter::locate(polygon, {1, 4}) == location::inside);
-assert(_inter::locate(polygon, {3, 4}) == location::outside);
-assert(_inter::locate(polygon, {3, 2}) == location::boundary);
-assert(_inter::ret(polygon, {2, 2})); // 꼭짓점도 포함
-assert(_inter::locate(span<const pll>{}, {0, 0}) == location::outside);
-
-vector<pll> convex{{0, 0}, {4, 0}, {4, 4}, {0, 4}}; // 반시계 순서
-assert(_inter::locate_convex(convex, {2, 2}) == location::inside);
-assert(_inter::locate_convex(convex, {4, 2}) == location::boundary);
-assert(_inter::locate_convex(convex, {5, 0}) == location::outside); // 변의 연장선
-assert(_inter::ret_convex(convex, {0, 0})); // 꼭짓점도 포함
-```
-
-<a name="rc"></a>
-
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L586) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L529) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -427,33 +365,9 @@ diameter.build(hull.ret()); // 볼록 껍질에서의 위치를 ID로 사용
 assert((diameter.idx() == pll{0, 2}));
 ```
 
-## Dot
-
-`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L661) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
-
-### Dot API
-
-좌표 차이, 곱, 합은 `i128` 범위에 있어야 하고 반환하는 내적은 `ll` 범위에 있어야 한다. 두 벡터의 길이가 양수일 때 내적이 양수면 각도가 `90°`보다 작고, `0`이면 `90°`, 음수면 `90°`보다 크다. 한쪽 벡터가 영벡터면 내적은 `0`이다.
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `ret(pll a, pll b)` | 두 벡터 `a`와 `b`의 내적을 `ll`로 반환한다. | `O(1)` |
-| `ret(pll l, pll m, pll r)` | `m → l`과 `m → r`의 내적을 반환한다. | `O(1)` |
-| `ret(ll x1, ll y1, ll x2, ll y2, ll x3, ll y3)` | 세 점의 좌표를 받아 가운데 점을 기준으로 같은 내적을 구한다. | `O(1)` |
-
-### 사용 예시
-
-```cpp
-assert(_dot::ret({2, 3}, {-1, 4}) == 10); // 두 벡터의 내적
-pll l{1, 0}, m{0, 0};
-assert(_dot::ret(l, m, {1, 1}) > 0);  // 예각
-assert(_dot::ret(l, m, {-1, 1}) < 0); // 둔각
-assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
-```
-
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L678) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L605) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -510,7 +424,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L754) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L681) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -552,7 +466,7 @@ assert(basis.rank() == 3 && basis.kth(7) == 7);
 
 ## Vec
 
-`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L378) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
+`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L363) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
 
 ### Vec API
 
@@ -586,6 +500,10 @@ assert(basis.rank() == 3 && basis.kth(7) == 7);
 _vec<> a(1, 0), b(2, 3);
 assert(b.perp() == _vec<>(-3, 2));
 assert(b.orthogonal(b.perp()));
+assert(a.dot(b) == 2);
+
+pll l{1, 0}, m{0, 0}, r{0, 1};
+assert(_vec<>(m, l).dot(_vec<>(m, r)) == 0); // 각 lmr은 직각
 
 auto p = _vec<ld>(a).project(_vec<ld>(b)); // 실수 정사영
 assert(fabsl(p.get_x() - 4.0L / 13) < 1e-12L);
@@ -605,7 +523,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L838) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L765) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -645,7 +563,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L941) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L868) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 외적의 제곱과 분수 비교의 교차 곱을 포함한 모든 중간값이 `T` 범위에 들어야 한다. `M`은 분수 연산에서 `gcd`에 넘기는 정수의 최대 크기다.
 
@@ -695,7 +613,7 @@ assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1032) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L959) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 
@@ -729,7 +647,9 @@ assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
 using G = _polygon<>;
 vector<pll> v{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
 G p(v);
-assert(p.area() == 12 && p.perimeter() == 14);
+assert(p.area2() == 24 && p.area() == 12 && p.perimeter() == 14);
+pll query{2, 1};
+assert(p.locate(G::point(query)) == G::location::inside);
 assert(p.centroid() == _vec<G::frac>(2, G::frac(3, 2)));
 assert(p.boundary_count() == 14 && p.interior_count() == 6);
 
