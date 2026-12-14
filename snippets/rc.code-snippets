@@ -17,8 +17,7 @@
       "    }",
       "",
       "    void update(ll l, ll r){",
-      "        i128 dx = (i128)p[l].x - p[r].x, dy = (i128)p[l].y - p[r].y;",
-      "        i128 now = dx * dx + dy * dy;",
+      "        i128 now = _ch::dist2(p[l], p[r]);",
       "        if(p[l].idx > p[r].idx) swap(l, r);",
       "        pll id = {p[l].idx, p[r].idx};",
       "        if(now < mx || (now == mx && id >= ids)) return;",
@@ -78,6 +77,6 @@
       "    ld dist() const{ return len; } // O(1)",
       "};"
     ],
-    "description": "Convex-polygon diameter; requires >>ch for _ch::node and its >>ccw dependency. build(hull.idx()) preserves original IDs; build(hull.ret()) uses polygon positions. Consecutive and closing duplicate coordinates retain the minimum ID, using in-place compaction. Equal diameters choose the lexicographically smallest sorted ID pair, with matching endpoint order. Distance arithmetic and storage use i128; dist2() returns ll and requires the final squared distance to fit ll. Cached ret/idx/dist2/dist getters; CCW and squared-distance intermediates must fit i128."
+    "description": "Convex-polygon diameter; requires >>ch for _ch::node and _ch::dist2, plus >>ccw. build(hull.idx()) preserves original IDs; build(hull.ret()) uses polygon positions. Consecutive and closing duplicate coordinates retain the minimum ID, using in-place compaction. Equal diameters choose the lexicographically smallest sorted ID pair, with matching endpoint order. Distance arithmetic and storage use i128; dist2() returns ll and requires the final squared distance to fit ll. Cached ret/idx/dist2/dist getters; CCW and squared-distance intermediates must fit i128."
   }
 }

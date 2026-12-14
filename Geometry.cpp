@@ -99,9 +99,9 @@ namespace _li{
         int a1 = ccw(av1, av2, bv1), a2 = ccw(av1, av2, bv2);
         int b1 = ccw(bv1, bv2, av1), b2 = ccw(bv1, bv2, av2);
         if(!a1 && !a2 && !b1 && !b2){
-            if(av1 > av2) swap(av1, av2);
-            if(bv1 > bv2) swap(bv1, bv2);
-            pll l = max(av1, bv1), r = min(av2, bv2);
+            auto [l1, r1] = minmax(av1, av2);
+            auto [l2, r2] = minmax(bv1, bv2);
+            pll l = max(l1, l2), r = min(r1, r2);
             if(l > r) return {kind::none};
             return {l == r ? kind::touch : kind::overlap};
         }
@@ -212,7 +212,7 @@ private:
 public:
     _ch() {}
     void clear(){ arr.clear(); st.clear(); p.clear(); } // O(n)
-    i128 dist2(pll v1, pll v2) const{
+    static i128 dist2(pll v1, pll v2){
         i128 dx = (i128)v1.x - v2.x, dy = (i128)v1.y - v2.y;
         return dx * dx + dy * dy;
     }
@@ -241,17 +241,13 @@ public:
             return arr[a].x == arr[b].x && arr[a].y == arr[b].y;
         }), v.end());
         if(v.empty()) return;
-        for(int i : v){
-            const auto& cur = arr[i];
-            while(st.size() >= 2 && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+        auto push = [&](const node& cur, size_t base){
+            while(st.size() > base && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
             st.push_back(cur);
-        }
+        };
+        for(int i : v) push(arr[i], 1);
         auto sz = st.size();
-        for(int i = (int)v.size() - 2;i >= 0;i--){
-            const auto& cur = arr[v[i]];
-            while(st.size() > sz && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
-            st.push_back(cur);
-        }
+        for(int i = (int)v.size() - 2;i >= 0;i--) push(arr[v[i]], sz);
         if(st.size() > 1) st.pop_back();
         for(const auto& i : st) p.push_back(i);
     }
@@ -462,15 +458,8 @@ private:
 public:
     _line() = default;
     _line(const pair<T, T>& p1, const pair<T, T>& p2){
-        if(p1.x == p2.x){
-            vert = true; x = p1.x;
-            a = frac(), b = frac();
-        }
-        else{
-            vert = false;
-            T dx = (T)p2.x - p1.x, dy = (T)p2.y - p1.y;
-            a = frac(dy, dx), b = frac(p1.y) - a * frac(p1.x);
-        }
+        if(p1.x == p2.x){ vert = true; x = p1.x; return; }
+        *this = from_slope(frac(p2.y - p1.y, p2.x - p1.x), p1);
     }
 
     static _line from_slope(const frac& slope, const pair<T, T>& p){
@@ -608,8 +597,7 @@ private:
     }
 
     void update(ll l, ll r){
-        i128 dx = (i128)p[l].x - p[r].x, dy = (i128)p[l].y - p[r].y;
-        i128 now = dx * dx + dy * dy;
+        i128 now = _ch::dist2(p[l], p[r]);
         if(p[l].idx > p[r].idx) swap(l, r);
         pll id = {p[l].idx, p[r].idx};
         if(now < mx || (now == mx && id >= ids)) return;
@@ -980,8 +968,8 @@ public:
     ld length() const{ return a.dist(b); }
 
     bool contains(const point& p) const{
-        if(direction().cross(p - a) != 0) return false;
-        return (p - a).dot(p - b) <= 0;
+        auto w = p - a;
+        return direction().cross(w) == 0 && w.dot(p - b) <= 0;
     }
 
     point project(const point& p) const{
@@ -996,13 +984,14 @@ public:
     }
 
     frac dist2(const point& p) const{
-        auto v = direction();
-        frac t = (p - a).dot(v);
-        if(t <= 0) return a.dist2(p);
-        if(t >= v.norm2()) return b.dist2(p);
+        auto v = direction(), w = p - a;
+        frac t = w.dot(v);
+        if(t <= 0) return w.norm2();
+        frac d2 = v.norm2();
+        if(t >= d2) return b.dist2(p);
 
-        frac c = v.cross(p - a);
-        return c * c / v.norm2();
+        frac c = v.cross(w);
+        return c * c / d2;
     }
 
     ld dist(const point& p) const{ return sqrtl((ld)dist2(p)); }
@@ -1015,11 +1004,8 @@ public:
         if(d == 0){
             if(u.cross(w) != 0 || v.cross(w) != 0) return {};
 
-            auto l1 = a, r1 = b;
-            auto l2 = ot.a, r2 = ot.b;
-            if(less(r1, l1)) swap(l1, r1);
-            if(less(r2, l2)) swap(l2, r2);
-
+            auto [l1, r1] = minmax(a, b, less);
+            auto [l2, r2] = minmax(ot.a, ot.b, less);
             auto l = max(l1, l2, less), r = min(r1, r2, less);
             if(less(r, l)) return {};
             return {l == r ? kind::touch : kind::overlap, l, r};
