@@ -3241,6 +3241,8 @@ void check_vec(){
     using R=geometry::_vec<long double>;
     using F=geometry::_frac<>;
     using Q=geometry::_vec<F>;
+    static_assert(!constructible_from<V,int> && !constructible_from<R,long double> && !constructible_from<Q,F>);
+    CHECK(V()==V(0,0) && R()==R(0,0) && Q()==Q(0,0));
     static_assert(!is_invocable_v<multiplies<>,Q,long double> && !is_invocable_v<multiplies<>,double,Q>);
     static_assert(!is_invocable_v<divides<>,Q,float>);
     CHECK(Q(3,4)*F(1,2)==Q(F(3,2),2));
@@ -3392,6 +3394,9 @@ void check_segment(){
     CHECK(!S({LLONG_MIN,0},{LLONG_MIN+1,0}).contains({LLONG_MAX,0}));
     const geometry::_segment<long long> small({0,0},{2,1});
     CHECK(small.dist2({1,0})==geometry::_frac<long long>(1,5));
+    const S axis({0,0},{2,0}),parallel({0,3},{2,3});
+    CHECK(axis.dist({1,3})==3 && axis.dist2({1,3})==9);
+    CHECK(axis.dist(parallel)==3 && axis.dist2(parallel)==9);
 }
 
 template<class G>

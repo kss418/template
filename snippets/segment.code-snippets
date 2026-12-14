@@ -113,14 +113,12 @@
     "        return ret;",
     "    }",
     "",
-    "    template <same_as<_segment> S>",
-    "    frac dist2(const S& ot) const{",
+    "    frac dist2(const _segment& ot) const{",
     "        if(intersects(ot)) return 0;",
     "        return min({dist2(ot.a), dist2(ot.b), ot.dist2(a), ot.dist2(b)});",
     "    }",
     "",
-    "    template <same_as<_segment> S>",
-    "    ld dist(const S& ot) const{ return sqrtl((ld)dist2(ot)); }",
+    "    ld dist(const _segment& ot) const{ return sqrtl((ld)dist2(ot)); }",
     "};"
   ],
   "description": "Closed segments with signed integer (default i128) or _frac<T> coordinates. Requires >>frac and >>vec. relation and intersects skip intersection coordinates. intersect, midpoint and project provide exact fractional coordinates. All intermediate values must fit the underlying integer type."
