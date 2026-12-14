@@ -277,8 +277,8 @@ public:
 
     mint& at(int i, int j){ return arr[1LL * i * m + j]; }
     const mint& at(int i, int j) const{ return arr[1LL * i * m + j]; }
-    void add(int i, int j, u64 v){ at(i, j) += v; }
-    void set(int i, int j, u64 v){ at(i, j) = v; }
+    void add(int i, int j, i128 v){ at(i, j) += v; }
+    void set(int i, int j, i128 v){ at(i, j) = v; }
 
     static _mod_matrix id(int n){
         _mod_matrix ret(n, n);

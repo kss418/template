@@ -935,8 +935,8 @@ template<uint64_t mod>
 void check_fixed_matrix_mod(){
     using matrix=geometry::_mod_matrix<mod>;using mint=numeric_templates::_mint<mod>;
     static_assert(!matrix_public_storage<matrix>);
-    static_assert(same_as<decltype(&matrix::set),void(matrix::*)(int,int,uint64_t)>);
-    static_assert(same_as<decltype(&matrix::add),void(matrix::*)(int,int,uint64_t)>);
+    static_assert(same_as<decltype(&matrix::set),void(matrix::*)(int,int,__int128_t)>);
+    static_assert(same_as<decltype(&matrix::add),void(matrix::*)(int,int,__int128_t)>);
     static_assert(same_as<decltype(&matrix::pow),matrix(matrix::*)(uint64_t)const>);
     static_assert(same_as<decltype(declval<const matrix&>().rows()),int> && same_as<decltype(declval<const matrix&>().cols()),int>);
     static_assert(same_as<decltype(declval<matrix&>()+=declval<const matrix&>()),matrix&>);
@@ -963,6 +963,10 @@ void check_fixed_matrix_mod(){
         a.set(0,0,v);CHECK(a.at(0,0).get_value()==v%mod);
         a.set(0,0,mod-1);a.add(0,0,v);
         CHECK(a.at(0,0).get_value()==(uint64_t)(((__uint128_t)(mod-1)+v)%mod));
+    }
+    for(__int128_t v:array<__int128_t,4>{-4,LLONG_MIN,-(__int128_t(1)<<100),__int128_t(1)<<100}){
+        a.set(0,0,v);CHECK(a.at(0,0)==mint(v));
+        a.add(0,0,-v);CHECK(a.at(0,0)==0);
     }
     matrix reset;
     for(auto [n,m]:vector<pair<int,int>>{{2,3},{3,2},{3,2},{1,1},{0,4},{5,0},{0,0},{4,3}}){
@@ -1051,6 +1055,13 @@ void check_floor_sum(){
 }
 
 void check_fixed_matrix(){
+    geometry::_mod_matrix<1000> step(2,2),init(2,1);
+    step.set(0,0,6);step.set(0,1,-4);step.set(1,0,1);
+    init.set(0,0,6);init.set(1,0,2);
+    CHECK(step.at(0,1).get_value()==996);
+    CHECK((step.pow(2)*init).at(1,0).get_value()==28);
+    step.add(0,1,-2);CHECK(step.at(0,1).get_value()==994);
+    step.set(0,1,UINT64_MAX);CHECK(step.at(0,1).get_value()==615);
     check_fixed_matrix_mod<1>();check_fixed_matrix_mod<7>();check_fixed_matrix_mod<12>();
     check_fixed_matrix_mod<998244353>();check_fixed_matrix_mod<18446744073709551557ULL>();
     geometry::_mod_matrix a(1,1);a.set(0,0,998244354);CHECK(a.at(0,0)==1);

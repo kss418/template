@@ -23,8 +23,8 @@
     "",
     "    mint& at(int i, int j){ return arr[1LL * i * m + j]; }",
     "    const mint& at(int i, int j) const{ return arr[1LL * i * m + j]; }",
-    "    void add(int i, int j, u64 v){ at(i, j) += v; }",
-    "    void set(int i, int j, u64 v){ at(i, j) = v; }",
+    "    void add(int i, int j, i128 v){ at(i, j) += v; }",
+    "    void set(int i, int j, i128 v){ at(i, j) = v; }",
     "",
     "    static _mod_matrix id(int n){",
     "        _mod_matrix ret(n, n);",
@@ -104,6 +104,6 @@
     "    }",
     "};"
   ],
-  "description": "Modular matrix over _mint<mod>; requires >>mint. Zero-based at(i,j) access and rows()/cols() dimension getters. Supports +, -, *, +=, -=, *= and shape-aware equality; *= supports self-multiplication and rectangular results. pow(u64 k) requires a square matrix and skips the final unused square. pow_sum(k) returns I + A + ... + A^(k-1) for square A, with zero for k = 0. set/add take u64 values. clear(n,m) resets dimensions and fills every entry with zero, including when the dimensions stay the same. Signed values can be assigned through at(i,j)."
+  "description": "Modular matrix over _mint<mod>; requires >>mint. Zero-based at(i,j) access and rows()/cols() dimension getters. Supports +, -, *, +=, -=, *= and shape-aware equality; *= supports self-multiplication and rectangular results. pow(u64 k) requires a square matrix and skips the final unused square. pow_sum(k) returns I + A + ... + A^(k-1) for square A, with zero for k = 0. set/add accept i128 values, including negative integers and the full u64 range. clear(n,m) resets dimensions and fills every entry with zero, including when the dimensions stay the same."
 }
 }
