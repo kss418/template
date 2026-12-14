@@ -78,8 +78,6 @@
     "    }",
     "",
     "    void reverse(){ std::reverse(all(v)); } // O(n)",
-    "    void to_ccw(){ if(orientation() < 0) std::reverse(v.begin() + 1, v.end()); } // O(n)",
-    "    void to_cw(){ if(orientation() > 0) std::reverse(v.begin() + 1, v.end()); } // O(n)",
     "",
     "    void normalize(){ // O(n)",
     "        v.erase(unique(all(v)), v.end());",
@@ -192,6 +190,6 @@
     "    }",
     "};"
   ],
-  "description": "Simple polygon with signed integer coordinates (default i128) or _frac<T> coordinates. Requires >>frac and >>vec. area() and centroid() preserve fractions. Supply vertices in boundary order. normalize() removes consecutive duplicates and redundant collinear vertices. to_ccw() and to_cw() keep the first vertex fixed. Convex queries require strictly convex CCW input. Lattice counts require a signed integer coordinate type. Intermediates must fit the underlying integer type."
+  "description": "Simple polygon with signed integer coordinates (default i128) or _frac<T> coordinates. Requires >>frac and >>vec. area() and centroid() preserve fractions. Supply vertices in boundary order. normalize() removes consecutive duplicates and redundant collinear vertices. Convex queries require strictly convex CCW input. Lattice counts require a signed integer coordinate type. Intermediates must fit the underlying integer type."
 }
 }

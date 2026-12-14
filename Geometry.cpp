@@ -1071,8 +1071,6 @@ public:
     }
 
     void reverse(){ std::reverse(all(v)); } // O(n)
-    void to_ccw(){ if(orientation() < 0) std::reverse(v.begin() + 1, v.end()); } // O(n)
-    void to_cw(){ if(orientation() > 0) std::reverse(v.begin() + 1, v.end()); } // O(n)
 
     void normalize(){ // O(n)
         v.erase(unique(all(v)), v.end());

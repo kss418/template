@@ -3423,11 +3423,11 @@ template<class T>
 void check_polygon_normalize(){
     using G=geometry::_polygon<T>;using P=typename G::point;
     G g;
-    g.normalize();g.to_ccw();g.to_cw();CHECK(g.size()==0);
+    g.normalize();CHECK(g.size()==0);
     g.add(1,1);g.add(1,1);g.add(1,1);
     g.normalize();CHECK(g.size()==1 && g[0]==P(1,1));
     vector<P> line{{0,0},{1,1},{2,2},{3,3},{0,0}};
-    g.make(line);g.to_cw();g.to_ccw();CHECK(g.ret()==line);
+    g.make(line);
     g.normalize();CHECK(g.size()==2 && g[0]==P(0,0) && g[1]==P(3,3));
 
     vector<P> v{{0,0},{1,0},{2,0},{4,0},{4,2},{4,3},{2,3},{2,1},{0,1}};
@@ -3441,11 +3441,6 @@ void check_polygon_normalize(){
             CHECK(g.size()==6 && g.orientation()==dir && g.signed_area2()==area);
             CHECK(!g.is_convex() && !g.contains({1,2}) && g.contains({3,2}));
             auto saved=g.ret();g.normalize();CHECK(g.ret()==saved);
-            g.to_ccw();CHECK(g.orientation()==1 && g[0]==saved.front());
-            auto ccw=g.ret();g.to_ccw();CHECK(g.ret()==ccw);
-            g.to_cw();CHECK(g.orientation()==-1 && g[0]==saved.front());
-            auto cw=g.ret();g.to_cw();CHECK(g.ret()==cw);
-            g.to_ccw();CHECK(g.ret()==ccw);
             rotate(v.begin(),v.begin()+1,v.end());
         }
         reverse(v.begin(),v.end());
@@ -3483,7 +3478,7 @@ void check_polygon(){
     CHECK(p.boundary_count()==3 && p.interior_count()==0);
     Q box;
     box.add(F(1,2),0);box.add(0,0);box.add(0,1);box.add(1,1);box.add(1,0);
-    box.normalize();box.to_ccw();
+    box.normalize();box.reverse();
     CHECK(box.size()==4 && box.is_convex(true) && box.contains_convex({F(1,2),F(1,2)}));
     vector<R> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
     Q q(tri),r;r.make(tri);

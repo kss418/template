@@ -649,7 +649,6 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 | `orientation()` | 반시계 방향은 `1`, 시계 방향은 `-1`, 부호 있는 넓이가 0이면 `0`이다. | `O(n)` |
 | `reverse()` | 꼭짓점 순서를 뒤집는다. | `O(n)` |
 | `normalize()` | 연속 중복점과 끝에 반복된 첫 점을 제거하고, 이웃한 두 점을 잇는 선분 위의 중간점을 없앤다. 방향은 유지하며 임시 공간 `O(n)`을 쓴다. | `O(n)` |
-| `to_ccw()`, `to_cw()` | 첫 점을 고정하고 각각 반시계·시계 방향으로 맞춘다. 부호 있는 넓이가 0이면 그대로 둔다. | `O(n)` |
 | `is_convex(bool strict = false)` | 볼록성을 판정한다. `strict = true`이면 연속한 세 점이 일직선인 경우도 제외한다. 모두 일직선이면 항상 `false`다. | `O(n)` |
 | `centroid()` | 면적 기준 무게중심을 `optional<_vec<frac>>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
 | `locate(const point& p)` | `location`으로 외부 `outside`, 경계 `boundary`, 내부 `inside`를 구분한다. 꼭짓점이 3개 미만이면 `outside`다. | `O(n)` |
@@ -671,7 +670,7 @@ assert(p.locate(G::point(query)) == G::location::inside);
 assert(p.centroid() == _vec<G::frac>(2, G::frac(3, 2)));
 assert(p.boundary_count() == 14 && p.interior_count() == 6);
 
-p.to_ccw(); // 볼록 다각형 위치 판정 준비
+if(p.orientation() < 0) p.reverse(); // 볼록 다각형 위치 판정 준비
 assert(p.is_convex(true));
 assert(p.locate_convex({4, 1}) == G::location::boundary);
 assert(p.contains_convex({4, 1})); // 경계 포함
