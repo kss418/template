@@ -267,34 +267,35 @@ assert(a.at(0, 0) == 0);
 
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 `_frac<T>`로 정확하게 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L436) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L436) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
 
 ### Line API
 
-`T`는 부호 있는 정수 타입이다. 좌표 차이와 분수 연산의 모든 중간값이 `T` 범위에 있어야 한다. `frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 표에서 `M`은 해당 연산의 `gcd`에 넘기는 정수의 최대 크기다.
+`point`는 입력 좌표를 담는 `_vec<T>`, `exact`는 분수 좌표를 담는 `_vec<frac>`이다. 부호 있는 정수 `T`를 쓰면 `frac`은 `_frac<T>`이고, 분수 좌표를 쓰면 `frac`은 `T`다. 좌표 차이와 분수 연산의 중간값은 기반 정수 타입 범위에 들어야 한다. 표에서 `M`은 해당 연산의 `gcd`에 넘기는 정수의 최대 크기다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_line()` | 직선 `y = 0`을 생성한다. | `O(1)` |
-| `_line(const pair<T, T>& p1, const pair<T, T>& p2)` | 두 점을 지나는 직선을 생성한다. x좌표가 같으면 같은 점을 두 번 넘긴 경우까지 포함해 그 x좌표의 수직선을 만든다. | `O(log M)`, 수직선은 `O(1)` |
-| `_line::from_slope(const _frac<T>& slope, const pair<T, T>& p)` | 기울기가 `slope`이고 정수 좌표의 점 `p`를 지나는 직선을 생성한다. | `O(log M)` |
-| `parallel(const pair<T, T>& p)` | `p`를 지나는 평행선을 반환한다. `p`가 직선 위에 있으면 같은 직선이다. | `O(log M)` |
-| `perpendicular(const pair<T, T>& p)` | `p`를 지나며 원래 직선과 직각을 이루는 직선을 반환한다. | `O(log M)` |
+| `_line(const point& p1, const point& p2)` | 두 점을 지나는 직선을 생성한다. x좌표가 같으면 같은 점을 두 번 넘긴 경우까지 포함해 그 x좌표의 수직선을 만든다. | `O(log M)`, 수직선은 `O(1)` |
+| `_line::from_slope(const frac& slope, const point& p)` | 기울기가 `slope`이고 점 `p`를 지나는 직선을 생성한다. | `O(log M)` |
+| `_line::vertical(const T& x)` | 주어진 x좌표를 지나는 수직선을 생성한다. | `O(1)` |
+| `parallel(const point& p)` | `p`를 지나는 평행선을 반환한다. `p`가 직선 위에 있으면 같은 직선이다. | `O(log M)` |
+| `perpendicular(const point& p)` | `p`를 지나며 원래 직선과 직각을 이루는 직선을 반환한다. | `O(log M)` |
 | `is_vertical()` | 수직선이면 `true`를 반환한다. | `O(1)` |
-| `slope()` | 기울기를 `const _frac<T>&`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(1)` |
-| `intercept()` | y절편을 `const _frac<T>&`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(1)` |
-| `vertical_x()` | 수직선의 x좌표를 `T`로 반환한다. 수직선에만 호출한다. | `O(1)` |
+| `slope()` | 기울기를 `const frac&`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(1)` |
+| `intercept()` | y절편을 `const frac&`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(1)` |
+| `vertical_x()` | 수직선의 x좌표를 `const T&`로 반환한다. 수직선에만 호출한다. | `O(1)` |
 | `direction()` | 약분한 방향 벡터를 `_vec<T>`로 반환한다. 입력 순서와 무관하게 x성분은 양수이고, 수직선이면 `(0, 1)`이다. | `O(1)` |
-| `project(const point& p)` | `p`에서 직선에 내린 수선의 발을 `point`로 반환한다. | `O(log M)` |
+| `project(const exact& p)` | `p`에서 직선에 내린 수선의 발을 `exact`로 반환한다. | `O(log M)` |
 | `project_ld(const _vec<ld>& p)` | 실수 좌표로 수선의 발을 구해 `_vec<ld>`로 반환한다. | `O(1)` |
-| `reflect(const point& p)` | 직선에 대한 `p`의 대칭점을 `point`로 반환한다. | `O(log M)` |
-| `dist2(const point& p)` | `p`와 직선 사이의 거리 제곱을 `frac`으로 반환한다. | `O(log M)` |
-| `dist(const point& p)` | `p`와 직선 사이의 거리를 `ld`로 반환한다. | `O(log M)` |
-| `side(const pair<_frac<T>, _frac<T>>& p)` | `direction()` 기준으로 왼쪽이면 `1`, 직선 위면 `0`, 오른쪽이면 `-1`이다. | `O(log M)` |
-| `f(const _frac<T>& x)` | x좌표에 대응하는 y좌표를 `_frac<T>`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(log M)` |
+| `reflect(const exact& p)` | 직선에 대한 `p`의 대칭점을 `exact`로 반환한다. | `O(log M)` |
+| `dist2(const exact& p)` | `p`와 직선 사이의 거리 제곱을 `frac`으로 반환한다. | `O(log M)` |
+| `dist(const exact& p)` | `p`와 직선 사이의 거리를 `ld`로 반환한다. | `O(log M)` |
+| `side(const exact& p)` | `direction()` 기준으로 왼쪽이면 `1`, 직선 위면 `0`, 오른쪽이면 `-1`이다. | `O(log M)` |
+| `f(const frac& x)` | x좌표에 대응하는 y좌표를 `frac`으로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(log M)` |
 | `relation(const _line& ot)` | 교점 하나면 `relation_type::point`, 서로 다른 평행선이면 `parallel`, 같은 직선이면 `coincident`를 반환한다. | `O(1)` |
-| `contains(const pair<_frac<T>, _frac<T>>& p)` | 점이 직선 위에 있으면 `true`를 반환한다. 분수 좌표 쌍으로 변환 가능한 정수 좌표 쌍도 받는다. | `O(log M)`, 수직선은 `O(1)` |
-| `intersect(const _line& ot)` | 유일한 교점의 좌표를 `optional<_vec<_frac<T>>>`로 반환한다. 평행하거나 일치하면 `nullopt`다. | `O(log M)`, 교점이 유일하지 않으면 `O(1)` |
+| `contains(const exact& p)` | 점이 직선 위에 있으면 `true`를 반환한다. | `O(log M)`, 수직선은 `O(1)` |
+| `intersect(const _line& ot)` | 유일한 교점의 좌표를 `optional<exact>`로 반환한다. 평행하거나 일치하면 `nullopt`다. | `O(log M)`, 교점이 유일하지 않으면 `O(1)` |
 | `same(const _line& ot)` | 두 직선이 일치하면 `true`를 반환한다. | `O(1)` |
 
 ### 사용 예시
@@ -302,19 +303,20 @@ assert(a.at(0, 0) == 0);
 ```cpp
 using line = _line<>;
 using frac = line::frac;
-using point = line::point;
-line diagonal({0, 0}, {2, 1}); // y = x / 2
-line vertical({3, 0}, {3, 1});
+using exact = line::exact;
+pll a{0, 0};
+line diagonal(line::point(a), {2, 1}); // y = x / 2
+auto vertical = line::vertical(3);
 auto hit = diagonal.intersect(vertical);
-assert(hit && *hit == point(3, frac(3, 2)));
+assert(hit && *hit == exact(3, frac(3, 2)));
 assert(diagonal.contains(*hit));
 
 _vec<> v(1, 0);
-auto foot = diagonal.project(point(v)); // 정수 벡터를 분수 좌표로 변환
+auto foot = diagonal.project(exact(v)); // 정수 벡터를 분수 좌표로 변환
 auto approx = diagonal.project_ld({1.0L, 0.0L});
 assert(approx.dist(_vec<ld>(foot)) < 1e-12L);
-assert(foot == point(frac(4, 5), frac(2, 5)));
-assert(diagonal.reflect({1, 0}) == point(frac(3, 5), frac(4, 5)));
+assert(foot == exact(frac(4, 5), frac(2, 5)));
+assert(diagonal.reflect({1, 0}) == exact(frac(3, 5), frac(4, 5)));
 assert(diagonal.dist2({1, 0}) == frac(1, 5));
 assert(diagonal.side({1, 0}) == -1); // 방향 (2, 1)의 오른쪽
 
@@ -323,11 +325,16 @@ assert(diagonal.intersect(normal) == foot);
 auto other = line::from_slope(frac(1, 2), {0, 1});
 assert(diagonal.parallel({0, 1}).same(other));
 assert(!diagonal.intersect(other));
+
+using Q = _line<frac>;
+Q rising({frac(1, 2), 0}, {1, frac(3, 2)});
+auto x_line = Q::vertical(frac(3, 4));
+assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 ```
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L529) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L541) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -367,7 +374,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L605) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L617) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -424,7 +431,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L681) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L693) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -523,7 +530,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L765) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L777) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -563,7 +570,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L868) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L880) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 외적의 제곱과 분수 비교의 교차 곱을 포함한 모든 중간값이 `T` 범위에 들어야 한다. `M`은 분수 연산에서 `gcd`에 넘기는 정수의 최대 크기다.
 
@@ -613,7 +620,7 @@ assert(part.overlaps() && part.l == s.midpoint() && part.r == s.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L959) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L971) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 

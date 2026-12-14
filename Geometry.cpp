@@ -432,96 +432,108 @@ public:
 
 //LINE
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#line
-template <signed_integral T = i128>
+template <class T = i128>
 class _line{
 public:
-    using frac = _frac<T>;
-    using point = _vec<frac>;
+    using frac = decltype([]{
+        if constexpr(signed_integral<T>) return _frac<T>();
+        else return T();
+    }());
+    using point = _vec<T>; using exact = _vec<frac>;
     enum class relation_type{ point, parallel, coincident };
 private:
-    frac a, b; T x = 0; bool vert = false;
+    frac a, b; T x = 0;
+    bool vert = false;
 public:
     _line() = default;
-    _line(const pair<T, T>& p1, const pair<T, T>& p2){
-        if(p1.x == p2.x){ vert = true; x = p1.x; return; }
-        *this = from_slope(frac(p2.y - p1.y, p2.x - p1.x), p1);
+    _line(const point& p1, const point& p2){
+        if(p1.get_x() == p2.get_x()){
+            vert = true;
+            x = p1.get_x();
+            return;
+        }
+
+        auto v = p2 - p1;
+        *this = from_slope(frac(v.get_y()) / v.get_x(), p1);
     }
 
-    static _line from_slope(const frac& slope, const pair<T, T>& p){
+    static _line from_slope(const frac& slope, const point& p){
         _line ret;
-        ret.a = slope; ret.b = frac(p.y) - slope * p.x;
+        ret.a = slope;
+        ret.b = frac(p.get_y()) - slope * p.get_x();
         return ret;
     }
 
-    _line parallel(const pair<T, T>& p) const{
-        if(vert) return _line(p, p);
+    static _line vertical(const T& x){
+        _line ret;
+        ret.vert = true; ret.x = x;
+        return ret;
+    }
+
+    _line parallel(const point& p) const{
+        if(vert) return vertical(p.get_x());
         return from_slope(a, p);
     }
 
-    _line perpendicular(const pair<T, T>& p) const{
+    _line perpendicular(const point& p) const{
         if(vert) return from_slope(0, p);
-        if(a == 0) return _line(p, p);
+        if(a == 0) return vertical(p.get_x());
         return from_slope(-a.inv(), p);
     }
 
-    bool is_vertical() const{ return vert; } // O(1)
-    const frac& slope() const{ assert(!vert); return a; } // O(1)
-    const frac& intercept() const{ assert(!vert); return b; } // O(1)
-    T vertical_x() const{ assert(vert); return x; } // O(1)
+    bool is_vertical() const{ return vert; }
+    const frac& slope() const{ return a; }
+    const frac& intercept() const{ return b; }
+    const T& vertical_x() const{ return x; }
 
-    _vec<T> direction() const{ // O(1)
+    point direction() const{
         if(vert) return {0, 1};
         return {a.den(), a.num()};
     }
 
-    point project(const point& p) const{
+    exact project(const exact& p) const{
         if(vert) return {x, p.get_y()};
-        point base(0, b);
-        return base + (p - base).project(point(direction()));
+        exact base(0, b);
+        return base + (p - base).project(exact(direction()));
     }
 
-    _vec<ld> project_ld(const _vec<ld>& p) const{ // O(1)
+    _vec<ld> project_ld(const _vec<ld>& p) const{
         if(vert) return {(ld)x, p.get_y()};
         _vec<ld> base(0, (ld)b);
         return base + (p - base).project(_vec<ld>(direction()));
     }
 
-    frac dist2(const point& p) const{ return p.dist2(project(p)); }
-    ld dist(const point& p) const{ return p.dist(project(p)); }
-    point reflect(const point& p) const{ return project(p) * 2 - p; }
+    frac dist2(const exact& p) const{ return p.dist2(project(p)); }
+    ld dist(const exact& p) const{ return p.dist(project(p)); }
+    exact reflect(const exact& p) const{ return project(p) * 2 - p; }
 
-    frac f(const frac& x) const{
-        assert(!vert);
-        return a * x + b;
-    }
+    frac f(const frac& x) const{ return a * x + b; }
 
-    // point: 한 점에서 교차, parallel: 서로 다른 평행선, coincident: 같은 직선
-    relation_type relation(const _line& ot) const{ // O(1)
+    relation_type relation(const _line& ot) const{
         if(vert != ot.vert) return relation_type::point;
         if(vert) return x == ot.x ? relation_type::coincident : relation_type::parallel;
         if(a != ot.a) return relation_type::point;
         return b == ot.b ? relation_type::coincident : relation_type::parallel;
     }
 
-    int side(const pair<frac, frac>& p) const{
-        auto cmp = vert ? (frac(x) <=> p.x) : (p.y <=> f(p.x));
+    int side(const exact& p) const{
+        auto cmp = vert ? (frac(x) <=> p.get_x()) : (p.get_y() <=> f(p.get_x()));
         return (cmp > 0) - (cmp < 0);
     }
-    
-    bool contains(const pair<frac, frac>& p) const{ // O(1)
-        if(vert) return p.x == x;
-        return f(p.x) == p.y;
-    }
 
-    // 유일한 교점의 좌표 반환 (평행하거나 일치하면 nullopt)
-    optional<point> intersect(const _line& ot) const{
+    bool contains(const exact& p) const{ return side(p) == 0; }
+
+    optional<exact> intersect(const _line& ot) const{
         if(relation(ot) != relation_type::point) return nullopt;
-        if(vert) return point(x, ot.f(x));
+        if(vert) return exact(x, ot.f(x));
+
         frac px = ot.vert ? frac(ot.x) : (ot.b - b) / (a - ot.a);
-        return point(px, f(px));
+        return exact(px, f(px));
     }
 
-    bool same(const _line& ot) const{ return relation(ot) == relation_type::coincident; } // O(1)
+    bool same(const _line& ot) const{
+        return relation(ot) == relation_type::coincident;
+    }
 };
 
 //ROTATING CALIPUS

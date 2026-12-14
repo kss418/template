@@ -2149,13 +2149,13 @@ template<class T>
 concept line_public_storage=requires(T& v){v.a;} || requires(T& v){v.b;} || requires(T& v){v.x;} || requires(T& v){v.vert;};
 
 void check_line_same(){
-    using P = geometry::pll;
+    using P = pair<__int128_t,__int128_t>;
     geometry::_line<> v(P{0,0}, P{0,1}), h(P{0,0}, P{1,0});
     CHECK(!v.same(h)); CHECK(!h.same(v));
     using frac=geometry::_frac<>;using wide=__int128_t;
     static_assert(!line_public_storage<geometry::_line<>>);
     static_assert(same_as<decltype(as_const(h).slope()),const frac&> && same_as<decltype(as_const(h).intercept()),const frac&>);
-    static_assert(same_as<decltype(as_const(v).vertical_x()),wide> && same_as<decltype(as_const(h).is_vertical()),bool>);
+    static_assert(same_as<decltype(as_const(v).vertical_x()),const wide&> && same_as<decltype(as_const(h).is_vertical()),bool>);
     static_assert(same_as<decltype(h.f(frac())),frac>);
     CHECK(v.is_vertical() && v.vertical_x()==0);CHECK(!h.is_vertical() && h.slope()==0 && h.intercept()==0);
     geometry::_line<> default_line;CHECK(!default_line.is_vertical() && default_line.slope()==0 && default_line.intercept()==0);
@@ -2192,9 +2192,6 @@ void check_line_same(){
     }
 }
 
-template<class T>
-concept line_integer=requires{typename geometry::_line<T>;};
-
 template<signed_integral T>
 void check_line_extended_type(){
     using line=geometry::_line<T>;using frac=geometry::_frac<T>;using point=pair<T,T>;using wide=__int128_t;
@@ -2202,7 +2199,7 @@ void check_line_extended_type(){
     static_assert(same_as<decltype(&line::intersect),optional<geometry::_vec<frac>>(line::*)(const line&)const>);
     static_assert(!line_public_storage<line>);
     static_assert(same_as<decltype(declval<const line&>().slope()),const frac&>);
-    static_assert(same_as<decltype(declval<const line&>().vertical_x()),T>);
+    static_assert(same_as<decltype(declval<const line&>().vertical_x()),const T&>);
     static_assert(same_as<decltype(declval<const line&>().f(frac())),frac>);
     using vec=geometry::_vec<T>;using real=geometry::_vec<long double>;
     static_assert(same_as<decltype(declval<const line&>().direction()),vec>);
@@ -2211,7 +2208,7 @@ void check_line_extended_type(){
     CHECK(slope.direction()==vec(3,-2));
     CHECK(slope.project({3,5})==geometry::_vec<frac>(1,2));
     using exact=geometry::_vec<frac>;
-    static_assert(same_as<typename line::point,exact> && same_as<typename line::frac,frac>);
+    static_assert(same_as<typename line::point,vec> && same_as<typename line::exact,exact> && same_as<typename line::frac,frac>);
     static_assert(!is_invocable_v<decltype(&line::project),const line&,real>);
     static_assert(same_as<decltype(slope.project({1,0})),exact>);
     static_assert(same_as<decltype(slope.dist2({1,0})),frac>);
@@ -2228,14 +2225,14 @@ void check_line_extended_type(){
     auto coefficients=[](point p,point q){wide a=(wide)q.second-p.second,b=(wide)p.first-q.first;return array<wide,3>{a,b,-a*p.first-b*p.second};};
     for(auto [p,q]:ends){
         const line first(p,q);auto [a,b,c]=coefficients(p,q);
-        CHECK(first.contains(p) && first.contains(q));
+        CHECK(first.contains(exact(p)) && first.contains(exact(q)));
         auto dir=first.direction();
         CHECK(dir==line(q,p).direction());
         CHECK(first.is_vertical()?dir==vec(0,1):dir.get_x()>0);
         CHECK(dir==dir.reduce() && a*dir.get_x()+b*dir.get_y()==0);
         const point at{2,3};
         auto along=first.parallel(at),normal=first.perpendicular(at);
-        CHECK(along.contains(at) && normal.contains(at));
+        CHECK(along.contains(exact(at)) && normal.contains(exact(at)));
         CHECK(along.direction()==dir && normal.direction().orthogonal(dir));
         CHECK(first.intersect(normal)==first.project(exact(vec(at))));
         exact v(frac(1,2),frac(-2,3)),foot=first.project(v);
@@ -2250,9 +2247,9 @@ void check_line_extended_type(){
             CHECK(fabsl((u-foot).dot(real(dir)))<1e-12L);
             CHECK(first.project_ld(foot).dist(foot)<1e-12L);
         }
-        for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)CHECK(first.contains(point{T(px),T(py)})==(a*px+b*py+c==0));
+        for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)CHECK(first.contains(exact{T(px),T(py)})==(a*px+b*py+c==0));
         for(int px=-3;px<=3;++px)for(int py=-3;py<=3;++py){
-            pair<frac,frac> v{frac(px,2),frac(py,2)};CHECK(first.contains(v)==(a*px+b*py+2*c==0));
+            exact v{frac(px,2),frac(py,2)};CHECK(first.contains(v)==(a*px+b*py+2*c==0));
         }
         for(auto [r,t]:ends){
             const line second(r,t);auto [d,e,f]=coefficients(r,t);
@@ -2271,19 +2268,30 @@ void check_line_extended_type(){
         }
     }
     T big=T(1)<<(numeric_limits<T>::digits/2);line wide_line(point{big,0},point{T(big+1),1});
-    CHECK(wide_line.contains(point{T(big+2),2}) && wide_line.intercept()==-big);
+    CHECK(wide_line.contains(exact{T(big+2),2}) && wide_line.intercept()==-big);
     T maximum=numeric_limits<T>::max();line vertical(point{maximum,0},point{maximum,1});
-    CHECK(vertical.vertical_x()==maximum && vertical.contains(point{maximum,1}) && !vertical.contains(point{T(maximum-1),1}));
+    CHECK(vertical.vertical_x()==maximum && vertical.contains(exact{maximum,1}) && !vertical.contains(exact{T(maximum-1),1}));
     line horizontal(point{0,maximum},point{1,maximum});
-    CHECK(horizontal.contains(point{1,maximum}) && !horizontal.contains(point{1,T(maximum-1)}));
+    CHECK(horizontal.contains(exact{1,maximum}) && !horizontal.contains(exact{1,T(maximum-1)}));
     line diagonal(point{0,0},point{2,1});pair<long long,long long> integer_point{4,2};
-    CHECK(diagonal.contains(integer_point) && diagonal.contains({frac(1),frac(1,2)}));
+    CHECK(diagonal.contains(exact(integer_point)) && diagonal.contains({frac(1),frac(1,2)}));
 }
 
 void check_line_extended(){
-    static_assert(line_integer<int> && line_integer<long long> && line_integer<__int128_t>);
-    static_assert(!line_integer<unsigned> && !line_integer<double>);
     static_assert(same_as<geometry::_line<>,geometry::_line<__int128_t>>);
+    using F=geometry::_frac<>;using L=geometry::_line<F>;using P=L::point;
+    static_assert(same_as<L::exact,P> && same_as<L::frac,F>);
+    const L a({F(1,2),0},{1,F(3,2)}),b=L::vertical(F(3,4));
+    CHECK(a.slope()==3 && a.intercept()==F(-3,2) && a.direction()==P(1,3));
+    CHECK(b.vertical_x()==F(3,4) && b.same(L({F(3,4),0},{F(3,4),1})));
+    CHECK(a.intersect(b)==P(F(3,4),F(3,4)) && b.intersect(a)==a.intersect(b));
+    const P p(F(1,3),F(2,7));
+    CHECK(a.parallel(p).contains(p) && b.parallel(p).vertical_x()==F(1,3));
+    CHECK(a.intersect(a.perpendicular(p))==a.project(p));
+    CHECK(a.reflect(a.reflect(p))==p && a.side(p)==1);
+    CHECK(b.perpendicular(p).f(0)==F(2,7) && b.project(p)==P(F(3,4),F(2,7)));
+    CHECK(a.project_ld(geometry::_vec<long double>(p)).dist(geometry::_vec<long double>(a.project(p)))<1e-12L);
+    CHECK(geometry::_circle<>(0,0,1).intersect(b).size()==2);
     check_line_extended_type<int>();check_line_extended_type<long long>();check_line_extended_type<__int128_t>();
 }
 
@@ -3291,9 +3299,9 @@ void check_circle_type(){
     const C small(0,0,3),large(3,0,5);
     CHECK(fabsl(small.overlap_area(large)-large.overlap_area(small))<1e-12L);
     using Line=geometry::_line<>;
-    CHECK(a.intersect(Line(geometry::pll{5,0},{5,1}))==vector<V>{V(5,0)});
-    CHECK(a.intersect(Line(geometry::pll{0,6},{1,6})).empty());
-    pts=a.intersect(Line(geometry::pll{0,0},{3,4}));
+    CHECK(a.intersect(Line({5,0},{5,1}))==vector<V>{V(5,0)});
+    CHECK(a.intersect(Line({0,6},{1,6})).empty());
+    pts=a.intersect(Line({0,0},{3,4}));
     CHECK(pts.size()==2 && pts[0].dist(V(3,4))<1e-12L && pts[1].dist(V(-3,-4))<1e-12L);
     CHECK(a.tangent({0,0}).empty() && a.tangent({3,4})==vector<V>{V(3,4)});
     CHECK(zero.tangent({1,0})==vector<V>{V()});
