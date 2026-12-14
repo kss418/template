@@ -1071,6 +1071,23 @@ public:
     }
 
     void reverse(){ std::reverse(all(v)); } // O(n)
+    void to_ccw(){ if(orientation() < 0) std::reverse(v.begin() + 1, v.end()); } // O(n)
+    void to_cw(){ if(orientation() > 0) std::reverse(v.begin() + 1, v.end()); } // O(n)
+
+    void normalize(){ // O(n)
+        v.erase(unique(all(v)), v.end());
+        if(size() > 1 && v.front() == v.back()) v.pop_back();
+        int n = size();
+        if(n < 3) return;
+
+        vector<point> tmp;
+        for(int i = 0;i < n;i++){
+            const auto& a = v[i ? i - 1 : n - 1], &b = v[i], &c = v[(i + 1) % n];
+            if(cross(a, b, c) == 0 && in_box(a, c, b)) continue;
+            tmp.push_back(b);
+        }
+        v.swap(tmp);
+    }
 
     bool is_convex(bool strict = false) const{ // O(n)
         int n = size(), dir = 0;

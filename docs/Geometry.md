@@ -627,7 +627,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점은 끝에 다시 넣지 않는다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1000) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1000) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 
@@ -648,6 +648,8 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 | `perimeter()` | 둘레를 `ld`로 반환한다. | `O(n)` |
 | `orientation()` | 반시계 방향은 `1`, 시계 방향은 `-1`, 부호 있는 넓이가 0이면 `0`이다. | `O(n)` |
 | `reverse()` | 꼭짓점 순서를 뒤집는다. | `O(n)` |
+| `normalize()` | 연속 중복점과 끝에 반복된 첫 점을 제거하고, 이웃한 두 점을 잇는 선분 위의 중간점을 없앤다. 방향은 유지하며 임시 공간 `O(n)`을 쓴다. | `O(n)` |
+| `to_ccw()`, `to_cw()` | 첫 점을 고정하고 각각 반시계·시계 방향으로 맞춘다. 부호 있는 넓이가 0이면 그대로 둔다. | `O(n)` |
 | `is_convex(bool strict = false)` | 볼록성을 판정한다. `strict = true`이면 연속한 세 점이 일직선인 경우도 제외한다. 모두 일직선이면 항상 `false`다. | `O(n)` |
 | `centroid()` | 면적 기준 무게중심을 `optional<_vec<frac>>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
 | `locate(const point& p)` | `location`으로 외부 `outside`, 경계 `boundary`, 내부 `inside`를 구분한다. 꼭짓점이 3개 미만이면 `outside`다. | `O(n)` |
@@ -659,15 +661,17 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ```cpp
 using G = _polygon<>;
-vector<pll> v{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
+vector<pll> v{{0, 0}, {0, 3}, {4, 3}, {4, 0}, {2, 0}, {0, 0}};
 G p(v);
+p.normalize(); // 닫는 점과 변 위의 (2, 0) 제거
+assert(p.size() == 4 && p.orientation() == -1);
 assert(p.area2() == 24 && p.area() == 12 && p.perimeter() == 14);
 pll query{2, 1};
 assert(p.locate(G::point(query)) == G::location::inside);
 assert(p.centroid() == _vec<G::frac>(2, G::frac(3, 2)));
 assert(p.boundary_count() == 14 && p.interior_count() == 6);
 
-if(p.orientation() < 0) p.reverse();
+p.to_ccw(); // 볼록 다각형 위치 판정 준비
 assert(p.is_convex(true));
 assert(p.locate_convex({4, 1}) == G::location::boundary);
 assert(p.contains_convex({4, 1})); // 경계 포함
