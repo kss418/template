@@ -3247,6 +3247,47 @@ void check_vec(){
     }
 }
 
+template<class T>
+void check_circle_type(){
+    using C=geometry::_circle<T>;using R=typename C::relation_type;
+    using L=typename C::location;using V=typename C::real;
+    const long double pi=numbers::pi_v<long double>;
+    const C a({0,0},5),b(6,0,5),zero;
+    CHECK(zero.radius()==0 && zero.center()==a.center());
+    CHECK(a.locate({0,0})==L::inside && a.locate({3,4})==L::boundary);
+    CHECK(a.contains({3,4}) && !a.contains({4,4}));
+    CHECK(fabsl(a.area()-25*pi)<1e-12L && fabsl(a.perimeter()-10*pi)<1e-12L);
+    CHECK(a.relation(a)==R::coincident && a.intersect(a).empty());
+    CHECK(a.relation(zero)==R::contain && a.intersect(zero).empty());
+    CHECK(a.relation(C(11,0,5))==R::separate && a.intersect(C(11,0,5)).empty());
+    CHECK(a.relation(C(10,0,5))==R::external_touch && a.intersect(C(10,0,5))==vector<V>{V(5,0)});
+    CHECK(a.relation(C(3,0,2))==R::internal_touch && C(3,0,2).intersect(a)==vector<V>{V(5,0)});
+    auto pts=a.intersect(b);
+    CHECK(a.relation(b)==R::intersect && pts.size()==2 && pts[0]==V(3,4) && pts[1]==V(3,-4));
+    CHECK(fabsl(a.overlap_area(b)-(50*acosl(0.6L)-24))<1e-12L);
+    CHECK(a.overlap_area(C(10,0,5))==0 && a.overlap_area(C(3,0,2))==4*pi);
+    const C small(0,0,3),large(3,0,5);
+    CHECK(fabsl(small.overlap_area(large)-large.overlap_area(small))<1e-12L);
+    using Line=geometry::_line<>;
+    CHECK(a.intersect(Line(geometry::pll{5,0},{5,1}))==vector<V>{V(5,0)});
+    CHECK(a.intersect(Line(geometry::pll{0,6},{1,6})).empty());
+    pts=a.intersect(Line(geometry::pll{0,0},{3,4}));
+    CHECK(pts.size()==2 && pts[0].dist(V(3,4))<1e-12L && pts[1].dist(V(-3,-4))<1e-12L);
+    CHECK(a.tangent({0,0}).empty() && a.tangent({3,4})==vector<V>{V(3,4)});
+    CHECK(zero.tangent({1,0})==vector<V>{V()});
+    pts=a.tangent({10,0});CHECK(pts.size()==2 && pts[0]!=pts[1]);
+    for(auto p:pts)CHECK(fabsl(p.norm()-5)<1e-12L && fabsl(p.dot(V(10,0)-p))<1e-12L);
+}
+
+void check_circle(){
+    check_circle_type<__int128_t>();
+    check_circle_type<long double>();
+    using F=geometry::_frac<>;
+    check_circle_type<F>();
+    const geometry::_circle<F> c(F(1,2),0,F(1,2));
+    CHECK(c.contains({1,0}) && !c.contains({F(11,10),0}));
+}
+
 template<class F,class A,class B>
 concept frac_settable=requires(F& f,A a,B b){f.set(a,b);};
 
@@ -3856,7 +3897,7 @@ void check_suffix_array_bytes(){
 int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
-        {"vec",check_vec},
+        {"vec",check_vec},{"circle",check_circle},
         {"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},

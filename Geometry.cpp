@@ -823,3 +823,102 @@ public:
     const array<u64, N>& get_basis() const{ return basis; } // O(1)
     int rank() const{ return rk; } // O(1)
 };
+
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#circle
+template <class T = i128>
+class _circle{
+public:
+    using point = _vec<T>; using real = _vec<ld>;
+    enum class location{ outside, boundary, inside };
+    enum class relation_type{ separate, external_touch, intersect, internal_touch, contain, coincident };
+private:
+    point c; T r;
+
+    static ld segment_area(ld r, ld d){
+        ld rad = acosl(clamp(d / r, -1.0L, 1.0L));
+        return r * r * rad - d * sqrtl(max(0.0L, (r - d) * (r + d)));
+    }
+
+    static ld chord_offset(ld a, ld b, ld d){
+        return (d * d + (a - b) * (a + b)) / (2 * d);
+    }
+public:
+    _circle(const point& c = {}, T r = 0) : c(c), r(r){}
+    _circle(T x, T y, T r) : _circle({x, y}, r){}
+
+    const point& center() const{ return c; }
+    const T& radius() const{ return r; }
+
+    ld area() const{ return numbers::pi_v<ld> * (ld)r * (ld)r; }
+    ld perimeter() const{ return 2 * numbers::pi_v<ld> * (ld)r; }
+    bool contains(const point& p) const{ return locate(p) != location::outside; }
+
+    location locate(const point& p) const{
+        T d2 = c.dist2(p), r2 = r * r;
+        if(d2 > r2) return location::outside;
+        if(d2 < r2) return location::inside;
+        return location::boundary;
+    }
+
+    relation_type relation(const _circle& ot) const{
+        if(c == ot.c && r == ot.r) return relation_type::coincident;
+        T d2 = c.dist2(ot.c), sum = r + ot.r, diff = r - ot.r;
+        if(d2 > sum * sum) return relation_type::separate;
+        if(d2 == sum * sum) return relation_type::external_touch;
+        if(d2 < diff * diff) return relation_type::contain;
+        if(d2 == diff * diff) return relation_type::internal_touch;
+        return relation_type::intersect;
+    }
+
+    vector<real> intersect(const _circle& ot) const{
+        auto type = relation(ot);
+        if(type == relation_type::separate || type == relation_type::contain ||
+           type == relation_type::coincident) return {};
+
+        real dir(ot.c - c);
+        ld d = dir.norm(), a = (ld)r;
+        ld l = chord_offset(a, (ld)ot.r, d);
+
+        dir /= d;
+        auto p = real(c) + dir * l;
+        if(type != relation_type::intersect) return {p};
+
+        ld h = sqrtl(max(0.0L, (a - l) * (a + l)));
+        auto offset = dir.perp() * h;
+        return {p + offset, p - offset};
+    }
+
+    template <signed_integral U>
+    vector<real> intersect(const _line<U>& line) const{
+        auto q = line.project(real(c));
+        ld d2 = q.dist2(real(c)), r2 = (ld)r * (ld)r;
+        if(d2 > r2) return {};
+        if(d2 == r2) return {q};
+
+        auto offset = line.direction().unit() * sqrtl(r2 - d2);
+        return {q + offset, q - offset};
+    }
+
+    ld overlap_area(const _circle& ot) const{
+        auto type = relation(ot);
+        if(type == relation_type::separate || type == relation_type::external_touch) return 0;
+        if(type != relation_type::intersect) return min(area(), ot.area());
+
+        ld d = c.dist(ot.c), a = (ld)r, b = (ld)ot.r;
+        ld l = chord_offset(a, b, d);
+        return segment_area(a, l) + segment_area(b, d - l);
+    }
+
+    vector<real> tangent(const point& p) const{
+        auto type = locate(p);
+        if(type == location::inside) return {};
+        if(type == location::boundary) return {real(p)};
+        if(r == 0) return {real(c)};
+
+        real v(p - c);
+        ld a = (ld)r, d2 = v.norm2(), r2 = a * a;
+        auto q = real(c) + v * (r2 / d2);
+        auto offset = v.perp() * (a * sqrtl(max(0.0L, d2 - r2)) / d2);
+        return {q + offset, q - offset};
+    }
+};

@@ -33,6 +33,7 @@
   - GF(2) Linear Algebra ([`_gf2`](docs/Geometry.md#gf2))
   - XOR Basis ([`_xor_basis`](docs/Geometry.md#xor-basis))
   - 2D Vector ([`_vec`](docs/Geometry.md#vec))
+  - Circle ([`_circle`](docs/Geometry.md#circle))
 - `Graph.cpp`
   - LCA / Path Aggregation ([`_lca`](docs/Graph.md#lca), [`lca_policy`](docs/Graph.md#lca-policy), [`_lca_path`](docs/Graph.md#lca-path))
   - Virtual Tree ([`_vtree`](docs/Graph.md#virtual-tree))
