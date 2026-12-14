@@ -453,29 +453,29 @@ public:
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#line
 template <signed_integral T = i128>
 class _line{
-private:
-    template <class U>
-    using coord = conditional_t<integral<U>, _frac<T>, U>;
-    _frac<T> a, b; T x = 0; bool vert = false;
 public:
+    using frac = _frac<T>;
+    using point = _vec<frac>;
     enum class relation_type{ point, parallel, coincident };
-
+private:
+    frac a, b; T x = 0; bool vert = false;
+public:
     _line() = default;
     _line(const pair<T, T>& p1, const pair<T, T>& p2){
         if(p1.x == p2.x){
             vert = true; x = p1.x;
-            a = _frac<T>(), b = _frac<T>();
+            a = frac(), b = frac();
         }
         else{
             vert = false;
             T dx = (T)p2.x - p1.x, dy = (T)p2.y - p1.y;
-            a = _frac<T>(dy, dx), b = _frac<T>(p1.y) - a * _frac<T>(p1.x);
+            a = frac(dy, dx), b = frac(p1.y) - a * frac(p1.x);
         }
     }
 
-    static _line from_slope(const _frac<T>& slope, const pair<T, T>& p){
+    static _line from_slope(const frac& slope, const pair<T, T>& p){
         _line ret;
-        ret.a = slope; ret.b = _frac<T>(p.y) - slope * p.x;
+        ret.a = slope; ret.b = frac(p.y) - slope * p.x;
         return ret;
     }
 
@@ -491,8 +491,8 @@ public:
     }
 
     bool is_vertical() const{ return vert; } // O(1)
-    const _frac<T>& slope() const{ assert(!vert); return a; } // O(1)
-    const _frac<T>& intercept() const{ assert(!vert); return b; } // O(1)
+    const frac& slope() const{ assert(!vert); return a; } // O(1)
+    const frac& intercept() const{ assert(!vert); return b; } // O(1)
     T vertical_x() const{ assert(vert); return x; } // O(1)
 
     _vec<T> direction() const{ // O(1)
@@ -500,30 +500,23 @@ public:
         return {a.den(), a.num()};
     }
 
-    template <class U = _frac<T>> requires (integral<U> || same_as<U, _frac<T>> || same_as<U, ld>)
-    _vec<coord<U>> project(const _vec<U>& p) const{
-        using R = coord<U>;
-        if(vert) return {(R)x, (R)p.get_y()};
-        _vec<R> base(0, (R)b);
-        return base + (_vec<R>(p) - base).project(_vec<R>(direction()));
+    point project(const point& p) const{
+        if(vert) return {x, p.get_y()};
+        point base(0, b);
+        return base + (p - base).project(point(direction()));
     }
 
-    template <class U = _frac<T>>
-    coord<U> dist2(const _vec<U>& p) const{
-        return project(p).dist2(_vec<coord<U>>(p));
+    _vec<ld> project_ld(const _vec<ld>& p) const{ // O(1)
+        if(vert) return {(ld)x, p.get_y()};
+        _vec<ld> base(0, (ld)b);
+        return base + (p - base).project(_vec<ld>(direction()));
     }
 
-    template <class U = _frac<T>>
-    ld dist(const _vec<U>& p) const{
-        return project(p).dist(_vec<coord<U>>(p));
-    }
+    frac dist2(const point& p) const{ return p.dist2(project(p)); }
+    ld dist(const point& p) const{ return p.dist(project(p)); }
+    point reflect(const point& p) const{ return project(p) * 2 - p; }
 
-    template <class U = _frac<T>>
-    _vec<coord<U>> reflect(const _vec<U>& p) const{
-        return project(p) * 2 - _vec<coord<U>>(p);
-    }
-
-    _frac<T> f(const _frac<T>& x) const{
+    frac f(const frac& x) const{
         assert(!vert);
         return a * x + b;
     }
@@ -536,23 +529,23 @@ public:
         return b == ot.b ? relation_type::coincident : relation_type::parallel;
     }
 
-    int side(const pair<_frac<T>, _frac<T>>& p) const{
-        auto cmp = vert ? (_frac<T>(x) <=> p.x) : (p.y <=> f(p.x));
+    int side(const pair<frac, frac>& p) const{
+        auto cmp = vert ? (frac(x) <=> p.x) : (p.y <=> f(p.x));
         return (cmp > 0) - (cmp < 0);
     }
 
     // 점이 직선 위에 있는지 판정 (정수점과 분수점 지원)
-    bool contains(const pair<_frac<T>, _frac<T>>& p) const{ // O(1)
+    bool contains(const pair<frac, frac>& p) const{ // O(1)
         if(vert) return p.x == x;
         return f(p.x) == p.y;
     }
 
     // 유일한 교점의 좌표 반환 (평행하거나 일치하면 nullopt)
-    optional<_vec<_frac<T>>> intersect(const _line& ot) const{
+    optional<point> intersect(const _line& ot) const{
         if(relation(ot) != relation_type::point) return nullopt;
-        if(vert) return _vec<_frac<T>>(x, ot.f(x));
-        _frac<T> px = ot.vert ? _frac<T>(ot.x) : (ot.b - b) / (a - ot.a);
-        return _vec<_frac<T>>(px, f(px));
+        if(vert) return point(x, ot.f(x));
+        frac px = ot.vert ? frac(ot.x) : (ot.b - b) / (a - ot.a);
+        return point(px, f(px));
     }
 
     bool same(const _line& ot) const{ return relation(ot) == relation_type::coincident; } // O(1)
@@ -919,11 +912,11 @@ public:
 
     template <class Line>
     requires requires(const Line& l, real p){
-        l.project(p);
+        l.project_ld(p);
         l.direction().unit();
     }
     vector<real> intersect(const Line& line) const{
-        auto q = line.project(real(c));
+        auto q = line.project_ld(real(c));
         ld d2 = q.dist2(real(c)), r2 = (ld)r * (ld)r;
         if(d2 > r2) return {};
         if(d2 == r2) return {q};

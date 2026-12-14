@@ -2206,11 +2206,15 @@ void check_line_extended_type(){
     static_assert(same_as<decltype(declval<const line&>().f(frac())),frac>);
     using vec=geometry::_vec<T>;using real=geometry::_vec<long double>;
     static_assert(same_as<decltype(declval<const line&>().direction()),vec>);
-    static_assert(same_as<decltype(declval<const line&>().project(real())),real>);
+    static_assert(same_as<decltype(declval<const line&>().project_ld(real())),real>);
     const auto slope=line::from_slope(frac(-2,3),point{1,2});
     CHECK(slope.direction()==vec(3,-2));
     CHECK(slope.project({3,5})==geometry::_vec<frac>(1,2));
     using exact=geometry::_vec<frac>;
+    static_assert(same_as<typename line::point,exact> && same_as<typename line::frac,frac>);
+    static_assert(!is_invocable_v<decltype(&line::project),const line&,real>);
+    static_assert(same_as<decltype(slope.project({1,0})),exact>);
+    static_assert(same_as<decltype(slope.dist2({1,0})),frac>);
     const line diagonal_test({0,0},{2,1});
     CHECK(diagonal_test.project({1,0})==exact(frac(4,5),frac(2,5)));
     CHECK(diagonal_test.dist2({1,0})==frac(1,5));
@@ -2233,19 +2237,18 @@ void check_line_extended_type(){
         auto along=first.parallel(at),normal=first.perpendicular(at);
         CHECK(along.contains(at) && normal.contains(at));
         CHECK(along.direction()==dir && normal.direction().orthogonal(dir));
-        CHECK(first.intersect(normal)==first.project(vec(at)));
+        CHECK(first.intersect(normal)==first.project(exact(vec(at))));
         exact v(frac(1,2),frac(-2,3)),foot=first.project(v);
         CHECK(first.contains(foot) && first.side(foot)==0);
         CHECK(first.reflect(first.reflect(v))==v && first.reflect(v)+v==foot*2);
         CHECK(first.dist2(v)==v.dist2(foot));
+        CHECK(first.project_ld(real(v)).dist(real(foot))<1e-12L);
         CHECK(fabsl(first.dist(v)-real(v).dist(real(foot)))<1e-12L);
         for(real u:{real(1.25L,-2.5L),real(p),real(0,0)}){
-            auto foot=first.project(u);
+            auto foot=first.project_ld(u);
             CHECK(fabsl(a*foot.get_x()+b*foot.get_y()+c)<1e-12L);
             CHECK(fabsl((u-foot).dot(real(dir)))<1e-12L);
-            CHECK(first.project(foot).dist(foot)<1e-12L);
-            CHECK(first.reflect(first.reflect(u)).dist(u)<1e-12L);
-            CHECK(fabsl(first.dist2(u)-u.dist2(foot))<1e-12L);
+            CHECK(first.project_ld(foot).dist(foot)<1e-12L);
         }
         for(int px=-2;px<=2;++px)for(int py=-2;py<=2;++py)CHECK(first.contains(point{T(px),T(py)})==(a*px+b*py+c==0));
         for(int px=-3;px<=3;++px)for(int py=-3;py<=3;++py){
@@ -3305,7 +3308,7 @@ void check_circle(){
     using V=geometry::_vec<long double>;
     class Axis{
     public:
-        V project(const V& p) const{ return {p.get_x(),0}; }
+        V project_ld(const V& p) const{ return {p.get_x(),0}; }
         V direction() const{ return {1,0}; }
     };
     static_assert(circle_intersectable<Axis> && !circle_intersectable<V>);

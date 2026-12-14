@@ -293,7 +293,7 @@ assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어
 
 ### Line API
 
-`T`는 부호 있는 정수 타입이다. 좌표 차이와 분수 연산의 모든 중간값이 `T` 범위에 있어야 한다. `project`, `reflect`, `dist2`, `dist`는 정수·`_frac<T>`·`ld` 벡터를 받는다. 정수와 분수 입력은 `R = _frac<T>`, 실수 입력은 `R = ld`로 계산한다. `{1, 2}`처럼 좌표를 직접 넘기면 분수로 계산한다. 표에서 `M`은 해당 연산의 `gcd`에 넘기는 정수의 최대 크기다.
+`T`는 부호 있는 정수 타입이다. 좌표 차이와 분수 연산의 모든 중간값이 `T` 범위에 있어야 한다. `frac`은 `_frac<T>`, `point`는 `_vec<frac>`이다. 표에서 `M`은 해당 연산의 `gcd`에 넘기는 정수의 최대 크기다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
@@ -307,10 +307,11 @@ assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어
 | `intercept()` | y절편을 `const _frac<T>&`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(1)` |
 | `vertical_x()` | 수직선의 x좌표를 `T`로 반환한다. 수직선에만 호출한다. | `O(1)` |
 | `direction()` | 약분한 방향 벡터를 `_vec<T>`로 반환한다. 입력 순서와 무관하게 x성분은 양수이고, 수직선이면 `(0, 1)`이다. | `O(1)` |
-| `project(const _vec<U>& p)` | `p`에서 직선에 내린 수선의 발을 `_vec<R>`로 반환한다. | `O(log M)`, 실수는 `O(1)` |
-| `reflect(const _vec<U>& p)` | 직선에 대한 `p`의 대칭점을 `_vec<R>`로 반환한다. | `O(log M)`, 실수는 `O(1)` |
-| `dist2(const _vec<U>& p)` | `p`와 직선 사이의 거리 제곱을 `R`로 반환한다. | `O(log M)`, 실수는 `O(1)` |
-| `dist(const _vec<U>& p)` | `p`와 직선 사이의 거리를 `ld`로 반환한다. | `O(log M)`, 실수는 `O(1)` |
+| `project(const point& p)` | `p`에서 직선에 내린 수선의 발을 `point`로 반환한다. | `O(log M)` |
+| `project_ld(const _vec<ld>& p)` | 실수 좌표로 수선의 발을 구해 `_vec<ld>`로 반환한다. | `O(1)` |
+| `reflect(const point& p)` | 직선에 대한 `p`의 대칭점을 `point`로 반환한다. | `O(log M)` |
+| `dist2(const point& p)` | `p`와 직선 사이의 거리 제곱을 `frac`으로 반환한다. | `O(log M)` |
+| `dist(const point& p)` | `p`와 직선 사이의 거리를 `ld`로 반환한다. | `O(log M)` |
 | `side(const pair<_frac<T>, _frac<T>>& p)` | `direction()` 기준으로 왼쪽이면 `1`, 직선 위면 `0`, 오른쪽이면 `-1`이다. | `O(log M)` |
 | `f(const _frac<T>& x)` | x좌표에 대응하는 y좌표를 `_frac<T>`로 반환한다. 수직선이 아닌 경우에 호출한다. | `O(log M)` |
 | `relation(const _line& ot)` | 교점 하나면 `relation_type::point`, 서로 다른 평행선이면 `parallel`, 같은 직선이면 `coincident`를 반환한다. | `O(1)` |
@@ -322,15 +323,18 @@ assert(_area::ret(polygon) == twice); // 꼭짓점 순서의 방향을 뒤집어
 
 ```cpp
 using line = _line<>;
-using frac = _frac<>;
-using point = _vec<frac>;
+using frac = line::frac;
+using point = line::point;
 line diagonal({0, 0}, {2, 1}); // y = x / 2
 line vertical({3, 0}, {3, 1});
 auto hit = diagonal.intersect(vertical);
 assert(hit && *hit == point(3, frac(3, 2)));
 assert(diagonal.contains(*hit));
 
-auto foot = diagonal.project({1, 0});
+_vec<> v(1, 0);
+auto foot = diagonal.project(point(v)); // 정수 벡터를 분수 좌표로 변환
+auto approx = diagonal.project_ld({1.0L, 0.0L});
+assert(approx.dist(_vec<ld>(foot)) < 1e-12L);
 assert(foot == point(frac(4, 5), frac(2, 5)));
 assert(diagonal.reflect({1, 0}) == point(frac(3, 5), frac(4, 5)));
 assert(diagonal.dist2({1, 0}) == frac(1, 5));
@@ -345,7 +349,7 @@ assert(!diagonal.intersect(other));
 
 ## Inter
 
-`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L563) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
+`_inter`는 점이 다각형의 외부, 경계, 내부 중 어디에 있는지 판정한다. 단순 다각형에는 수평 반직선의 교차 횟수를, 볼록 다각형에는 이진 탐색을 사용할 수 있다. 스니펫은 `>>ccw`, `>>li`, `>>inter` 순서로 넣는다. [소스](../Geometry.cpp#L556) · [VS Code 스니펫 `>>inter`](../snippets/inter.code-snippets) · [선분 판정](#linear-intersection)
 
 ### Inter API
 
@@ -385,7 +389,7 @@ assert(_inter::ret_convex(convex, {0, 0})); // 꼭짓점도 포함
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L605) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L598) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -425,7 +429,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## Dot
 
-`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L681) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
+`_dot`은 정수 좌표로 내적을 계산한다. 점 세 개를 넣으면 가운데 점을 꼭짓점으로 사용한다. [소스](../Geometry.cpp#L674) · [VS Code 스니펫 `>>dot`](../snippets/dot.code-snippets)
 
 ### Dot API
 
@@ -449,7 +453,7 @@ assert(_dot::ret(1, 0, 0, 0, 0, 1) == 0); // 직각
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L698) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L691) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -506,7 +510,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L774) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L767) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -601,7 +605,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L858) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L851) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -616,7 +620,7 @@ assert((u - q).orthogonal(v));
 | `contains(const point& p)` | 원주 또는 내부에 있으면 `true`다. |
 | `relation(const _circle& ot)` | `relation_type`으로 외부 분리 `separate`, 외접 `external_touch`, 두 점 교차 `intersect`, 내접 `internal_touch`, 접하지 않는 포함 `contain`, 일치 `coincident`를 구분한다. |
 | `intersect(const _circle& ot)` | 두 원의 교점을 `vector<real>`로 반환한다. 접하면 한 점, 일치하면 빈 벡터다. |
-| `intersect(const Line& line)` | `project(p)`와 `direction().unit()`을 제공하는 직선과의 교점을 `vector<real>`로 반환한다. 접하면 한 점이다. `ld`로 직접 비교하므로 접선 근처에서 교점 수가 달라질 수 있다. |
+| `intersect(const Line& line)` | `project_ld(p)`와 `direction().unit()`을 제공하는 직선과의 교점을 `vector<real>`로 반환한다. 접하면 한 점이다. `ld`로 직접 비교하므로 접선 근처에서 교점 수가 달라질 수 있다. |
 | `overlap_area(const _circle& ot)` | 두 원이 겹치는 넓이를 `ld`로 반환한다. |
 | `tangent(const point& p)` | `p`에서 그은 접선의 접점을 `vector<real>`로 반환한다. 내부면 빈 벡터, 원주 위면 `p`, 외부면 두 점이다. 반지름이 0이면 중심 한 점이다. |
 
