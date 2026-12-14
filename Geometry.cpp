@@ -389,7 +389,7 @@ public:
     friend _vec operator/(_vec a, T k){ return a /= k; }
 
     _vec operator-() const{ return {-x, -y}; }
-    bool operator==(const _vec& v) const = default;
+    auto operator<=>(const _vec& v) const = default;
 
     T dot(const _vec& v) const{ return x * v.x + y * v.y; }
     T cross(const _vec& v) const{ return x * v.y - y * v.x; }
@@ -896,10 +896,6 @@ public:
     };
 private:
     point a, b;
-    static bool less(const point& a, const point& b){
-        if(a.get_x() != b.get_x()) return a.get_x() < b.get_x();
-        return a.get_y() < b.get_y();
-    }
 
     int side(const point& p) const{
         T c = direction().cross(p - a);
@@ -913,10 +909,10 @@ private:
         if(b1 * b2 > 0) return kind::none;
 
         if(!a1 && !a2 && !b1 && !b2){
-            auto [l1, r1] = minmax(a, b, less);
-            auto [l2, r2] = minmax(ot.a, ot.b, less);
-            const auto& l = max(l1, l2, less), &r = min(r1, r2, less);
-            if(less(r, l)) return kind::none;
+            auto [l1, r1] = minmax(a, b);
+            auto [l2, r2] = minmax(ot.a, ot.b);
+            const auto& l = max(l1, l2), &r = min(r1, r2);
+            if(r < l) return kind::none;
             if(out){ out->l = exact(l); out->r = exact(r); }
             return l == r ? kind::touch : kind::overlap;
         }

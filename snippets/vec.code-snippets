@@ -33,7 +33,7 @@
       "    friend _vec operator/(_vec a, T k){ return a /= k; }",
       "",
       "    _vec operator-() const{ return {-x, -y}; }",
-      "    bool operator==(const _vec& v) const = default;",
+      "    auto operator<=>(const _vec& v) const = default;",
       "",
       "    T dot(const _vec& v) const{ return x * v.x + y * v.y; }",
       "    T cross(const _vec& v) const{ return x * v.y - y * v.x; }",
@@ -75,6 +75,6 @@
       "    }",
       "};"
     ],
-    "description": "2D vector with default i128 coordinates. project(v) preserves non-integral T. Use >>frac for exact fractional projections or _vec<ld> for floating-point results."
+    "description": "2D vector with default i128 coordinates and lexicographic (x, y) ordering. project(v) preserves non-integral T. Use >>frac for exact fractional projections or _vec<ld> for floating-point results."
   }
 }

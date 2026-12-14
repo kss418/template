@@ -3241,6 +3241,19 @@ void check_vec(){
     using R=geometry::_vec<long double>;
     using F=geometry::_frac<>;
     using Q=geometry::_vec<F>;
+    static_assert(three_way_comparable<V,strong_ordering> && three_way_comparable<Q,strong_ordering>);
+    auto check_order=[]<class Point>(Point a,Point b,Point c){
+        map<Point,int> mp;
+        for(auto p:{c,b,a,b})mp[p]++;
+        CHECK(mp.size()==3 && mp.begin()->first==a && mp.at(b)==2);
+        set<Point> st{c,b,a,b};
+        CHECK(st.size()==3 && *st.rbegin()==c);
+        vector<Point> v{c,a,b};
+        sort(v.begin(),v.end());
+        CHECK(v[0]==a && v[1]==b && v[2]==c);
+    };
+    check_order(V(-1,9),V(1,-2),V(1,3));
+    check_order(Q(0,9),Q(F(1,2),F(-1,3)),Q(F(2,4),F(1,4)));
     static_assert(!constructible_from<V,int> && !constructible_from<R,long double> && !constructible_from<Q,F>);
     CHECK(V()==V(0,0) && R()==R(0,0) && Q()==Q(0,0));
     static_assert(!is_invocable_v<multiplies<>,Q,long double> && !is_invocable_v<multiplies<>,double,Q>);

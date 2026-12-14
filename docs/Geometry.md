@@ -487,7 +487,8 @@ assert(basis.rank() == 3 && basis.kth(7) == 7);
 | `_vec(pair<T, T> a, pair<T, T> b)` | `a`에서 `b`로 향하는 벡터 `b - a`를 만든다. |
 | `explicit _vec(const _vec<U>& v)` | 두 성분을 각각 `T`로 명시적으로 변환한다. |
 | `get_x()`, `get_y()` | 각 성분을 `const T&`로 반환한다. |
-| `+`, `-`, `+=`, `-=`, `-v`, `==` | 벡터의 합, 차, 부호 반전, 성분별 동등 비교를 지원한다. |
+| `+`, `-`, `+=`, `-=`, `-v` | 벡터의 합, 차, 부호 반전을 지원한다. |
+| `==`, `<=>` | 두 성분이 모두 같으면 동등하다. `map`, `set`, `sort`에서는 x좌표를 먼저 비교하고 같으면 y좌표를 비교한다. |
 | `v * k`, `k * v`, `v / k`, `*=`, `/=` | 스칼라를 `T`로 변환해 계산한다. 나누는 값은 0이 아니어야 한다. 실수 배율이 필요하면 먼저 벡터를 `_vec<ld>`로 변환한다. |
 | `dot(const _vec& v)`, `cross(const _vec& v)` | 내적과 2차원 외적을 각각 `T`로 반환한다. |
 | `norm2()`, `dist2(const _vec& v)` | 길이의 제곱과 두 좌표 사이 거리의 제곱을 `T`로 반환한다. |
@@ -505,6 +506,11 @@ assert(basis.rank() == 3 && basis.kth(7) == 7);
 ### 사용 예시
 
 ```cpp
+map<_vec<>, int> mp;
+mp[{1, 3}]++;
+mp[{1, 2}]++;
+assert(mp.begin()->first == _vec<>(1, 2));
+
 _vec<> a(1, 0), b(2, 3);
 assert(b.perp() == _vec<>(-3, 2));
 assert(b.orthogonal(b.perp()));
@@ -627,7 +633,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L1000) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L996) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 
