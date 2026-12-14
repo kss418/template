@@ -3279,7 +3279,19 @@ void check_circle_type(){
     for(auto p:pts)CHECK(fabsl(p.norm()-5)<1e-12L && fabsl(p.dot(V(10,0)-p))<1e-12L);
 }
 
+template<class L>
+concept circle_intersectable=requires(geometry::_circle<> c,const L& l){c.intersect(l);};
+
 void check_circle(){
+    using V=geometry::_vec<long double>;
+    class Axis{
+    public:
+        V project(const V& p) const{ return {p.get_x(),0}; }
+        V direction() const{ return {1,0}; }
+    };
+    static_assert(circle_intersectable<Axis> && !circle_intersectable<V>);
+    auto pts=geometry::_circle<>(0,0,5).intersect(Axis{});
+    CHECK(pts.size()==2 && pts[0]==V(5,0) && pts[1]==V(-5,0));
     check_circle_type<__int128_t>();
     check_circle_type<long double>();
     using F=geometry::_frac<>;

@@ -595,7 +595,7 @@ assert((u - q).orthogonal(v));
 
 `_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L829) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
-`>>frac`, `>>vec`, `>>line`, `>>circle` 순서로 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
+`>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
 ### Circle API
 
@@ -608,7 +608,7 @@ assert((u - q).orthogonal(v));
 | `contains(const point& p)` | 원주 또는 내부에 있으면 `true`다. |
 | `relation(const _circle& ot)` | `relation_type`으로 외부 분리 `separate`, 외접 `external_touch`, 두 점 교차 `intersect`, 내접 `internal_touch`, 접하지 않는 포함 `contain`, 일치 `coincident`를 구분한다. |
 | `intersect(const _circle& ot)` | 두 원의 교점을 `vector<real>`로 반환한다. 접하면 한 점, 일치하면 빈 벡터다. |
-| `intersect(const _line<U>& line)` | 직선과의 교점을 `vector<real>`로 반환한다. 접하면 한 점이다. `ld`로 직접 비교하므로 접선 근처에서 교점 수가 달라질 수 있다. |
+| `intersect(const Line& line)` | `project(p)`와 `direction().unit()`을 제공하는 직선과의 교점을 `vector<real>`로 반환한다. 접하면 한 점이다. `ld`로 직접 비교하므로 접선 근처에서 교점 수가 달라질 수 있다. |
 | `overlap_area(const _circle& ot)` | 두 원이 겹치는 넓이를 `ld`로 반환한다. |
 | `tangent(const point& p)` | `p`에서 그은 접선의 접점을 `vector<real>`로 반환한다. 내부면 빈 벡터, 원주 위면 `p`, 외부면 두 점이다. 반지름이 0이면 중심 한 점이다. |
 
@@ -619,9 +619,14 @@ _circle<> a(0, 0, 5), b({6, 0}, 5);
 assert(a.relation(b) == _circle<>::relation_type::intersect);
 auto pts = a.intersect(b); // (3, 4), (3, -4)
 assert(pts.size() == 2 && a.contains({3, 4}));
+assert(a.tangent({10, 0}).size() == 2);
+```
 
+`_line`으로 직선과의 교점을 구하려면 `>>frac`과 `>>line`을 차례로 추가한다.
+
+```cpp
+_circle<> a(0, 0, 5);
 _line<> line(pll{5, 0}, {5, 1}); // x = 5
 auto touch = a.intersect(line);
 assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
-assert(a.tangent({10, 0}).size() == 2);
 ```

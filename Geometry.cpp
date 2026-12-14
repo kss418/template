@@ -888,8 +888,12 @@ public:
         return {p + offset, p - offset};
     }
 
-    template <signed_integral U>
-    vector<real> intersect(const _line<U>& line) const{
+    template <class Line>
+    requires requires(const Line& l, real p){
+        l.project(p);
+        l.direction().unit();
+    }
+    vector<real> intersect(const Line& line) const{
         auto q = line.project(real(c));
         ld d2 = q.dist2(real(c)), r2 = (ld)r * (ld)r;
         if(d2 > r2) return {};
