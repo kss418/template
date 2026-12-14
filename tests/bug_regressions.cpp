@@ -3365,8 +3365,21 @@ void check_segment(){
     }
 }
 
+template<class G>
+concept polygon_boundary=requires(const G& g){g.boundary_count();};
+
+template<class G>
+concept polygon_interior=requires(const G& g){g.interior_count();};
+
 void check_polygon(){
     using G=geometry::_polygon<>;using F=G::frac;using P=G::point;using L=G::location;
+    using Q=geometry::_polygon<F>;using R=Q::point;
+    static_assert(same_as<P,geometry::_vec<__int128_t>> && same_as<R,geometry::_vec<F>>);
+    static_assert(same_as<geometry::_polygon<long long>::frac,geometry::_frac<long long>>);
+    static_assert(same_as<decltype(G().area2()),__int128_t> && same_as<decltype(Q().area2()),F>);
+    static_assert(same_as<decltype(G().area()),F> && same_as<decltype(Q().area()),F>);
+    static_assert(same_as<decltype(G().centroid()),optional<R>> && same_as<decltype(Q().centroid()),optional<R>>);
+    static_assert(polygon_boundary<G> && polygon_interior<G> && !polygon_boundary<Q> && !polygon_interior<Q>);
     G p;
     CHECK(p.size()==0 && p.area()==0 && !p.centroid() && !p.is_convex());
     CHECK(p.add({0,0})==0 && p.add(2,0)==1);
@@ -3379,22 +3392,27 @@ void check_polygon(){
     p.it_edge([&](const P& a,const P& b){
         CHECK(a==p[edges] && b==p.ret()[(edges+1)%p.size()]);edges++;
     });
-    CHECK(edges==5 && p.centroid()==P(2,1));
+    CHECK(edges==5 && p.centroid()==R(2,1));
     p.clear();CHECK(p.ret().empty());
-    vector<P> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
-    G q(tri);p.make(tri);
-    CHECK(p.ret()==q.ret() && p.area()==F(3,8) && p.centroid()==P(F(1,2),F(1,6)));
-    CHECK(p.locate_convex({F(3,4),F(1,4)})==L::boundary);
-    CHECK(p.locate({F(1,4),F(1,4)})==L::inside);
-    p.reverse();
-    CHECK(p.orientation()==-1 && p.signed_area2()==F(-3,4) && p.centroid()==q.centroid());
+    vector<P> unit{{0,0},{1,0},{0,1}};
+    p.make(unit);
+    CHECK(p.area2()==1 && p.area()==F(1,2) && p.centroid()==R(F(1,3),F(1,3)));
+    CHECK(p.boundary_count()==3 && p.interior_count()==0);
+    vector<R> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
+    Q q(tri),r;r.make(tri);
+    CHECK(r.ret()==q.ret() && r.area()==F(3,8) && r.centroid()==R(F(1,2),F(1,6)));
+    CHECK(r.locate_convex({F(3,4),F(1,4)})==Q::location::boundary);
+    CHECK(r.locate({F(1,4),F(1,4)})==Q::location::inside);
+    r.reverse();
+    CHECK(r.orientation()==-1 && r.signed_area2()==F(-3,4) && r.centroid()==q.centroid());
     vector<vector<geometry::pll>> shapes{
         {{0,0},{4,0},{4,3},{0,3}},
         {{-3,-1},{0,-3},{4,-1},{3,2},{-1,4},{-4,2}},
         {{0,0},{4,0},{4,1},{1,1},{1,4},{0,4}}
     };
     for(int k=0;k<3;k++){
-        auto& v=shapes[k];G g(v);p.make(v);
+        auto& v=shapes[k];G g(v);p.make(v);Q exact(v);
+        CHECK(g.area()==exact.area() && g.centroid()==exact.centroid());
         CHECK(p.ret()==g.ret() && g.orientation()==1 && g.is_convex(true)==(k!=2));
         int boundary=0,inside=0;
         for(int i=-6;i<=6;i++)for(int j=-6;j<=6;j++){
@@ -3405,8 +3423,8 @@ void check_polygon(){
             boundary+=loc==L::boundary;inside+=loc==L::inside;
             if(k!=2){
                 CHECK(g.locate_convex({i,j})==loc && g.contains_convex({i,j})==(loc!=L::outside));
-                P pt(F(i,2),F(j,2));
-                CHECK(g.locate_convex(pt)==g.locate(pt));
+                R pt(F(i,2),F(j,2));
+                CHECK(exact.locate_convex(pt)==exact.locate(pt));
             }
         }
         CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
