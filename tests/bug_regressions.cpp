@@ -3222,14 +3222,16 @@ void check_matrix(){
     real.clear(1,1);real.set(0,0,1e-14L);
     CHECK(!_gauss<long double>::inverse(real) && _gauss<long double>::rank(real,0)==1 && _gauss<long double>::inverse(real,0).has_value());
     _gauss<long double> g(2,2);
-    g.set_a(0,0,1e-18L);g.set_a(0,1,1);g.set_b(0,3);
-    g.set_a(1,0,1);g.set_a(1,1,1);g.set_b(1,5);g.build();
+    g.set(0,0,1e-14L);CHECK(g.rank()==0 && g.rank(0)==1);
+    g.set(0,0,1e-18L);g.set(0,1,1);g.set_b(0,3);
+    g.set(1,0,1);g.set(1,1,1);g.set_b(1,5);g.build();
     CHECK(g.ret().unique() && fabsl(g.ret().get_value()[0]-2)<1e-14L);
     g.clear(1,1);g.set_b(0,1e-14L);g.build();CHECK(g.ret().multiple());
     g.build(false,0);CHECK(g.ret().inconsistent());
     _gauss<M> h(2,2);
-    h.set_a(0,0,2);h.set_a(0,1,1);h.set_b(0,1);
-    h.set_a(1,0,4);h.set_a(1,1,2);h.set_b(1,2);h.build(true);
+    h.set(0,0,2);h.set(0,1,1);h.set_b(0,1);
+    h.set(1,0,4);h.set(1,1,2);h.set_b(1,2);h.build(true);
+    CHECK(h.rank()==1 && h.det()==0 && !h.inverse());
     CHECK(h.ret().multiple() && h.ret().get_value()[0]==4);
     CHECK(h.ret().get_basis()==vector<vector<M>>({{3,1}}));
     h.set_b(1,3);h.build();CHECK(h.ret().inconsistent());
@@ -3240,7 +3242,7 @@ void check_matrix(){
         for(int i=0;i<3;i++){
             for(int j=0;j<3;j++){
                 mat.set(i,j,F(int(rng()%7)-3,1+rng()%3));
-                solver.set_a(i,j,mat.at(i,j));
+                solver.set(i,j,mat.at(i,j));
             }
             solver.set_b(i,i==0);
         }
@@ -3250,6 +3252,7 @@ void check_matrix(){
             det+=mat.at(0,j)*(mat.at(1,k)*mat.at(2,l)-mat.at(1,l)*mat.at(2,k));
         }
         auto inv=_gauss<F>::inverse(mat);solver.build(true);
+        CHECK(solver.inverse()==inv && solver.det()==det && solver.rank()==solver.ret().rank());
         CHECK(_gauss<F>::det(mat)==det && inv.has_value()==(det!=0));
         CHECK(_gauss<F>::rank(mat)==solver.ret().rank() && solver.ret().unique()==inv.has_value());
         if(inv){
@@ -3266,7 +3269,11 @@ void check_gauss(){
     array<F, 2> equation{2, 4};
     array<span<const F>, 1> rows{equation};
     solver g;
+    static_assert(derived_from<solver,algebra::_matrix<F>>);
     g.make(rows);
+    CHECK(g.rows()==1 && g.cols()==1 && g.rank()==1 && g.det()==2);
+    CHECK(g.inverse()->at(0,0)==F(1,2) && g.pow(2).at(0,0)==4);
+    CHECK(g.get_row(0)==vector<F>({2,4}));
     g.build();
     CHECK(g.ret().unique() && g.ret().rank()==1 && !g.ret().free_count());
     CHECK(g.ret().get_value() == vector<F>({2}));
@@ -3275,14 +3282,14 @@ void check_gauss(){
     g.set_b(0, 6);
     g.build();
     CHECK(g.ret().get_value() == vector<F>({3}));
-    g.set_a(0, 0, 4);
+    g.set(0, 0, 4);
     g.build();
     CHECK(g.ret().get_value() == vector<F>({F(3, 2)}));
 
     g.clear(2, 2);
-    g.set_a(0, 1, 2);
+    g.set(0, 1, 2);
     g.set_b(0, 1);
-    g.set_a(1, 1, 4);
+    g.set(1, 1, 4);
     g.set_b(1, 2);
     g.build();
     CHECK(g.ret().multiple());
@@ -3293,8 +3300,8 @@ void check_gauss(){
     CHECK(g.ret().get_basis()==vector<vector<F>>({{1,0}}));
 
     g.clear(2,4);
-    g.set_a(0,0,2);g.set_a(0,1,1);g.set_a(0,2,1);g.set_b(0,5);
-    g.set_a(1,2,1);g.set_a(1,3,-3);g.set_b(1,1);
+    g.set(0,0,2);g.set(0,1,1);g.set(0,2,1);g.set_b(0,5);
+    g.set(1,2,1);g.set(1,3,-3);g.set_b(1,1);
     g.build(true);
     CHECK(g.ret().multiple() && g.ret().rank()==2 && g.ret().free_count()==2);
     CHECK(g.ret().get_value()==vector<F>({2,0,1,0}));
@@ -3302,6 +3309,12 @@ void check_gauss(){
     g.build();
     CHECK(g.ret().get_basis().empty() && g.ret().free_count()==2);
 
+    g.clear(1,1);
+    g.add(0,0,F(1,2));g.set_b(0,3);
+    CHECK(g.det()==F(1,2) && g.inverse()->at(0,0)==2);
+    g.build();CHECK(g.ret().get_value()[0]==6);
+    g.clear(2,0);g.set_b(1,1);g.build();CHECK(g.ret().inconsistent());
+    g.clear();g.build();CHECK(g.ret().unique());
     g.clear(0, 2);
     g.build(true);
     CHECK(g.ret().get_basis()==vector<vector<F>>({{1,0},{0,1}}));

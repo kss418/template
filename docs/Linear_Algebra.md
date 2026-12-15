@@ -42,45 +42,47 @@ cout << a; // 첫 행은 6 996, 둘째 행은 1 0
 
 ## Gauss-Jordan Elimination
 
-`_gauss<T>`는 행렬을 소거하거나 연립일차방정식의 해를 구한다. 기본값 `i128`은 분수로 계산한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Linear_Algebra.cpp#L109) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+`_gauss<T = i128>`는 [`_matrix<F>`](#matrix)를 공개 상속한다. 행렬은 `Ax = b`의 계수 `A`를 저장하고 우변 `b`는 별도로 관리한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Linear_Algebra.cpp#L109) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
 
-소거에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
+계수와 우변에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
 
 ### 행렬 소거 API
 
-`_matrix<T>`와 같은 `T`를 지정해 정적 함수로 호출한다. `_matrix<>`의 기본값은 `ll`이므로 `_gauss<ll>`을 쓴다. 원본 행렬은 유지된다.
+세 함수는 `build()` 없이 계수 행렬만 소거한다. 원본은 유지된다. 이미 `build()`를 호출했다면 `ret().rank()`로 저장된 랭크를 `O(1)`에 읽을 수 있다.
 
 | 함수 | 동작 | 산술 연산 수 |
 | --- | --- | --- |
-| `rank(const _matrix<T>& mat, ld eps = 1e-12L)` | 랭크를 `int`로 반환한다. | `O(nm · min(n, m))` |
-| `det(const _matrix<T>& mat, ld eps = 1e-12L)` | 정사각 행렬의 행렬식을 `T`로 반환한다. | `O(n³)` |
-| `inverse(const _matrix<T>& mat, ld eps = 1e-12L)` | 정사각 행렬의 역행렬을 `optional<_matrix<F>>`로 반환한다. 역행렬이 없으면 `nullopt`다. | `O(n³)` |
+| `rank(ld eps = 1e-12L)` | 랭크를 `int`로 반환한다. | `O(nm · min(n, m))` |
+| `det(ld eps = 1e-12L)` | 정사각 행렬의 행렬식을 `F`로 반환한다. | `O(n³)` |
+| `inverse(ld eps = 1e-12L)` | 정사각 행렬의 역행렬을 `optional<_matrix<F>>`로 반환한다. 역행렬이 없으면 `nullopt`다. | `O(n³)` |
+
+기존 `_matrix<T>`도 `_gauss<T>::rank(a)`, `_gauss<T>::det(a)`, `_gauss<T>::inverse(a)`로 처리할 수 있다. 정적 `det(a)`의 반환형은 `T`다.
 
 ### 사용 예시
 
 ```cpp
-_matrix<> a(2, 2);
+_gauss<> a(2, 2);
 a.set(0, 0, 2); a.set(0, 1, 1);
 a.set(1, 1, 3);
-assert(_gauss<ll>::det(a) == 6 && _gauss<ll>::rank(a) == 2);
+assert(a.det() == 6 && a.rank() == 2);
 
-auto inv = _gauss<ll>::inverse(a); // 정수 행렬의 역행렬은 분수로 받는다.
-assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
+auto inv = a.inverse(); // 정수 행렬의 역행렬은 분수로 받는다.
+assert(inv && inv->at(0, 1) == _frac<>(-1, 6));
 ```
 
 ### 연립방정식 API
 
-`n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
+`n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 행 수를 변경할 때는 `_gauss`의 `clear(n, m)` 또는 `make()`를 사용한다. 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
 
 | 함수 | 동작 |
 | --- | --- |
 | `_gauss(n, m)`, `clear(n, m)` | 크기를 설정하고 계수와 우변을 0으로 초기화한다. |
 | `clear()` | 행 수와 변수 수를 유지하고 계수와 우변을 0으로 초기화한다. |
 | `rows()`, `cols()` | 방정식 수와 우변을 제외한 변수 수를 각각 반환한다. |
-| `get_row(int cy)` | 확대행렬의 한 행을 `const vector<F>&`로 반환한다. |
+| `get_row(int cy)` | 계수와 우변을 합쳐 `vector<F>`로 복사해 반환한다. `O(m)`이다. |
 | `set_row(int cy, span<const F> v)` | 계수와 우변을 포함한 길이 `m + 1`의 행을 복사한다. |
 | `make(span<const span<const F>> v)` | 확대행렬을 복사한다. 모든 행은 같은 길이이며 우변 열을 포함해야 한다. 빈 입력은 방정식과 미지수를 모두 0개로 설정한다. |
-| `set_a(cy, cx, v)`, `set_b(cy, v)` | 계수 또는 우변을 바꾼다. |
+| `set(cy, cx, v)`, `set_b(cy, v)` | 계수 또는 우변을 바꾼다. |
 | `build(bool with_basis = 0, ld eps = 1e-12L)` | 입력을 보존하고 `O(nm · min(n, m))`회의 산술 연산으로 소거한다. `true`이면 영공간 기저를 만드는 데 시간과 공간이 각각 `O(m · free_count())` 추가된다. |
 | `ret()` | 마지막 계산 결과를 `const result&`로 반환한다. 입력을 바꾼 뒤에는 다시 `build()`를 호출한다. |
 
@@ -104,8 +106,8 @@ assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
 
 ```cpp
 _gauss<> g(2, 2);
-g.set_a(0, 0, 2); g.set_a(0, 1, 1); g.set_b(0, 5);
-g.set_a(1, 0, 1); g.set_a(1, 1, -1); g.set_b(1, 1);
+g.set(0, 0, 2); g.set(0, 1, 1); g.set_b(0, 5);
+g.set(1, 0, 1); g.set(1, 1, -1); g.set_b(1, 1);
 g.build();
 
 const auto& r = g.ret();
@@ -113,7 +115,7 @@ assert(r.unique());
 assert(r.get_value()[0] == 2 && r.get_value()[1] == 1);
 
 g.clear(1, 2);
-g.set_a(0, 0, 1); g.set_a(0, 1, 2); g.set_b(0, 5); // x + 2y = 5
+g.set(0, 0, 1); g.set(0, 1, 2); g.set_b(0, 5); // x + 2y = 5
 g.build(true);
 const auto& ans = g.ret();
 assert(ans.multiple() && ans.rank() == 1 && ans.free_count() == 1);
@@ -123,14 +125,14 @@ assert(v[0] == -2 && v[1] == 1); // 모든 해는 (5, 0) + t * (-2, 1)
 
 ```cpp
 _gauss<_mint<7>> g(1, 1); // >>mint 필요
-g.set_a(0, 0, 2); g.set_b(0, 1);
+g.set(0, 0, 2); g.set_b(0, 1);
 g.build();
 assert(g.ret().get_value()[0] == 4); // 2 × 4 ≡ 1 (mod 7)
 ```
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자, `clear(n)` 또는 `make(v)`로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Linear_Algebra.cpp#L256) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자, `clear(n)` 또는 `make(v)`로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Linear_Algebra.cpp#L262) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -190,7 +192,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Linear_Algebra.cpp#L335) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Linear_Algebra.cpp#L341) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 

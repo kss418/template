@@ -106,7 +106,7 @@ public:
 
 // https://github.com/kss418/template/blob/master/docs/Linear_Algebra.md#gauss-jordan-elimination
 template <class T = i128>
-class _gauss{
+class _gauss : public _matrix<_frac_t<T>>{
 public:
     using F = _frac_t<T>;
     static_assert(!integral<F>);
@@ -127,8 +127,8 @@ public:
         int free_count() const{ return (int)value.size() - rk; } // O(1)
     };
 private:
-    int m; result ans{};
-    vector <vector<F>> arr;
+    vector<F> b;
+    result ans{};
 
     static bool zero(const F& v, ld eps){
         if constexpr(floating_point<F>) return abs(v) <= eps;
@@ -198,34 +198,40 @@ public:
         return ret;
     }
 
-    _gauss(int n = 0, int m = 0){ clear(n, m); }
-    void clear(){ clear(rows(), m); }
+    int rank(ld eps = 1e-12L) const{ return _gauss<F>::rank(*this, eps); }
+    F det(ld eps = 1e-12L) const{ return _gauss<F>::det(*this, eps); }
+    optional<_matrix<F>> inverse(ld eps = 1e-12L) const{ return _gauss<F>::inverse(*this, eps); }
+
+    _gauss(int n = 0, int m = 0) : _matrix<F>(n, m), b(n){}
+    void clear(){ clear(this->rows(), this->cols()); }
     void clear(int n, int m){
-        this->m = m; ans = {};
-        arr.assign(n, vector<F>(m + 1));
+        _matrix<F>::clear(n, m);
+        b.assign(n, F{}); ans = {};
     }
 
     void make(span<const span<const F>> v){
-        m = v.empty() ? 0 : (int)v.front().size() - 1;
-        arr.clear(); ans = {};
-        arr.reserve(v.size());
-        for(auto row : v){
-            arr.emplace_back(all(row));
-        }
+        clear(v.size(), v.empty() ? 0 : (int)v.front().size() - 1);
+        for(int i = 0;i < this->rows();i++) set_row(i, v[i]);
     }
 
-    int rows() const{ return arr.size(); } // O(1)
-    int cols() const{ return m; } // O(1)
-    const vector<F>& get_row(int cy) const{ return arr[cy]; } // O(1)
-    void set_row(int cy, span<const F> v){ // O(m)
-        for(int i = 0;i <= m;i++) arr[cy][i] = v[i];
+    vector<F> get_row(int cy) const{ // O(m)
+        int m = this->cols();
+        vector<F> ret(m + 1);
+        for(int i = 0;i < m;i++) ret[i] = this->at(cy, i);
+        ret[m] = b[cy];
+        return ret;
     }
-    void set_a(int cy, int cx, const F& v){ arr[cy][cx] = v; } // O(1)
-    void set_b(int cy, const F& v){ arr[cy][m] = v; } // O(1)
+    void set_row(int cy, span<const F> v){ // O(m)
+        int m = this->cols();
+        for(int i = 0;i < m;i++) this->set(cy, i, v[i]);
+        b[cy] = v[m];
+    }
+    void set_b(int cy, const F& v){ b[cy] = v; } // O(1)
 
     void build(bool with_basis = 0, ld eps = 1e-12L){ // O(n * m * min(n, m) + m * free_count) with basis
-        auto tmp = arr;
-        int n = tmp.size();
+        int n = this->rows(), m = this->cols();
+        vector<vector<F>> tmp(n);
+        for(int i = 0;i < n;i++) tmp[i] = get_row(i);
         vector <int> pos(m, -1);
         int cy = reduce(tmp, m, eps, &pos);
 
