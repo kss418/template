@@ -81,13 +81,13 @@ class _frac{
         if constexpr(Add){
             T g = gcd(q, s);
             T num = p * (s / g) + r * (q / g);
-            T h = gcd(num < 0 ? -num : num, g);
+            T h = gcd(num, g);
             q = (q / g) * (s / h);
             p = num / h;
         }
         else{
-            T g = gcd(p < 0 ? -p : p, s);
-            T h = gcd(r < 0 ? -r : r, q);
+            T g = gcd(p, s);
+            T h = gcd(r, q);
             p = (p / g) * (r / h);
             q = (q / h) * (s / g);
             if(q < 0){ p = -p; q = -q; }
@@ -104,7 +104,7 @@ public:
         assert(q);
         if(q < 0){ p = -p; q = -q; }
         if(!p){ this->p = 0; this->q = 1; return; }
-        T g = gcd(p < 0 ? -p : p, q);
+        T g = gcd(p, q);
         this->p = p / g; this->q = q / g;
     }
 
@@ -143,6 +143,12 @@ public:
     friend _frac operator*(_frac a, const _frac& b){ return a *= b; }
     friend _frac operator/(_frac a, const _frac& b){ return a /= b; }
 };
+
+template <class T>
+using _frac_t = decltype([]{
+    if constexpr(signed_integral<T>) return _frac<T>();
+    else return T();
+}());
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#mod_matrix
 template <u64 mod = 998244353>
@@ -281,6 +287,15 @@ public:
 
     T dot(const _vec& v) const{ return x * v.x + y * v.y; }
     T cross(const _vec& v) const{ return x * v.y - y * v.x; }
+    T cross(const _vec& b, const _vec& c) const{ return (b - *this).cross(c - *this); }
+
+    template <class U = T>
+    bool in_box(const _vec<U>& a, const _vec<U>& b) const{
+        auto [lx, rx] = minmax(a.get_x(), b.get_x());
+        auto [ly, ry] = minmax(a.get_y(), b.get_y());
+        return lx <= x && x <= rx && ly <= y && y <= ry;
+    }
+
     T norm2() const{ return dot(*this); }
     ld norm() const{ return hypotl((ld)x, (ld)y); }
 
@@ -359,15 +374,19 @@ namespace _angle_sort{
 template <class T = i128>
 class _line{
 public:
-    using frac = decltype([]{
-        if constexpr(signed_integral<T>) return _frac<T>();
-        else return T();
-    }());
+    using frac = _frac_t<T>;
     using point = _vec<T>; using exact = _vec<frac>;
     enum class relation_type{ point, parallel, coincident };
 private:
     frac a, b; T x = 0;
     bool vert = false;
+
+    template <class U>
+    _vec<U> project_internal(const _vec<U>& p) const{
+        if(vert) return {(U)x, p.get_y()};
+        _vec<U> base(0, (U)b);
+        return base + (p - base).project(_vec<U>(direction()));
+    }
 public:
     _line() = default;
     _line(const point& p1, const point& p2){
@@ -415,17 +434,8 @@ public:
         return {a.den(), a.num()};
     }
 
-    exact project(const exact& p) const{
-        if(vert) return {x, p.get_y()};
-        exact base(0, b);
-        return base + (p - base).project(exact(direction()));
-    }
-
-    _vec<ld> project_ld(const _vec<ld>& p) const{
-        if(vert) return {(ld)x, p.get_y()};
-        _vec<ld> base(0, (ld)b);
-        return base + (p - base).project(_vec<ld>(direction()));
-    }
+    exact project(const exact& p) const{ return project_internal(p); }
+    _vec<ld> project_ld(const _vec<ld>& p) const{ return project_internal(p); }
 
     frac dist2(const exact& p) const{ return p.dist2(project(p)); }
     ld dist(const exact& p) const{ return p.dist(project(p)); }
@@ -727,10 +737,7 @@ public:
 template <class T = i128>
 class _segment{
 public:
-    using frac = decltype([]{
-        if constexpr(signed_integral<T>) return _frac<T>();
-        else return T();
-    }());
+    using frac = _frac_t<T>;
     using point = _vec<T>; using exact = _vec<frac>;
     enum class kind{ none, touch, cross, overlap };
     class result{
@@ -745,7 +752,7 @@ private:
     point a, b;
 
     int side(const point& p) const{
-        T c = direction().cross(p - a);
+        T c = a.cross(b, p);
         return (c > 0) - (c < 0);
     }
 
@@ -792,10 +799,7 @@ public:
 
     template <class U = T> requires (same_as<U, T> || same_as<U, frac>)
     bool contains(const _vec<U>& p) const{
-        auto [lx, rx] = minmax(a.get_x(), b.get_x());
-        auto [ly, ry] = minmax(a.get_y(), b.get_y());
-        if(p.get_x() < lx || p.get_x() > rx || p.get_y() < ly || p.get_y() > ry) return false;
-        return _vec<U>(direction()).cross(p - _vec<U>(a)) == 0;
+        return p.in_box(a, b) && _vec<U>(a).cross(_vec<U>(b), p) == 0;
     }
 
     exact project(const point& p) const{
@@ -842,23 +846,11 @@ public:
 template <class T = i128>
 class _polygon{
 public:
-    using frac = decltype([]{
-        if constexpr(signed_integral<T>) return _frac<T>();
-        else return T();
-    }());
+    using frac = _frac_t<T>;
     using point = _vec<T>;
     enum class location{ outside, boundary, inside };
 protected:
     vector<point> v;
-private:
-    static T cross(const point& a, const point& b, const point& c){
-        return (b - a).cross(c - a);
-    }
-    static bool in_box(const point& a, const point& b, const point& p){
-        auto [lx, rx] = minmax(a.get_x(), b.get_x());
-        auto [ly, ry] = minmax(a.get_y(), b.get_y());
-        return lx <= p.get_x() && p.get_x() <= rx && ly <= p.get_y() && p.get_y() <= ry;
-    }
 public:
     _polygon() = default;
     _polygon(span<const point> arr){ make(arr); }
@@ -939,7 +931,7 @@ public:
         vector<point> tmp;
         for(int i = 0;i < n;i++){
             const auto& a = v[i ? i - 1 : n - 1], &b = v[i], &c = v[(i + 1) % n];
-            if(cross(a, b, c) == 0 && in_box(a, c, b)) continue;
+            if(a.cross(b, c) == 0 && b.in_box(a, c)) continue;
             tmp.push_back(b);
         }
         v.swap(tmp);
@@ -949,7 +941,7 @@ public:
         int n = size(), dir = 0;
         if(n < 3) return false;
         for(int i = 0;i < n;i++){
-            T c = cross(v[i], v[(i + 1) % n], v[(i + 2) % n]);
+            T c = v[i].cross(v[(i + 1) % n], v[(i + 2) % n]);
             if(c == 0){
                 if(strict) return false;
                 continue;
@@ -983,9 +975,9 @@ public:
         for(int i = 0;i < n;i++){
             const auto& a = v[i];
             const auto& b = v[(i + 1) % n];
-            T c = cross(a, b, p);
+            T c = a.cross(b, p);
 
-            if(c == 0 && in_box(a, b, p)){
+            if(c == 0 && p.in_box(a, b)){
                 return location::boundary;
             }
 
@@ -1001,20 +993,20 @@ public:
     location locate_convex(const point& p) const{ // O(log n)
         int n = size();
         if(n < 3) return location::outside;
-        T l = cross(v[0], v[1], p), r = cross(v[0], v[n - 1], p);
+        T l = v[0].cross(v[1], p), r = v[0].cross(v[n - 1], p);
         if(l < 0 || r > 0) return location::outside;
 
-        if(l == 0) return in_box(v[0], v[1], p) ? location::boundary : location::outside;
-        if(r == 0) return in_box(v[0], v[n - 1], p) ? location::boundary : location::outside;
+        if(l == 0) return p.in_box(v[0], v[1]) ? location::boundary : location::outside;
+        if(r == 0) return p.in_box(v[0], v[n - 1]) ? location::boundary : location::outside;
 
         int lo = 1, hi = n - 2;
         while(lo < hi){
             int mid = midpoint(hi, lo);
-            if(cross(v[0], v[mid], p) >= 0) lo = mid;
+            if(v[0].cross(v[mid], p) >= 0) lo = mid;
             else hi = mid - 1;
         }
 
-        T c = cross(v[lo], v[lo + 1], p);
+        T c = v[lo].cross(v[lo + 1], p);
         if(c > 0) return location::inside;
         return c < 0 ? location::outside : location::boundary;
     }
@@ -1051,7 +1043,6 @@ public:
 private:
     using _polygon<T>::normalize;
     vector <point> arr;
-    T cross(int a, int b, int c) const{ return (arr[b] - arr[a]).cross(arr[c] - arr[a]); }
 protected:
     using _polygon<T>::v;
     vector <int> st;
@@ -1076,16 +1067,16 @@ public:
         st.clear(); v.clear();
         vector <int> ord(arr.size());
         iota(all(ord), 0);
-        sort(all(ord), [&](int a, int b){
-            return tie(arr[a], a) < tie(arr[b], b);
-        });
-        ord.erase(unique(all(ord), [&](int a, int b){
-            return arr[a] == arr[b];
-        }), ord.end());
+        ranges::sort(ord, {}, [&](int i){ return pair<const point&, int>{arr[i], i}; });
+        auto last = ranges::unique(ord, {}, [&](int i) -> const point&{ return arr[i]; });
+        ord.erase(last.begin(), ord.end());
 
         if(ord.empty()) return;
         auto push = [&](int cur, int base){
-            while((int)st.size() > base && cross(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+            while((int)st.size() > base){
+                if(arr[st[st.size() - 2]].cross(arr[st.back()], arr[cur]) > 0) break;
+                st.pop_back();
+            }
             st.push_back(cur);
         };
 
@@ -1113,23 +1104,20 @@ public:
     using _ch<T>::_ch; using point = _vec<T>;
 private:
     using _ch<T>::v; using _ch<T>::st;
-    pair <point, point> result{};
-    pair <int, int> ids = {-1, -1}; T mx = 0;
+    int lo = 0, hi = 0; T mx = 0;
 
     void update(int a, int b){
         if(st[a] > st[b]) swap(a, b);
         T d = v[a].dist2(v[b]);
-        pair <int, int> cur = {st[a], st[b]};
-        if(ids.first != -1 && (d < mx || (d == mx && cur >= ids))) return;
-        mx = d; ids = cur;
-        result = {v[a], v[b]};
+        if(d < mx || (d == mx && tie(st[a], st[b]) >= tie(st[lo], st[hi]))) return;
+        mx = d; lo = a; hi = b;
     }
 public:
     void build(span<const point> a){ this->make(a); build(); } // O(n log n)
     void build(){ // O(n log n)
         _ch<T>::build();
         int n = v.size(), r = 1;
-        result = {}; ids = {-1, -1}; mx = 0;
+        lo = hi = 0; mx = 0;
         if(!n) return;
         if(n <= 2){ update(0, n - 1); return; }
 
@@ -1150,8 +1138,14 @@ public:
     const vector <point>& hull() const{ return v; } // O(1)
     const vector <int>& hull_idx() const{ return st; } // O(1)
 
-    const pair <point, point>& ret() const{ return result; } // O(1)
-    const pair <int, int>& idx() const{ return ids; } // O(1)
+    pair <point, point> ret() const{ // O(1)
+        if(v.empty()) return {};
+        return {v[lo], v[hi]};
+    }
+    pair <int, int> idx() const{ // O(1)
+        if(st.empty()) return {-1, -1};
+        return {st[lo], st[hi]};
+    }
 
     T dist2() const{ return mx; } // O(1)
     ld dist() const{ return sqrtl((ld)mx); } // O(1)

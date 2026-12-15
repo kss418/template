@@ -12,13 +12,13 @@
     "        if constexpr(Add){",
     "            T g = gcd(q, s);",
     "            T num = p * (s / g) + r * (q / g);",
-    "            T h = gcd(num < 0 ? -num : num, g);",
+    "            T h = gcd(num, g);",
     "            q = (q / g) * (s / h);",
     "            p = num / h;",
     "        }",
     "        else{",
-    "            T g = gcd(p < 0 ? -p : p, s);",
-    "            T h = gcd(r < 0 ? -r : r, q);",
+    "            T g = gcd(p, s);",
+    "            T h = gcd(r, q);",
     "            p = (p / g) * (r / h);",
     "            q = (q / h) * (s / g);",
     "            if(q < 0){ p = -p; q = -q; }",
@@ -35,7 +35,7 @@
     "        assert(q);",
     "        if(q < 0){ p = -p; q = -q; }",
     "        if(!p){ this->p = 0; this->q = 1; return; }",
-    "        T g = gcd(p < 0 ? -p : p, q);",
+    "        T g = gcd(p, q);",
     "        this->p = p / g; this->q = q / g;",
     "    }",
     "",
@@ -73,8 +73,14 @@
     "    friend _frac operator-(_frac a, const _frac& b){ return a -= b; }",
     "    friend _frac operator*(_frac a, const _frac& b){ return a *= b; }",
     "    friend _frac operator/(_frac a, const _frac& b){ return a /= b; }",
-    "};"
+    "};",
+    "",
+    "template <class T>",
+    "using _frac_t = decltype([]{",
+    "    if constexpr(signed_integral<T>) return _frac<T>();",
+    "    else return T();",
+    "}());"
   ],
-  "description": "Construction and set require integral arguments. Normalized fractions over signed_integral T (default i128), with positive denominators. Use _frac<> for i128 or _frac<int> / _frac<ll> for other integer types. num()/den() read private components; set(p,q) normalizes with q!=0. Supports explicit conversion to ld, floor/ceil/to_ld/inv/unary minus, arithmetic and compound assignment, and integer/fraction comparisons through == and <=>. pow(u64 k) computes nonnegative integer powers by binary exponentiation; 0^0 is 1. Addition/subtraction reduce denominator gcds before multiplication; multiplication/division cross-cancel. Remaining intermediate calculations, including normalization/sign changes and comparison cross products, must fit T."
+  "description": "Includes _frac_t<T>. Construction and set require integral arguments. Normalized fractions over signed_integral T (default i128), with positive denominators. Use _frac<> for i128 or _frac<int> / _frac<ll> for other integer types. num()/den() read private components; set(p,q) normalizes with q!=0. Supports explicit conversion to ld, floor/ceil/to_ld/inv/unary minus, arithmetic and compound assignment, and integer/fraction comparisons through == and <=>. pow(u64 k) computes nonnegative integer powers by binary exponentiation; 0^0 is 1. Addition/subtraction reduce denominator gcds before multiplication; multiplication/division cross-cancel. Remaining intermediate calculations, including normalization/sign changes and comparison cross products, must fit T."
 }
 }

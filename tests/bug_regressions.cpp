@@ -306,8 +306,8 @@ void check_rc_split(){
     static_assert(!can_normalize<hull_type> && !can_normalize<diameter_type>);
     static_assert(same_as<ranges::range_reference_t<hull_type>,const point&>);
     static_assert(same_as<ranges::range_reference_t<diameter_type>,const point&>);
-    static_assert(same_as<decltype(declval<const diameter_type&>().ret()),const pair<point,point>&>);
-    static_assert(same_as<decltype(declval<const diameter_type&>().idx()),const ids&>);
+    static_assert(same_as<decltype(declval<const diameter_type&>().ret()),pair<point,point>>);
+    static_assert(same_as<decltype(declval<const diameter_type&>().idx()),ids>);
     static_assert(same_as<decltype(declval<const diameter_type&>().hull()),const vector<point>&>);
     static_assert(same_as<decltype(declval<const diameter_type&>().hull_idx()),const vector<int>&>);
     auto verify=[](const diameter_type& d,const vector<point>& input){
@@ -3372,6 +3372,12 @@ void check_segment_type(){
 void check_segment(){
     using S=geometry::_segment<>;using F=S::frac;using Q=geometry::_segment<F>;using P=Q::point;
     static_assert(same_as<S::frac,geometry::_frac<>> && same_as<Q::frac,F>);
+    static_assert(same_as<geometry::_frac_t<__int128_t>,F> && same_as<geometry::_frac_t<F>,F>);
+    const S diag({2,2},{0,0});
+    const P mid(F(1,2),F(1,2));
+    CHECK(mid.in_box(diag.start(),diag.end()) && diag.contains(mid));
+    CHECK(!diag.contains(P(F(1,2),1)) && !diag.contains(P(F(-1,2),F(-1,2))));
+    CHECK(mid.cross(P(1,0),P(1,1))==F(1,2));
     check_segment_type<__int128_t>();
     check_segment_type<F>();
     const Q half({F(1,2),1},{F(3,2),1}),above({1,3},{1,4}),vertical({1,-2},{1,3});
@@ -4006,6 +4012,8 @@ void check_dlog_normalized_target(){
 void check_vec_dot(){
     using V=geometry::_vec<>;using point=geometry::pll;using wide=__int128_t;
     static_assert(same_as<decltype(V().dot(V())),wide>);
+    CHECK(V(2,1).in_box({3,1},{2,-1}) && !V(1,0).in_box({3,1},{2,-1}));
+    CHECK(V(1,1).cross({1,4},{3,1})==-6);
     auto vectors=[&](point a,point b){
         wide expected=(wide)a.first*b.first+(wide)a.second*b.second;
         CHECK(V(a).dot(V(b))==expected);CHECK(V(b).dot(V(a))==expected);
