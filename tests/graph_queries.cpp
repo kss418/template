@@ -1515,6 +1515,23 @@ static_assert(is_same_v<decltype(declval<const paths::_dij<>&>().parent(0)),int>
 static_assert(is_same_v<decltype(declval<const paths::_dij<>&>().source(0)),int>);
 static_assert(requires{static_cast<void(paths::_dij<>::*)(span<const int>)>(&paths::_dij<>::build);});
 
+struct bottleneck_path{
+    using dist=long long;
+    using cost=int;
+    static dist id(){return LLONG_MIN;}
+    static dist op(dist a,cost b){return max(a,(dist)b);}
+    static dist op(dist a,dist b){return max(a,b);}
+};
+
+template<class D,class C=D>
+struct sum_path{
+    using dist=D;
+    using cost=C;
+    static dist id(){return {};}
+    template<class U>
+    static dist op(const dist& a,const U& b){return a+b;}
+};
+
 class lex_distance{
 public:
     long long weight=0; int hops=0;
@@ -1538,7 +1555,7 @@ void check_dijkstra_api(bool base){
     auto eq=[](const D& a,const D& b){return a<=b && b<=a;};
     mt19937 rng(842+base);
     for(int trial=0;trial<100;trial++){
-        int n=1+rng()%10; paths::_dij<D,long long> g(base+n-1,base);
+        int n=1+rng()%10; paths::_dij<sum_path<D,long long>> g(base+n-1,base);
         vector<vector<long long>> edge(n,vector<long long>(n,paths::INF));
         for(int len=rng()%(2*n*n+1);len--;){
             int a=rng()%n,b=rng()%n;long long w=rng()%12;
@@ -1595,7 +1612,7 @@ void check_dijkstra_api(bool base){
     }
 }
 void check_dijkstra_seeds(bool base){
-    paths::_dij<counted_distance,long long> g(base+100,base);
+    paths::_dij<sum_path<counted_distance,long long>> g(base+100,base);
     for(int v=base+1;v<=base+100;v++) g.addsol(base,v,1);
     counted_distance::calls=0;g.build(base);int once=counted_distance::calls;CHECK(once==100);
     counted_distance::calls=0;g.build(vector<int>(1000,base));CHECK(counted_distance::calls==once);
@@ -1650,9 +1667,20 @@ void check_dijkstra_edges(bool base){
 
 void check_shortest_path_types(bool base){
     int s=base,a=s+1,b=s+2,t=s+3,u=s+4;
-    paths::_dij<long long,int> dij(u,base);
-    paths::_floyd<long long,int> floyd(u,base);
-    paths::_spfa<long long,int> spfa(u,base);
+    paths::_dij<bottleneck_path> bd(u,base);
+    paths::_floyd<bottleneck_path> bf(u,base);
+    paths::_spfa<bottleneck_path> bs(u,base);
+    for(auto [from,to,w]:{tuple{s,t,6},tuple{s,a,4},tuple{a,t,5}}){
+        bd.addsol(from,to,w);bf.addsol(from,to,w);bs.addsol(from,to,w);
+    }
+    bd.build(s);bf.build();CHECK(bs.build(s));
+    CHECK(bd.ret(s)==LLONG_MIN && bf.ret(s,s)==LLONG_MIN && bs.ret(s)==LLONG_MIN);
+    CHECK(bd.ret(t)==5 && bf.ret(s,t)==5 && bs.ret(t)==5);
+    CHECK(!bd.reachable(u) && !bf.reachable(s,u) && !bs.reachable(u));
+    CHECK(bs.build(s,7) && bs.ret(t)==7);
+    paths::_dij<sum_path<long long,int>> dij(u,base);
+    paths::_floyd<sum_path<long long,int>> floyd(u,base);
+    paths::_spfa<sum_path<long long,int>> spfa(u,base);
     for(auto [from,to,w]:{tuple{s,b,1},tuple{b,a,2'000'000'000},tuple{a,t,2'000'000'000}}){
         dij.addsol(from,to,w);floyd.addsol(from,to,w);spfa.addsol(from,to,w);
     }
@@ -1678,8 +1706,8 @@ void check_shortest_path_types(bool base){
     CHECK(spfa.build(vector<int>{s,b}));CHECK(spfa.ret(t)==4'000'000'000LL);
     CHECK(spfa.build(span<const int>{}));CHECK(!spfa.reachable(s));CHECK(!spfa.reachable(t));
 
-    paths::_floyd<lex_distance,long long> lex_floyd(u,base);
-    paths::_spfa<lex_distance,long long> lex_spfa(u,base);
+    paths::_floyd<sum_path<lex_distance,long long>> lex_floyd(u,base);
+    paths::_spfa<sum_path<lex_distance,long long>> lex_spfa(u,base);
     for(auto [from,to,w]:{tuple{s,b,2LL},tuple{b,a,3LL},tuple{a,t,4LL},tuple{s,t,9LL}}){
         lex_floyd.addsol(from,to,w);lex_spfa.addsol(from,to,w);
     }
@@ -1690,10 +1718,10 @@ void check_shortest_path_types(bool base){
     CHECK(lex_floyd.ret(s,a).hops==2);CHECK(lex_spfa.ret(a).hops==2);
     CHECK(!lex_floyd.reachable(s,u));CHECK(!lex_spfa.reachable(u));
 
-    paths::_dij<int> narrow(u,base);narrow.addsol(s,t,5);narrow.build(s);
+    paths::_dij<sum_path<int>> narrow(u,base);narrow.addsol(s,t,5);narrow.build(s);
     CHECK(narrow.ret(t)==5);CHECK(narrow.ret(u)==0 && !narrow.reachable(u));
     for(int cost:{INT_MAX,0}){
-        paths::_dij<int> x1(u,base);paths::_floyd<int> x2(u,base);paths::_spfa<int> x3(u,base);
+        paths::_dij<sum_path<int>> x1(u,base);paths::_floyd<sum_path<int>> x2(u,base);paths::_spfa<sum_path<int>> x3(u,base);
         x1.addsol(s,a,cost);x2.addsol(s,a,cost);x3.addsol(s,a,cost);
         x1.build(s);x2.build();CHECK(x3.build(s));
         CHECK(x1.reachable(a) && x2.reachable(s,a) && x3.reachable(a));

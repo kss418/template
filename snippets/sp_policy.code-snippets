@@ -1,0 +1,16 @@
+{
+  "sp_policy": {
+    "prefix": ">>sp_policy",
+    "body": [
+      "// https://github.com/kss418/template/blob/master/docs/Shortest_Path.md#sp-policy",
+      "struct sp_policy{",
+      "    using dist = ll;",
+      "    using cost = ll;",
+      "",
+      "    static dist id(){ return 0; }",
+      "    static dist op(const dist& a, const cost& b){ return a + b; }",
+      "};"
+    ],
+    "description": "Default additive policy for >>dij, >>floyd and >>spfa."
+  }
+}

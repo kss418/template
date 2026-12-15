@@ -79,6 +79,7 @@
   - Persistent Segment Tree / Version Difference ([`_pst`](docs/Segtree.md#persistent-segment-tree), [`_pst_diff`](docs/Segtree.md#persistent-segment-tree-difference))
   - Bidirectional Adapters ([`bidirectional`](docs/Segtree.md#bidirectional-monoid), [`bidirectional_action`](docs/Segtree.md#bidirectional-action))
 - `Shortest_Path.cpp`
+  - SP Policy ([`sp_policy`](docs/Shortest_Path.md#sp-policy))
   - Dijkstra ([`_dij`](docs/Shortest_Path.md#dijkstra))
   - Floyd–Warshall ([`_floyd`](docs/Shortest_Path.md#floyd-warshall))
   - SPFA ([`_spfa`](docs/Shortest_Path.md#spfa))

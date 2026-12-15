@@ -963,9 +963,15 @@ template<class T>
 void check_fraction_paths(bool base){
     using F=geometry_life::_frac<T>;
     int s=base,a=s+1,t=s+2,u=s+3;
-    paths::_dij<F> dij(u,base);
-    paths::_floyd<F> floyd(u,base);
-    paths::_spfa<F> spfa(u,base);
+    struct frac_policy{
+        using dist=F;
+        using cost=F;
+        static dist id(){return 0;}
+        static dist op(const dist& a,const cost& b){return a+b;}
+    };
+    paths::_dij<frac_policy> dij(u,base);
+    paths::_floyd<frac_policy> floyd(u,base);
+    paths::_spfa<frac_policy> spfa(u,base);
     auto add=[&](int from,int to,F w){
         dij.addsol(from,to,w);floyd.addsol(from,to,w);spfa.addsol(from,to,w);
     };
