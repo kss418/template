@@ -67,7 +67,7 @@ void check_bulk_and_numeric(){
     numbers_life::_ls sieve(20,numbers_life::_ls::with_phi);CHECK(sieve.phi(18)==6);sieve.build(20,numbers_life::_ls::with_phi);CHECK(sieve.phi(18)==6);CHECK(sieve.ret()==primes);sieve.build(30);CHECK(sieve.is_prime(29));
     auto[g,a1,b1]=numbers_life::_gcd::build(30,18);CHECK(g==6 && 30*a1+18*b1==6);
     geometry_life::_ch<> hull;for(auto p:vector<geometry_life::_vec<>>{{0,0},{1,0},{1,1},{0,1}})hull.add(p);hull.build();CHECK(hull.ret().size()==4);hull.build();CHECK(hull.ret().size()==4);hull.add(0,0);hull.build();CHECK(hull.ret().size()==4);
-    geometry_life::_rc diameter;diameter.build(hull.idx());CHECK(abs(diameter.dist()-sqrtl(2))<1e-9);diameter.build();CHECK(abs(diameter.dist()-sqrtl(2))<1e-9);hull.add(2,0);hull.build();diameter.build(hull.idx());CHECK(abs(diameter.dist()-sqrtl(5))<1e-9);
+    geometry_life::_rc<> diameter(hull.ret());diameter.build();CHECK(abs(diameter.dist()-sqrtl(2))<1e-9);diameter.build();CHECK(abs(diameter.dist()-sqrtl(2))<1e-9);diameter.add(2,0);diameter.build();CHECK(abs(diameter.dist()-sqrtl(5))<1e-9);
     offline::_lcs lcs("ab","ac");CHECK(lcs.ret()==1);lcs.build("ab","ab");CHECK(lcs.ret()==2);
     offline::_pbs<> pbs(0,4);pbs.add({0});pbs.build();CHECK(pbs.get_result()[0]==5);pbs.clear(2,5);pbs.add({0});pbs.build();CHECK(pbs.get_result()[0]==6);
 }

@@ -295,65 +295,42 @@ void check_fft_carry(){
     CHECK(decode(digits,2)==decode(coefficients,2));for(auto digit:digits)CHECK(digit==0 || digit==1);
 }
 
-template<class T>
-concept rc_point_input = requires(T& value){value.add(1LL,2LL);};
-
 void check_rc_split(){
-    using hull_type=geometry::_ch;using diameter_type=geometry::_rc;
-    using point=pair<long long,long long>;
-    static_assert(same_as<decltype(declval<const hull_type&>().ret()),const vector<point>&>);
-    static_assert(same_as<decltype(declval<const hull_type&>().idx()),const vector<hull_type::node>&>);
+    using hull_type=geometry::_ch<>;using diameter_type=geometry::_rc<>;
+    using point=hull_type::point;using ids=pair<int,int>;
+    static_assert(derived_from<diameter_type,hull_type>);
     static_assert(same_as<decltype(declval<const diameter_type&>().ret()),const pair<point,point>&>);
-    static_assert(same_as<decltype(declval<const diameter_type&>().idx()),const point&>);
-    static_assert(!rc_point_input<diameter_type>);
-    auto distance=[](point a,point b){long long dx=a.first-b.first,dy=a.second-b.second;return dx*dx+dy*dy;};
-    auto cross=[](point a,point b,point c){return (__int128_t)(b.first-a.first)*(c.second-a.second)-(__int128_t)(b.second-a.second)*(c.first-a.first);};
-    auto brute=[&](const vector<point>& input){
-        long long mx=0;point ids{-1,-1};
-        for(long long i=0;i<(long long)input.size();++i)for(long long j=i;j<(long long)input.size();++j){
-            long long now=distance(input[i],input[j]);point candidate{i,j};
-            if(now>mx || ids.first==-1 || (now==mx && candidate<ids)){mx=now;ids=candidate;}
+    static_assert(same_as<decltype(declval<const diameter_type&>().idx()),const ids&>);
+    static_assert(same_as<decltype(declval<const diameter_type&>().hull()),const vector<point>&>);
+    static_assert(same_as<decltype(declval<const diameter_type&>().hull_idx()),const vector<int>&>);
+    auto verify=[](const diameter_type& d,const vector<point>& input){
+        __int128_t mx=0;ids expected{-1,-1};
+        for(int i=0;i<(int)input.size();i++)for(int j=i;j<(int)input.size();j++){
+            auto dx=input[i].get_x()-input[j].get_x(),dy=input[i].get_y()-input[j].get_y();
+            auto now=dx*dx+dy*dy;
+            if(expected.first==-1 || now>mx){mx=now;expected={i,j};}
         }
-        return pair{mx,ids};
+        CHECK(d.idx()==expected && d.dist2()==mx && d.dist()==sqrtl((long double)mx));
+        if(input.empty())CHECK(d.ret()==make_pair(point{},point{}));
+        else CHECK(d.ret()==make_pair(input[expected.first],input[expected.second]));
+        hull_type h(input);h.build();
+        CHECK(d.hull()==h.ret() && d.hull_idx()==h.idx());
+        const auto& v=d.hull();
+        for(int i=0;i<(int)v.size();i++){
+            CHECK(d.hull_idx()[i]==find(all(input),v[i])-input.begin());
+            if(v.size()<3)continue;
+            auto edge=v[(i+1)%v.size()]-v[i];
+            CHECK(edge.cross(v[(i+2)%v.size()]-v[i])>0);
+            for(auto q:input)CHECK(edge.cross(q-v[i])>=0);
+        }
     };
-    auto verify=[&](const diameter_type& d,const vector<point>& input){
-        auto [mx,expected_ids]=brute(input);CHECK(d.dist2()==mx);CHECK(d.idx()==expected_ids);CHECK(abs(d.dist()-sqrtl((long double)mx))<1e-9L);
-        const auto& [a,b]=d.ret();auto [i,j]=d.idx();
-        if(input.empty()){CHECK(i==-1 && j==-1);return;}
-        CHECK(0<=i && i<(long long)input.size() && 0<=j && j<(long long)input.size());
-        CHECK(input[i]==a && input[j]==b);CHECK(distance(a,b)==mx);
-    };
-    auto run=[&](const vector<point>& input){
-        hull_type hull;int id=0;for(auto p:input)CHECK(hull.add(p)==id++);
-        hull.build();
-        hull_type bulk;bulk.make(input);bulk.build();CHECK(bulk.ret()==hull.ret());
-        for(size_t i=0;i<hull.idx().size();++i)CHECK(bulk.idx()[i].idx==hull.idx()[i].idx);
-        const auto& h=as_const(hull);const auto saved_points=h.ret();vector<long long> saved_ids;
-        CHECK(h.ret().size()==h.idx().size());
-        set<point> seen;
-        for(size_t i=0;i<h.idx().size();++i){
-            const auto& node=h.idx()[i];point p={node.x,node.y};CHECK(seen.insert(p).second);
-            CHECK(p==h.ret()[i] && input[node.idx]==p);
-            CHECK(node.idx==find(all(input),p)-input.begin());saved_ids.push_back(node.idx);
-        }
-        if(!h.ret().empty())CHECK(h.ret()[0]==*min_element(all(h.ret())));
-        if(h.ret().size()>=3)for(size_t i=0;i<h.ret().size();++i){
-            auto a=h.ret()[i],b=h.ret()[(i+1)%h.ret().size()],c=h.ret()[(i+2)%h.ret().size()];
-            CHECK(cross(a,b,c)>0);for(auto p:input)CHECK(cross(a,b,p)>=0);
-        }
-        diameter_type indexed;indexed.build(h.idx());verify(indexed,input);
-        diameter_type coords;coords.build(h.ret());verify(coords,h.ret());
-        auto polygon=h.ret();
-        for(int direction=0;direction<2;++direction){
-            reverse(all(polygon));if(!polygon.empty())rotate(polygon.begin(),polygon.begin()+1,polygon.end());
-            coords.build(polygon);verify(coords,polygon);
-        }
-        auto first=indexed.ret();auto ids=indexed.idx();indexed.build();verify(indexed,input);
-        CHECK(indexed.ret()==first && indexed.idx()==ids);
-        hull.build();CHECK(hull.ret()==saved_points);for(size_t i=0;i<saved_ids.size();++i)CHECK(hull.idx()[i].idx==saved_ids[i]);
-        point extra=input.empty()?point{90,95}:point{input[0].first+90,input[0].second+95};
-        hull.add(extra);hull.build();verify(indexed,input);
-        auto extended=input;extended.push_back(extra);indexed.build(hull.idx());verify(indexed,extended);
+    auto run=[&](vector<point> input){
+        diameter_type d(input);d.build();verify(d,input);
+        d.build();verify(d,input);
+        CHECK(d.add(90,95)==(int)input.size());input.emplace_back(90,95);
+        d.build();verify(d,input);
+        d.clear();d.build();verify(d,{});
+        d.make(input);d.build();verify(d,input);
     };
     for(const auto& input:vector<vector<point>>{
         {},{{2,3}},{{0,0},{4,3}},{{1,1},{1,1},{1,1}},
@@ -372,68 +349,41 @@ void check_rc_split(){
     vector<point> boundary{{0,0},{1,0},{2,0},{3,0},{3,1},{3,2},{3,3},{2,3},{1,3},{0,3},{0,2},{0,1}};
     for(int direction=0;direction<2;++direction){
         for(size_t shift=0;shift<boundary.size();++shift){
-            rotate(boundary.begin(),boundary.begin()+1,boundary.end());diameter_type d;d.build(boundary);verify(d,boundary);
+            rotate(boundary.begin(),boundary.begin()+1,boundary.end());run(boundary);
             auto closed=boundary;closed.push_back(boundary.front());closed.insert(closed.begin(),closed.front());
-            d.build(closed);verify(d,closed);
+            run(closed);
         }
         reverse(all(boundary));
     }
     for(const auto& line:vector<vector<point>>{{{1,0},{3,0},{2,0},{0,0}},{{2,2},{3,3},{-1,-1},{0,0}}}){
-        diameter_type d;d.build(line);verify(d,line);
+        run(line);
     }
-    auto detached=[](){hull_type hull;hull.add(0,0);hull.add(4,3);hull.build();diameter_type d;d.build(hull.idx());return d;}();
-    CHECK(detached.dist2()==25);detached.build();CHECK(detached.dist2()==25);
-    hull_type edited;edited.add(0,0);edited.add(1,0);edited.add(0,1);edited.build();
-    vector<point> replacement{{0,0},{10,0},{0,1}};edited.make(replacement);edited.build();
-    diameter_type d;d.build(edited.idx());verify(d,replacement);
 }
 
 void check_rc_precision_and_ties(){
-    using diameter=geometry::_rc;using node=diameter::node;using point=geometry::pll;using wide=__int128_t;
-    static_assert(same_as<decltype(declval<const diameter&>().dist2()),long long>);
-    auto distance=[](const node& a,const node& b){wide dx=(wide)a.x-b.x,dy=(wide)a.y-b.y;return dx*dx+dy*dy;};
-    auto verify=[&](const diameter& d,const vector<node>& input){
-        wide maximum=0;point ids{-1,-1};
-        for(const auto& a:input)for(const auto& b:input){
-            wide now=distance(a,b);point candidate{min(a.idx,b.idx),max(a.idx,b.idx)};
-            if(now>maximum || ids.first==-1 || (now==maximum && candidate<ids)){maximum=now;ids=candidate;}
-        }
-        CHECK(d.idx()==ids);
-        if(maximum<=LLONG_MAX)CHECK(d.dist2()==(long long)maximum);
-        long double expected=sqrtl((long double)maximum);CHECK(fabsl(d.dist()-expected)<=1e-15L*max(1.L,expected));
-        if(input.empty()){CHECK(d.ret()==make_pair(point{},point{}));return;}
-        auto first=find_if(input.begin(),input.end(),[&](const node& n){return n.idx==ids.first;});
-        auto second=find_if(input.begin(),input.end(),[&](const node& n){return n.idx==ids.second;});
-        CHECK(d.ret()==make_pair(point(*first),point(*second)));
-    };
-    vector<vector<node>> cases{
-        {{0,0,8},{2,0,3},{2,2,6},{0,2,1}},
-        {{0,0,18},{0,0,8},{2,0,13},{2,0,3},{2,2,16},{0,2,11},{0,0,2}},
-        {{0,0,9},{0,0,2},{0,0,6}},
-        {{0,0,8},{3,0,9},{0,0,2},{1,0,1},{3,0,4}}
-    };
-    vector<node> boundary;vector<point> coords{{0,0},{1,0},{2,0},{3,0},{3,1},{3,2},{3,3},{2,3},{1,3},{0,3},{0,2},{0,1}};
-    for(long long i=0;i<(long long)coords.size();++i)boundary.push_back({coords[i],10+(i*7)%12});cases.push_back(boundary);
-    for(auto input:cases)for(int direction=0;direction<2;++direction){
-        for(size_t rotation=0;rotation<input.size();++rotation){
-            diameter d;d.build(input);verify(d,input);auto result=d.ret();auto ids=d.idx();
-            d.build();verify(d,input);CHECK(d.ret()==result && d.idx()==ids);
-            auto closed=input;closed.push_back(input.front());closed.insert(closed.begin(),closed.front());d.build(closed);verify(d,closed);
-            rotate(input.begin(),input.begin()+1,input.end());
-        }
-        reverse(input.begin(),input.end());
-    }
-    diameter d;
+    using point=geometry::_vec<>;using wide=__int128_t;
+    geometry::_rc<> d;
+    static_assert(same_as<decltype(d.dist2()),wide>);
     for(auto input:vector<vector<point>>{
         {},{{0,0}},{{0,0},{4000000000LL,0}},{{LLONG_MIN,0},{1,0}},
         {{-2000000000LL,-2000000000LL},{2000000000LL,-2000000000LL},{2000000000LL,2000000000LL},{-2000000000LL,2000000000LL}},
         {{LLONG_MIN,0},{1,0},{1,1},{LLONG_MIN,1}},
         {{LLONG_MAX-3,LLONG_MAX-3},{LLONG_MAX,LLONG_MAX-3},{LLONG_MAX,LLONG_MAX},{LLONG_MAX-3,LLONG_MAX}}
     }){
-        vector<node> indexed;for(long long i=0;i<(long long)input.size();++i)indexed.push_back({input[i],i});
-        d.build(input);verify(d,indexed);d.build();verify(d,indexed);
+        wide mx=-1;pair<int,int> ids{-1,-1};
+        for(int i=0;i<(int)input.size();i++)for(int j=i;j<(int)input.size();j++){
+            wide value=input[i].dist2(input[j]);
+            if(value>mx){mx=value;ids={i,j};}
+        }
+        d.make(input);d.build();
+        CHECK(d.idx()==ids && d.dist2()==max(wide(0),mx));
     }
-    vector<node> empty;d.build(empty);verify(d,empty);d.build();verify(d,empty);
+    using F=geometry::_frac<>;
+    vector<geometry::_vec<F>> v{{0,0},{F(1,2),0},{0,F(1,3)},{F(1,2),F(1,3)},{0,0}};
+    geometry::_rc<F> fractional(v);fractional.build();
+    CHECK(fractional.idx()==make_pair(0,3));
+    CHECK(fractional.dist2()==F(13,36));
+    CHECK(fractional.ret()==make_pair(v[0],v[3]));
 }
 
 template<class T>
