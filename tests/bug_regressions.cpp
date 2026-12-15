@@ -412,7 +412,7 @@ void check_ch_api(){
     auto saved=h.ret();hull.build();verify(input);CHECK(h.ret()==saved);
     CHECK(hull.add(4,4)==5);input.push_back({4,4});hull.build();verify(input);
     CHECK(any_of(all(h.idx()),[&](const auto& v){return v==5;}));
-    saved=h.ret();hull.make(h.ret());hull.build();verify(saved);CHECK(h.ret()==saved);
+    saved=h.ret();hull.build(h.ret());verify(saved);CHECK(h.ret()==saved);
     vector<point> subset(h.ret().begin()+1,h.ret().begin()+3);
     hull.make(span<const point>(h.ret()).subspan(1,2));hull.build();verify(subset);CHECK(h.ret().size()==2);
     hull.clear();hull.build();CHECK(h.ret().empty() && h.idx().empty());
@@ -423,6 +423,8 @@ void check_ch_api(){
     using G=geometry::_ch<F>;
     vector<G::point> points{{0,0},{F(1,2),0},{1,0},{0,F(1,3)},{0,0}};
     G fractional(points);fractional.build();
+    fractional.build(span<const G::point>{});CHECK(fractional.ret().empty() && fractional.idx().empty());
+    fractional.build(points);
     CHECK(fractional.idx()==vector<int>({0,2,3}));
     CHECK(fractional.ret()==vector<G::point>({points[0],points[2],points[3]}));
 }
@@ -4013,12 +4015,23 @@ void check_vec_dot(){
 
 void check_polygon_area_translated(){
     using G=geometry::_polygon<>;
+    using F=geometry::_frac<>;
+    geometry::_polygon<F> q;
+    CHECK(q.area_ld()==0);
+    q.add(0,0);q.add(F(1,2),0);CHECK(q.area_ld()==0);
+    q.add(0,F(1,3));CHECK(fabsl(q.area_ld()-1.L/12)<1e-18L);
+    F tiny(1,(__int128_t)1<<80);
+    q.clear();q.add(0,0);q.add(tiny,0);q.add(0,tiny);
+    CHECK(q.area_ld()==ldexpl(1.L,-161));
+    G concave;
+    for(auto v:vector<G::point>{{0,0},{4,0},{4,4},{2,1},{0,4}})concave.add(v);
+    CHECK(concave.area_ld()==10);
     for(long long offset:{1000000000000LL,-1000000000000LL,0LL}){
         for(long long width:{1LL,2000000000LL}){
             vector<pair<long long,long long>> polygon{{offset,offset},{offset+width,offset},{offset+width,offset+1},{offset,offset+1}};
             for(int rotation=0;rotation<4;rotation++){
-                CHECK(G(polygon).area2()==2*width);
-                reverse(polygon.begin(),polygon.end());CHECK(G(polygon).area2()==2*width);
+                CHECK(G(polygon).area2()==2*width && G(polygon).area_ld()==width);
+                reverse(polygon.begin(),polygon.end());CHECK(G(polygon).area2()==2*width && G(polygon).area_ld()==width);
                 reverse(polygon.begin(),polygon.end());rotate(polygon.begin(),polygon.begin()+1,polygon.end());
             }
         }

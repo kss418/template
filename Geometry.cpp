@@ -347,6 +347,7 @@ public:
         return (int)arr.size() - 1;
     }
 
+    void build(span<const point> v){ make(v); build(); } // O(n log n)
     void build(){ // O(n log n)
         st.clear(); p.clear();
         vector <int> v(arr.size());
@@ -1011,6 +1012,18 @@ public:
         return ret < 0 ? -ret : ret;
     }
     frac area() const{ return frac(area2()) / 2; } // O(n)
+
+    ld area_ld() const{ // O(n)
+        if(size() < 3) return 0;
+        _vec<ld> base(v[0]), prev = _vec<ld>(v[1]) - base;
+        ld ret = 0;
+        for(int i = 2;i < size();i++){
+            auto cur = _vec<ld>(v[i]) - base;
+            ret += prev.cross(cur);
+            prev = cur;
+        }
+        return fabsl(ret) / 2;
+    }
 
     ld perimeter() const{ // O(n)
         ld ret = 0;

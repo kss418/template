@@ -29,6 +29,7 @@
       "        return (int)arr.size() - 1;",
       "    }",
       "",
+      "    void build(span<const point> v){ make(v); build(); } // O(n log n)",
       "    void build(){ // O(n log n)",
       "        st.clear(); p.clear();",
       "        vector <int> v(arr.size());",
