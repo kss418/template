@@ -3435,7 +3435,7 @@ geometry::_polygon<>::location polygon_location_oracle(const vector<geometry::pl
 template<class T>
 void check_polygon_normalize(){
     using G=geometry::_polygon<T>;using P=typename G::point;
-    static_assert(same_as<ranges::range_reference_t<G>,const P&>);
+    static_assert(same_as<ranges::range_reference_t<G>,P&>);
     static_assert(same_as<ranges::range_reference_t<const G>,const P&>);
     G g;
     CHECK(g.begin()==g.end());
@@ -3497,14 +3497,14 @@ void check_polygon(){
     CHECK(p.boundary_count()==3 && p.interior_count()==0);
     Q box;
     box.add(F(1,2),0);box.add(0,0);box.add(0,1);box.add(1,1);box.add(1,0);
-    box.normalize();box.reverse();
+    box.normalize();ranges::reverse(box);
     CHECK(box.size()==4 && box.is_convex(true) && box.contains_convex({F(1,2),F(1,2)}));
     vector<R> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
     Q q(tri),r;r.make(tri);
     CHECK(r.ret()==q.ret() && r.area()==F(3,8) && r.centroid()==R(F(1,2),F(1,6)));
     CHECK(r.locate_convex({F(3,4),F(1,4)})==Q::location::boundary);
     CHECK(r.locate({F(1,4),F(1,4)})==Q::location::inside);
-    r.reverse();
+    ranges::reverse(r);
     CHECK(r.orientation()==-1 && r.signed_area2()==F(-3,4) && r.centroid()==q.centroid());
     vector<vector<geometry::pll>> shapes{
         {{0,0},{4,0},{4,3},{0,3}},
@@ -3529,7 +3529,7 @@ void check_polygon(){
             }
         }
         CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
-        g.reverse();
+        ranges::reverse(g);
         CHECK(g.area2()==p.area2() && g.centroid()==p.centroid());
         CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
     }
@@ -3679,7 +3679,47 @@ public:
     int first,second,id;
 };
 
+template<class T>
+void check_angle_polygon(){
+    using G=geometry::_polygon<T>;using P=typename G::point;
+    static_assert(angle_sort_input<G> && !angle_sort_input<const G>);
+    static_assert(angle_sort_input<vector<P>> && angle_same_input<P>);
+    vector<P> v{{0,0},{2,0},{0,1},{-1,0},{0,-1}};
+    G g(v);
+    ranges::reverse(g);
+    angle_api::sort(g);
+    CHECK(g.ret()==v);
+    ranges::sort(g);
+    CHECK(ranges::is_sorted(g));
+    angle_api::sort(g,P(0,0),true);
+    CHECK(g.ret()==vector<P>({{0,0},{2,0},{0,-1},{-1,0},{0,1}}));
+    for(auto& p:g)p+=P(2,3);
+    CHECK(g[0]==P(2,3));
+    angle_api::sort(g,g[0]);
+    for(int i=0;i<g.size();i++)CHECK(g[i]==v[i]+P(2,3));
+}
+
 void check_angle_sort_api(){
+    using F=geometry::_frac<>;using Q=geometry::_vec<F>;
+    check_angle_polygon<__int128_t>();check_angle_polygon<F>();
+    const Q center(F(21,2),F(-5,2));
+    vector<Q> corners{{11,-2},{10,-3},{10,-2},{11,-3}};
+    geometry::_polygon<F> c(corners);
+    angle_api::sort(c,center);
+    CHECK(c.ret()==vector<Q>({{11,-2},{10,-2},{10,-3},{11,-3}}));
+    CHECK(c.area()==1 && c.centroid()==center);
+    ranges::sort(c,angle_api::cmp(center,true));
+    CHECK(c.orientation()==-1 && c.area()==1);
+    Q u(F(-1,3),F(1,7));
+    CHECK(angle_api::is_same(center+u,center+u*2,center));
+    CHECK(!angle_api::is_same(center+u,center-u,center));
+    CHECK(angle_api::cmp(center)(center+u,center+u*2));
+    vector<Q> rays{center+u*2,center-u,center,center+u};
+    angle_api::sort(rays,center);
+    CHECK(rays==vector<Q>({center,center+u,center+u*2,center-u}));
+    vector<geometry::pll> shifted_points{{10,-3},{11,-2},{10,-2},{11,-3}};
+    angle_api::sort(shifted_points,center,true);
+    for(int i=0;i<4;i++)CHECK(Q(shifted_points[i])==c[i]);
     using point=pair<long long,long long>;
     static_assert(angle_api::point<point> && angle_api::point<pair<unsigned,short>> && angle_api::point<angle_record>);
     static_assert(!angle_api::point<pair<double,double>> && !angle_api::point<pair<int,float>> && !angle_api::point<int>);

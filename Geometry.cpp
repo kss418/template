@@ -37,40 +37,74 @@ namespace _ccw{
 namespace _angle_sort{
     using i128 = __int128_t;
     template <class T>
-    concept point = requires(const T& p){
-        requires integral<remove_cvref_t<decltype(p.x)>>;
-        requires integral<remove_cvref_t<decltype(p.y)>>;
+    concept coordinate = integral<remove_cvref_t<T>> || requires(const T& v){
+        { v.num() } -> signed_integral;
+        { v.den() } -> signed_integral;
     };
 
-    inline auto cmp(ll cx = 0, ll cy = 0, bool is_clock = false){ // O(1)
+    template <class T>
+    concept point = requires(const T& p){
+        { p.x } -> coordinate;
+        { p.y } -> coordinate;
+    } || requires(const T& p){
+        { p.get_x() } -> coordinate;
+        { p.get_y() } -> coordinate;
+    };
+
+    template <point P>
+    inline auto coords(const P& p){
+        auto cast = [](auto v){
+            if constexpr(integral<decltype(v)>) return (i128)v;
+            else return v;
+        };
+        if constexpr(requires{ p.get_x(); p.get_y(); }) return pair{cast(p.get_x()), cast(p.get_y())};
+        else return pair{cast(p.x), cast(p.y)};
+    }
+
+    template <point C>
+    inline auto cmp(const C& center, bool is_clock = false){
+        auto [cx, cy] = coords(center);
         return [=]<point A = pll, point B = pll>(const A& a, const B& b){
-            i128 ax = (i128)a.x - cx, ay = (i128)a.y - cy;
-            i128 bx = (i128)b.x - cx, by = (i128)b.y - cy;
-            auto half = [=](i128 x, i128 y){
-                return ((is_clock ? y < 0 : y > 0) || (y == 0 && x >= 0)) ? 0 : 1;
+            auto [x1, y1] = coords(a);
+            auto [x2, y2] = coords(b);
+            auto ax = x1 - cx, ay = y1 - cy;
+            auto bx = x2 - cx, by = y2 - cy;
+            auto half = [=](const auto& x, const auto& y){
+                if(x == 0 && y == 0) return -1;
+                return ((is_clock ? y < 0 : y > 0) || (y == 0 && x > 0)) ? 0 : 1;
             };
             int ha = half(ax, ay), hb = half(bx, by);
             if(ha != hb) return ha < hb;
-            i128 cross = ax * by - ay * bx;
-            if(cross) return is_clock ? cross < 0 : cross > 0;
-
-            i128 da = ax * ax + ay * ay;
-            i128 db = bx * bx + by * by;
-            return da < db;
+            auto cross = ax * by - ay * bx;
+            if(cross != 0) return is_clock ? cross < 0 : cross > 0;
+            if(ax != bx) return ax < 0 ? ax > bx : ax < bx;
+            return ay < 0 ? ay > by : ay < by;
         };
     }
 
-    template <ranges::contiguous_range R>
-    requires sortable<ranges::iterator_t<R>, decltype(cmp())>
-    inline void sort(R&& arr, ll cx = 0, ll cy = 0, bool is_clock = false){ // O(n log n)
-        ranges::sort(arr, cmp(cx, cy, is_clock));
+    inline auto cmp(ll cx = 0, ll cy = 0, bool is_clock = false){
+        return cmp(pll{cx, cy}, is_clock);
+    }
+
+    template <ranges::contiguous_range R, class... Args>
+    requires requires(R& arr, const Args&... args){ ranges::sort(arr, cmp(args...)); }
+    inline void sort(R&& arr, const Args&... args){ // O(n log n)
+        ranges::sort(arr, cmp(args...));
+    }
+
+    template <point A = pll, point B = pll, point C>
+    inline bool is_same(const A& a, const B& b, const C& center){
+        auto [cx, cy] = coords(center);
+        auto [x1, y1] = coords(a);
+        auto [x2, y2] = coords(b);
+        auto ax = x1 - cx, ay = y1 - cy;
+        auto bx = x2 - cx, by = y2 - cy;
+        return ax * by - ay * bx == 0 && ax * bx + ay * by > 0;
     }
 
     template <point A = pll, point B = pll>
-    inline bool is_same(const A& a, const B& b, ll cx = 0, ll cy = 0){ // O(1)
-        i128 ax = (i128)a.x - cx, ay = (i128)a.y - cy;
-        i128 bx = (i128)b.x - cx, by = (i128)b.y - cy;
-        return ax * by - ay * bx == 0 && ax * bx + ay * by > 0;
+    inline bool is_same(const A& a, const B& b, ll cx = 0, ll cy = 0){
+        return is_same(a, b, pll{cx, cy});
     }
 }
 
@@ -1023,6 +1057,8 @@ public:
     int size() const{ return (int)v.size(); }
     const point& operator[](int idx) const{ return v[idx]; }
     const vector<point>& ret() const{ return v; }
+    auto begin(){ return v.begin(); }
+    auto end(){ return v.end(); }
     auto begin() const{ return v.begin(); }
     auto end() const{ return v.end(); }
 
@@ -1058,8 +1094,6 @@ public:
         T ret = signed_area2();
         return (ret > 0) - (ret < 0);
     }
-
-    void reverse(){ std::reverse(all(v)); } // O(n)
 
     void normalize(){ // O(n)
         v.erase(unique(all(v)), v.end());

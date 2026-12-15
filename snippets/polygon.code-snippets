@@ -43,6 +43,8 @@
     "    int size() const{ return (int)v.size(); }",
     "    const point& operator[](int idx) const{ return v[idx]; }",
     "    const vector<point>& ret() const{ return v; }",
+    "    auto begin(){ return v.begin(); }",
+    "    auto end(){ return v.end(); }",
     "    auto begin() const{ return v.begin(); }",
     "    auto end() const{ return v.end(); }",
     "",
@@ -78,8 +80,6 @@
     "        T ret = signed_area2();",
     "        return (ret > 0) - (ret < 0);",
     "    }",
-    "",
-    "    void reverse(){ std::reverse(all(v)); } // O(n)",
     "",
     "    void normalize(){ // O(n)",
     "        v.erase(unique(all(v)), v.end());",
@@ -192,6 +192,6 @@
     "    }",
     "};"
   ],
-  "description": "Simple polygon with signed integer coordinates (default i128) or _frac<T> coordinates. Requires >>frac and >>vec. area() and centroid() preserve fractions. Supply vertices in boundary order. normalize() removes consecutive duplicates and redundant collinear vertices. Convex queries require strictly convex CCW input. Lattice counts require a signed integer coordinate type. Intermediates must fit the underlying integer type."
+  "description": "Simple polygon with signed integer coordinates (default i128) or _frac<T> coordinates. Requires >>frac and >>vec. area() and centroid() preserve fractions. Supply vertices in boundary order. Mutable iterators support ranges::reverse and >>angle_sort. normalize() removes consecutive duplicates and redundant collinear vertices. Convex queries require strictly convex CCW input. Lattice counts require a signed integer coordinate type. Intermediates must fit the underlying integer type."
 }
 }
