@@ -36,7 +36,7 @@
       "        vector <int> ord(arr.size());",
       "        iota(all(ord), 0);",
       "        ranges::sort(ord, {}, [&](int i){ return pair<const point&, int>{arr[i], i}; });",
-      "        auto last = ranges::unique(ord, {}, [&](int i) -> const point&{ return arr[i]; });",
+      "        auto last = ranges::unique(ord, {}, [&](int i) -> const point& { return arr[i]; });",
       "        ord.erase(last.begin(), ord.end());",
       "",
       "        if(ord.empty()) return;",

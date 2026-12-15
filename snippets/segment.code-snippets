@@ -19,7 +19,6 @@
     "    };",
     "private:",
     "    point a, b;",
-    "",
     "    int side(const point& p) const{",
     "        T c = a.cross(b, p);",
     "        return (c > 0) - (c < 0);",

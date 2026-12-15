@@ -11,7 +11,6 @@
     "    enum class relation_type{ separate, external_touch, intersect, internal_touch, contain, coincident };",
     "private:",
     "    point c; T r;",
-    "",
     "    static ld segment_area(ld r, ld d){",
     "        ld rad = acosl(clamp(d / r, -1.0L, 1.0L));",
     "        return r * r * rad - d * sqrtl(max(0.0L, (r - d) * (r + d)));",
