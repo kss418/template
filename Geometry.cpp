@@ -116,9 +116,7 @@ namespace _li{
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#frac
 template <signed_integral T = i128>
 class _frac{
-private:
     T p, q;
-
     template <bool Add, class F>
     _frac& calc(const _frac& a, const F& f){
         T r = a.p, s = a.q; f(r, s);
@@ -161,7 +159,6 @@ public:
 
     _frac operator-() const{ return _frac(-p, q); }
     _frac inv() const{ assert(p != 0); return _frac(q, p); }
-
     _frac pow(u64 k) const{ // O(log k)
         _frac ret(1), a = *this;
         while(k){
@@ -172,18 +169,9 @@ public:
         return ret;
     }
 
-    _frac& operator+=(const _frac& a){
-        return calc<true>(a, [](T&, T&){});
-    }
-
-    _frac& operator-=(const _frac& a){
-        return calc<true>(a, [](T& p, T&){ p = -p; });
-    }
-
-    _frac& operator*=(const _frac& a){
-        return calc<false>(a, [](T&, T&){});
-    }
-
+    _frac& operator+=(const _frac& a){ return calc<true>(a, [](T&, T&){}); }
+    _frac& operator-=(const _frac& a){ return calc<true>(a, [](T& p, T&){ p = -p; }); }
+    _frac& operator*=(const _frac& a){ return calc<false>(a, [](T&, T&){}); }
     _frac& operator/=(const _frac& a){
         assert(a.p != 0);
         return calc<false>(a, [](T& p, T& q){ swap(p, q); });
