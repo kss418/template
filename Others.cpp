@@ -381,54 +381,9 @@ public:
 // https://github.com/kss418/template/blob/master/docs/Others.md#matrix
 template <class T = ll>
 class _matrix{
-public:
-    using F = _frac_t<T>;
-    static_assert(!integral<F>);
 private:
-    template <class> friend class _gauss;
     int n, m;
     vector<vector<T>> arr;
-
-    static bool zero(const F& v, ld eps){
-        if constexpr(floating_point<F>) return abs(v) <= eps;
-        else return v == F{};
-    }
-
-    static int reduce(vector<vector<F>>& a, int cols, ld eps, vector<int>* pos = nullptr, F* det = nullptr){
-        int n = a.size(), rk = 0;
-        for(int j = 0;j < cols && rk < n;j++){
-            int p = rk;
-            if constexpr(floating_point<F>){
-                for(int i = rk + 1;i < n;i++) if(abs(a[i][j]) > abs(a[p][j])) p = i;
-                if(zero(a[p][j], eps)) continue;
-            }
-            else{
-                while(p < n && zero(a[p][j], eps)) p++;
-                if(p == n) continue;
-            }
-
-            swap(a[p], a[rk]);
-            F pivot = a[rk][j];
-            if(det) *det *= p == rk ? pivot : -pivot;
-            int width = a[rk].size();
-            a[rk][j] = 1;
-            for(int k = j + 1;k < width;k++) a[rk][k] /= pivot;
-            for(int i = 0;i < n;i++){
-                if(i == rk || a[i][j] == F{}) continue;
-                F v = a[i][j]; a[i][j] = 0;
-                for(int k = j + 1;k < width;k++) a[i][k] -= v * a[rk][k];
-            }
-            if(pos) (*pos)[j] = rk;
-            rk++;
-        }
-        return rk;
-    }
-
-    vector<vector<F>> copy(int extra = 0) const{
-        vector<vector<F>> a(n, vector<F>(m + extra));
-        for(int i = 0;i < n;i++) ranges::copy(arr[i], a[i].begin());
-        return a;
-    }
 public:
     _matrix(int n = 0, int m = 0){ clear(n, m); }
     void clear(int n, int m){ // O(nm)
@@ -497,30 +452,6 @@ public:
         }
         return ret;
     }
-
-    int rank(ld eps = 1e-12L) const{ // O(nm min(n, m))
-        auto a = copy();
-        return reduce(a, m, eps);
-    }
-
-    T det(ld eps = 1e-12L) const{ // O(n^3)
-        auto a = copy();
-        F ret = 1;
-        if(reduce(a, m, eps, nullptr, &ret) != n) return T{};
-        if constexpr(signed_integral<T>) return ret.num();
-        else return ret;
-    }
-
-    optional<_matrix<F>> inverse(ld eps = 1e-12L) const{ // O(n^3)
-        auto a = copy(n);
-        for(int i = 0;i < n;i++) a[i][n + i] = 1;
-        if(reduce(a, n, eps) != n) return nullopt;
-        _matrix<F> ret(n, n);
-        for(int i = 0;i < n;i++){
-            for(int j = 0;j < n;j++) ret.at(i, j) = a[i][n + j];
-        }
-        return ret;
-    }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#gauss-jordan-elimination
@@ -548,7 +479,75 @@ public:
 private:
     int m; result ans{};
     vector <vector<F>> arr;
+
+    static bool zero(const F& v, ld eps){
+        if constexpr(floating_point<F>) return abs(v) <= eps;
+        else return v == F{};
+    }
+
+    static int reduce(vector<vector<F>>& a, int cols, ld eps, vector<int>* pos = nullptr, F* det = nullptr){
+        int n = a.size(), rk = 0;
+        for(int j = 0;j < cols && rk < n;j++){
+            int p = rk;
+            if constexpr(floating_point<F>){
+                for(int i = rk + 1;i < n;i++) if(abs(a[i][j]) > abs(a[p][j])) p = i;
+                if(zero(a[p][j], eps)) continue;
+            }
+            else{
+                while(p < n && zero(a[p][j], eps)) p++;
+                if(p == n) continue;
+            }
+
+            swap(a[p], a[rk]);
+            F pivot = a[rk][j];
+            if(det) *det *= p == rk ? pivot : -pivot;
+            int width = a[rk].size();
+            a[rk][j] = 1;
+            for(int k = j + 1;k < width;k++) a[rk][k] /= pivot;
+            for(int i = 0;i < n;i++){
+                if(i == rk || a[i][j] == F{}) continue;
+                F v = a[i][j]; a[i][j] = 0;
+                for(int k = j + 1;k < width;k++) a[i][k] -= v * a[rk][k];
+            }
+            if(pos) (*pos)[j] = rk;
+            rk++;
+        }
+        return rk;
+    }
+
+    static vector<vector<F>> copy(const _matrix<T>& mat, int extra = 0){
+        vector<vector<F>> a(mat.rows(), vector<F>(mat.cols() + extra));
+        for(int i = 0;i < mat.rows();i++){
+            for(int j = 0;j < mat.cols();j++) a[i][j] = mat.at(i, j);
+        }
+        return a;
+    }
 public:
+    static int rank(const _matrix<T>& mat, ld eps = 1e-12L){ // O(nm min(n, m))
+        auto a = copy(mat);
+        return reduce(a, mat.cols(), eps);
+    }
+
+    static T det(const _matrix<T>& mat, ld eps = 1e-12L){ // O(n^3)
+        auto a = copy(mat);
+        F ret = 1;
+        if(reduce(a, mat.cols(), eps, nullptr, &ret) != mat.rows()) return T{};
+        if constexpr(signed_integral<T>) return ret.num();
+        else return ret;
+    }
+
+    static optional<_matrix<F>> inverse(const _matrix<T>& mat, ld eps = 1e-12L){ // O(n^3)
+        int n = mat.rows();
+        auto a = copy(mat, n);
+        for(int i = 0;i < n;i++) a[i][n + i] = 1;
+        if(reduce(a, n, eps) != n) return nullopt;
+        _matrix<F> ret(n, n);
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < n;j++) ret.at(i, j) = a[i][n + j];
+        }
+        return ret;
+    }
+
     _gauss(int n = 0, int m = 0){ clear(n, m); }
     void clear(int n, int m){
         this->m = m; ans = {};
@@ -571,12 +570,12 @@ public:
         auto tmp = arr;
         int n = tmp.size();
         vector <int> pos(m, -1);
-        int cy = _matrix<T>::reduce(tmp, m, eps, &pos);
+        int cy = reduce(tmp, m, eps, &pos);
 
         ans = {}; ans.rk = cy; ans.value.resize(m);
         ans.status = cy == m ? state::unique : state::multiple;
         for(int i = cy;i < n;i++){
-            if(_matrix<T>::zero(tmp[i][m], eps)) continue;
+            if(zero(tmp[i][m], eps)) continue;
             ans.status = state::inconsistent; break;
         }
         if(!ans.inconsistent()){

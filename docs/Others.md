@@ -261,11 +261,9 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 
 ## Matrix
 
-`_matrix<T = ll>`은 0번부터 시작하는 `n × m` 행렬이다. 스니펫은 `>>frac` 다음에 `>>matrix`를 넣는다. [소스](../Others.cpp#L383) · [VS Code 스니펫 `>>matrix`](../snippets/matrix.code-snippets)
+`_matrix<T = ll>`은 0번부터 시작하는 `n × m` 행렬이다. 기본 연산은 `>>matrix`만으로 사용할 수 있다. 랭크, 행렬식, 역행렬은 [Gauss-Jordan Elimination](#gauss-jordan-elimination)에서 구한다. [소스](../Others.cpp#L383) · [VS Code 스니펫 `>>matrix`](../snippets/matrix.code-snippets)
 
 ### Matrix API
-
-소거에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
 
 | 함수 | 동작 | 산술 연산 수 |
 | --- | --- | --- |
@@ -278,9 +276,31 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 | `*`, `*=` | 오른쪽의 `m × k` 행렬을 곱한다. | `O(nmk)` |
 | `pow(u64 k)` | 정사각 행렬의 `k`제곱을 반환한다. 0제곱은 단위행렬이다. | `O(n³ log k)` |
 | `transpose()` | 전치행렬을 반환한다. | `O(nm)` |
-| `rank(ld eps = 1e-12L)` | 랭크를 `int`로 반환한다. | `O(nm · min(n, m))` |
-| `det(ld eps = 1e-12L)` | 정사각 행렬의 행렬식을 `T`로 반환한다. | `O(n³)` |
-| `inverse(ld eps = 1e-12L)` | 정사각 행렬의 역행렬을 `optional<_matrix<F>>`로 반환한다. 역행렬이 없으면 `nullopt`다. | `O(n³)` |
+
+### 사용 예시
+
+```cpp
+_matrix<> a(2, 2);
+a.set(0, 0, 1); a.set(0, 1, 1);
+a.set(1, 0, 1);
+assert(a.pow(10).at(0, 1) == 55); // 피보나치 수
+```
+
+## Gauss-Jordan Elimination
+
+`_gauss<T>`는 행렬을 소거하거나 연립일차방정식의 해를 구한다. 기본값 `i128`은 분수로 계산한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Others.cpp#L459) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+
+소거에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
+
+### 행렬 소거 API
+
+`_matrix<T>`와 같은 `T`를 지정해 정적 함수로 호출한다. `_matrix<>`의 기본값은 `ll`이므로 `_gauss<ll>`을 쓴다. 원본 행렬은 유지된다.
+
+| 함수 | 동작 | 산술 연산 수 |
+| --- | --- | --- |
+| `rank(const _matrix<T>& mat, ld eps = 1e-12L)` | 랭크를 `int`로 반환한다. | `O(nm · min(n, m))` |
+| `det(const _matrix<T>& mat, ld eps = 1e-12L)` | 정사각 행렬의 행렬식을 `T`로 반환한다. | `O(n³)` |
+| `inverse(const _matrix<T>& mat, ld eps = 1e-12L)` | 정사각 행렬의 역행렬을 `optional<_matrix<F>>`로 반환한다. 역행렬이 없으면 `nullopt`다. | `O(n³)` |
 
 ### 사용 예시
 
@@ -288,17 +308,13 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 _matrix<> a(2, 2);
 a.set(0, 0, 2); a.set(0, 1, 1);
 a.set(1, 1, 3);
-assert(a.det() == 6 && a.rank() == 2);
+assert(_gauss<ll>::det(a) == 6 && _gauss<ll>::rank(a) == 2);
 
-auto inv = a.inverse(); // 정수 행렬의 역행렬은 분수로 받는다.
+auto inv = _gauss<ll>::inverse(a); // 정수 행렬의 역행렬은 분수로 받는다.
 assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
 ```
 
-## Gauss-Jordan Elimination
-
-`_gauss<T>`는 연립일차방정식의 해를 구한다. 기본값 `i128`은 분수로 계산한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Others.cpp#L528) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
-
-### Gauss API
+### 연립방정식 API
 
 `n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
 
@@ -310,7 +326,7 @@ assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
 | `build(bool with_basis = 0, ld eps = 1e-12L)` | 입력을 보존하고 `O(nm · min(n, m))`회의 산술 연산으로 소거한다. `true`이면 영공간 기저를 만드는 데 시간과 공간이 각각 `O(m · free_count())` 추가된다. |
 | `ret()` | 마지막 계산 결과를 `const result&`로 반환한다. 입력을 바꾼 뒤에는 다시 `build()`를 호출한다. |
 
-`F = _frac_t<T>`이며 [Matrix](#matrix)와 같은 자료형과 피벗 기준을 사용한다. 실수에서는 소거 후 계수가 모두 0인 행의 우변도 절댓값이 `eps` 이하면 0으로 본다.
+실수에서는 소거 후 계수가 모두 0인 행의 우변도 절댓값이 `eps` 이하면 0으로 본다.
 
 ### Result API
 
