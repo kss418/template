@@ -3201,26 +3201,35 @@ void check_matrix(){
     ostringstream output;output<<a;CHECK(output.str()=="0 0 0 \n0 0 0 \n");
     a.set(0,1,2);a.add(0,1,3);a.at(1,0)=-1;
     b.set(1,0,2);b.set(0,1,4);
-    CHECK(_gauss<long long>::rank(a)==2 && a.transpose().transpose()==a);
+    CHECK(_gauss(a).rank()==2 && a.transpose().transpose()==a);
     CHECK((a*b).at(0,0)==10 && (a*b).at(1,1)==-4);
-    CHECK(a+a-a==a);a*=b;CHECK(a.rows()==2 && a.cols()==2 && _gauss<long long>::det(a)==-40);
-    CHECK(_gauss<long long>::inverse(a)->at(0,0)==numeric_templates::_frac<long long>(1,10));
+    CHECK(a+a-a==a);a*=b;CHECK(a.rows()==2 && a.cols()==2 && _gauss(a).det()==-40);
+    _gauss<long long> copied(a);
+    static_assert(same_as<decltype(copied.det()),numeric_templates::_frac<long long>>);
+    CHECK(copied.inverse()->at(0,0)==numeric_templates::_frac<long long>(1,10));
+    copied.build();
+    CHECK(copied.ret().unique() && copied.ret().get_value()==vector<decltype(copied.det())>(2));
     a.clear(2,2);a.set(0,0,1);a.set(0,1,1);a.set(1,0,1);
+    CHECK(copied.det()==-40 && copied.at(0,0)==10);
     CHECK(a.pow(0)==_matrix<>::id(2) && a.pow(10).at(0,1)==55);
-    a*=a;CHECK(a.at(0,0)==2 && _gauss<long long>::det(a)==1);
+    a*=a;CHECK(a.at(0,0)==2 && _gauss(a).det()==1);
     _matrix<> empty;
-    CHECK(_gauss<long long>::rank(empty)==0 && _gauss<long long>::det(empty)==1 && _gauss<long long>::inverse(empty).has_value());
-    CHECK(_matrix<>(0,3).transpose().rows()==3 && _gauss<long long>::rank(_matrix<>(3,0))==0);
+    const _gauss zero(empty);
+    CHECK(zero.rank()==0 && zero.det()==1 && zero.inverse().has_value());
+    CHECK(_matrix<>(0,3).transpose().rows()==3 && _gauss(_matrix<>(3,0)).rank()==0);
     _matrix<M> mod(2,2);
     mod.set(0,1,2);mod.set(1,0,3);mod.set(1,1,1);
-    CHECK(_gauss<M>::det(mod)==1 && _gauss<M>::rank(mod)==2 && mod*_gauss<M>::inverse(mod).value()==_matrix<M>::id(2));
+    const _gauss field(mod);
+    CHECK(field.det()==1 && field.rank()==2 && mod*field.inverse().value()==_matrix<M>::id(2));
     _matrix<long double> real(2,2);
     real.set(0,0,1e-18L);real.set(0,1,1);real.set(1,0,1);real.set(1,1,1);
-    CHECK(fabsl(_gauss<long double>::det(real)+1)<1e-15L && _gauss<long double>::rank(real)==2);
-    auto product=real*_gauss<long double>::inverse(real).value();
+    const _gauss fp(real);
+    CHECK(fabsl(fp.det()+1)<1e-15L && fp.rank()==2);
+    auto product=real*fp.inverse().value();
     CHECK(fabsl(product.at(0,0)-1)<1e-15L && fabsl(product.at(1,0))<1e-15L);
     real.clear(1,1);real.set(0,0,1e-14L);
-    CHECK(!_gauss<long double>::inverse(real) && _gauss<long double>::rank(real,0)==1 && _gauss<long double>::inverse(real,0).has_value());
+    const _gauss tiny(real);
+    CHECK(!tiny.inverse() && tiny.rank(0)==1 && tiny.inverse(0).has_value());
     _gauss<long double> g(2,2);
     g.set(0,0,1e-14L);CHECK(g.rank()==0 && g.rank(0)==1);
     g.set(0,0,1e-18L);g.set(0,1,1);g.set_b(0,3);
@@ -3247,14 +3256,15 @@ void check_matrix(){
             solver.set_b(i,i==0);
         }
         F det=0;
+        const _gauss converted(mat);
         for(int j=0;j<3;j++){
             int k=(j+1)%3,l=(j+2)%3;
             det+=mat.at(0,j)*(mat.at(1,k)*mat.at(2,l)-mat.at(1,l)*mat.at(2,k));
         }
-        auto inv=_gauss<F>::inverse(mat);solver.build(true);
+        auto inv=converted.inverse();solver.build(true);
         CHECK(solver.inverse()==inv && solver.det()==det && solver.rank()==solver.ret().rank());
-        CHECK(_gauss<F>::det(mat)==det && inv.has_value()==(det!=0));
-        CHECK(_gauss<F>::rank(mat)==solver.ret().rank() && solver.ret().unique()==inv.has_value());
+        CHECK(converted.det()==det && inv.has_value()==(det!=0));
+        CHECK(converted.rank()==solver.ret().rank() && solver.ret().unique()==inv.has_value());
         if(inv){
             CHECK(mat * (*inv)==_matrix<F>::id(3));
             for(int i=0;i<3;i++)CHECK(inv->at(i,0)==solver.ret().get_value()[i]);
