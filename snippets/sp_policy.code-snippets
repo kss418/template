@@ -8,9 +8,10 @@
       "    using cost = ll;",
       "",
       "    static dist id(){ return 0; }",
-      "    static dist op(const dist& a, const cost& b){ return a + b; }",
+      "    static dist leaf(const cost& c){ return c; }",
+      "    static dist op(const dist& a, const dist& b){ return a + b; }",
       "};"
     ],
-    "description": "Default additive policy for >>dij, >>floyd and >>spfa."
+    "description": "Shared id(), leaf(cost) and op(dist, dist) for >>dij, >>floyd and >>spfa."
   }
 }

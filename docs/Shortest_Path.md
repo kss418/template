@@ -4,7 +4,7 @@
 
 ## Dijkstra
 
-`_dij<Policy>`는 음이 아닌 간선 비용에서 하나 이상의 시작점으로부터 최단거리를 구한다. 최단경로를 복원하거나 계산에서 선택된 간선만 순회할 수 있다. [소스](../Shortest_Path.cpp#L23) · [VS Code 스니펫 `>>dij`](../snippets/dijkstra.code-snippets)
+`_dij<Policy>`는 음이 아닌 간선 비용에서 하나 이상의 시작점으로부터 최단거리를 구한다. 최단경로를 복원하거나 계산에서 선택된 간선만 순회할 수 있다. [소스](../Shortest_Path.cpp#L24) · [VS Code 스니펫 `>>dij`](../snippets/dijkstra.code-snippets)
 
 ### Dijkstra API
 
@@ -16,8 +16,8 @@
 | `clear(int n, bool base = 1)` | 정점 범위를 바꾸고 간선과 계산 결과를 지운다. 간선 ID는 0부터 다시 시작한다. | `O(N + M)` |
 | `addsol(int st, int en, cost c)` | 비용 `c`인 단방향 간선 `st → en`을 추가하고 삽입 순서의 0 기반 ID를 반환한다. | `O(1)` amortized |
 | `add(int st, int en, cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가하고 두 방향이 공유하는 ID 하나를 반환한다. | `O(1)` amortized |
-| `build(int source)` | 시작점 하나에서 최단거리를 계산한다. | `O((N + M) log(N + M))` |
-| `build(span<const int> source)` | 각 시작점의 초기 거리를 `policy::id()`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M) log(N + M))` |
+| `build(int source, dist fi = policy::id())` | 초기 거리 `fi`로 시작점 하나에서 최단거리를 계산한다. | `O((N + M) log(N + M))` |
+| `build(span<const int> source, dist fi = policy::id())` | 모든 시작점의 초기 거리를 `fi`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M) log(N + M))` |
 | `ret(int x)` | 정점 `x`의 최단거리를 반환한다. 도달할 수 없으면 `policy::id()`를 반환한다. | `O(1)` |
 | `reachable(int x)` | 정점 `x`에 도달 가능한지 반환한다. | `O(1)` |
 | `parent(int x)` | 선택된 최단경로에서 `x` 바로 앞 정점을 반환한다. `x`가 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
@@ -49,11 +49,14 @@ g.it_used_edge([&](int, int, ll cost){ used.push_back(cost); });
 g.it_unused_edge([&](int, int, ll cost){ unused.push_back(cost); });
 assert((used == vector<int>{2, 3})); // 1 → 2 → 3
 assert((unused == vector<int>{6, 9}));
+
+g.build(array{1, 4}, 10); // 두 시작점의 초기 거리는 모두 10
+assert(g.ret(3) == 15);
 ```
 
 ## Floyd Warshall
 
-`_floyd<Policy>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L132) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
+`_floyd<Policy>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L134) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
 
 ### Floyd Warshall API
 
@@ -91,7 +94,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 
 ## SPFA
 
-`_spfa<Policy>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L204) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
+`_spfa<Policy>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L209) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
 
 ### SPFA API
 
@@ -135,8 +138,8 @@ assert(!g.is_cycle(5));
 | --- | --- |
 | `dist`, `cost` | 경로 거리와 간선 비용의 타입이다. |
 | `static dist id()` | 빈 경로의 거리다. 미도달 시에도 이 값을 반환하므로 `reachable()`로 구분한다. |
-| `static dist op(const dist& d, const cost& c)` | 거리 `d`인 경로에 비용 `c`인 간선을 이어 붙인다. |
-| `static dist op(const dist& a, const dist& b)` | `_floyd`가 두 경로를 연결할 때 사용한다. 두 타입이 같으면 위 함수 하나로 충분하다. |
+| `static dist leaf(const cost& c)` | 간선 하나의 비용을 거리로 변환한다. 기본 정책은 `c`를 그대로 반환한다. |
+| `static dist op(const dist& a, const dist& b)` | 두 경로의 거리를 순서대로 합친다. 간선 하나를 붙일 때는 `op(d, leaf(c))`를 사용한다. |
 
 거리 비교에는 `<=`가 필요하며 `_dij`는 `>`와 `!=`도 사용한다. `op`는 거리 순서를 보존해야 하며 `_dij`에서는 간선을 붙여도 거리가 줄어들면 안 된다. `_floyd`의 경로 결합은 결합법칙을 만족하고 `id()`를 항등원으로 가져야 한다. 음수 사이클 설명은 기본 덧셈 정책 기준이다.
 
@@ -149,7 +152,8 @@ struct max_policy{
     using dist = ll;
     using cost = ll;
     static dist id(){ return LLONG_MIN; }
-    static dist op(dist a, cost b){ return max(a, b); }
+    static dist leaf(cost c){ return c; }
+    static dist op(dist a, dist b){ return max(a, b); }
 };
 
 _dij<max_policy> g(3);
@@ -167,7 +171,8 @@ struct frac_policy{
     using dist = _frac<>;
     using cost = dist;
     static dist id(){ return 0; }
-    static dist op(const dist& a, const cost& b){ return a + b; }
+    static dist leaf(const cost& c){ return c; }
+    static dist op(const dist& a, const dist& b){ return a + b; }
 };
 
 _dij<frac_policy> g(4);

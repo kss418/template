@@ -967,7 +967,8 @@ void check_fraction_paths(bool base){
         using dist=F;
         using cost=F;
         static dist id(){return 0;}
-        static dist op(const dist& a,const cost& b){return a+b;}
+        static dist leaf(const cost& c){return c;}
+        static dist op(const dist& a,const dist& b){return a+b;}
     };
     paths::_dij<frac_policy> dij(u,base);
     paths::_floyd<frac_policy> floyd(u,base);

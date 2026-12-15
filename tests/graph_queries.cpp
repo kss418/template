@@ -1513,13 +1513,13 @@ concept dij_public_compare=requires{T::less(0,0);} || requires{T::eq(0,0);};
 static_assert(!dij_public_compare<paths::_dij<>>);
 static_assert(is_same_v<decltype(declval<const paths::_dij<>&>().parent(0)),int>);
 static_assert(is_same_v<decltype(declval<const paths::_dij<>&>().source(0)),int>);
-static_assert(requires{static_cast<void(paths::_dij<>::*)(span<const int>)>(&paths::_dij<>::build);});
+static_assert(requires{static_cast<void(paths::_dij<>::*)(span<const int>,long long)>(&paths::_dij<>::build);});
 
 struct bottleneck_path{
     using dist=long long;
     using cost=int;
     static dist id(){return LLONG_MIN;}
-    static dist op(dist a,cost b){return max(a,(dist)b);}
+    static dist leaf(cost c){return c;}
     static dist op(dist a,dist b){return max(a,b);}
 };
 
@@ -1528,8 +1528,8 @@ struct sum_path{
     using dist=D;
     using cost=C;
     static dist id(){return {};}
-    template<class U>
-    static dist op(const dist& a,const U& b){return a+b;}
+    static dist leaf(cost c){return id()+c;}
+    static dist op(const dist& a,const dist& b){return a+b;}
 };
 
 class lex_distance{
@@ -1544,7 +1544,8 @@ public:
     inline static int calls=0;
     long long value=0;
     auto operator<=>(const counted_distance&) const = default;
-    counted_distance operator+(long long w) const{calls++;return {value+w};}
+    counted_distance operator+(long long w) const{return {value+w};}
+    counted_distance operator+(const counted_distance& rhs) const{calls++;return {value+rhs.value};}
 };
 template<class D>
 void check_dijkstra_api(bool base){
@@ -1622,6 +1623,9 @@ void check_dijkstra_seeds(bool base){
     CHECK(zero.source(base)==base);CHECK(zero.source(base+2)==base+2);
     CHECK(zero.parent(base)==-1);CHECK(zero.parent(base+2)==-1);CHECK(zero.source(base+3)==-1);
     int v=base+1;CHECK(zero.ret(v)==0);CHECK(zero.parent(v)==zero.source(v));
+    zero.build(seeds,17);
+    CHECK(zero.ret(base)==17 && zero.ret(base+1)==17 && zero.ret(base+2)==17);
+    CHECK(!zero.reachable(base+3) && zero.ret(base+3)==0);
     zero.build(vector<int>{base+3});CHECK(zero.source(base+3)==base+3);CHECK(!zero.reachable(base));
     paths::_dij<> empty;empty.build(span<const int>{});
 }
@@ -1677,7 +1681,25 @@ void check_shortest_path_types(bool base){
     CHECK(bd.ret(s)==LLONG_MIN && bf.ret(s,s)==LLONG_MIN && bs.ret(s)==LLONG_MIN);
     CHECK(bd.ret(t)==5 && bf.ret(s,t)==5 && bs.ret(t)==5);
     CHECK(!bd.reachable(u) && !bf.reachable(s,u) && !bs.reachable(u));
-    CHECK(bs.build(s,7) && bs.ret(t)==7);
+    bd.build(s,7);
+    CHECK(bs.build(s,7) && bs.ret(t)==7 && bd.ret(t)==7);
+    struct scaled{
+        using dist=int;
+        using cost=int;
+        static dist id(){return 0;}
+        static dist leaf(cost c){return 2*c;}
+        static dist op(dist a,dist b){return a+b;}
+    };
+    paths::_dij<scaled> sd(u,base);
+    paths::_floyd<scaled> sf(u,base);
+    paths::_spfa<scaled> ss(u,base);
+    for(auto [i,j,w]:{tuple{s,a,2},tuple{a,t,3},tuple{s,t,7}}){
+        sd.addsol(i,j,w);sf.addsol(i,j,w);ss.addsol(i,j,w);
+    }
+    sd.build(s,4);sf.build();CHECK(ss.build(s,4));
+    CHECK(sd.ret(t)==14 && sf.ret(s,t)==10 && ss.ret(t)==14);
+    sd.build(array{s,a,s},4);CHECK(sd.ret(t)==10 && sd.source(t)==a);
+    sd.build(s);CHECK(sd.ret(t)==10);
     paths::_dij<sum_path<long long,int>> dij(u,base);
     paths::_floyd<sum_path<long long,int>> floyd(u,base);
     paths::_spfa<sum_path<long long,int>> spfa(u,base);
