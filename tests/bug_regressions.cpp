@@ -440,20 +440,20 @@ template<class T>
 concept ch_public_storage=requires(T& v){v.arr;} || requires(T& v){v.st;} || requires(T& v){v.p;} || requires(T& v){v.cnt;} || requires(T& v){v.num;};
 
 void check_ch_api(){
-    using hull_type=geometry::_ch;using point=pair<long long,long long>;using wide=__int128_t;
+    using hull_type=geometry::_ch<>;using point=hull_type::point;using wide=__int128_t;
     static_assert(!ch_public_storage<hull_type>);
     static_assert(same_as<decltype(declval<hull_type&>().add(point{})),int>);
     static_assert(same_as<decltype(declval<hull_type&>().add(0LL,0LL)),int>);
-    static_assert(same_as<decltype(declval<const hull_type&>().dist2(point{},point{})),wide>);
+    static_assert(same_as<decltype(point{}.dist2(point{})),wide>);
     hull_type hull;hull.build();CHECK(hull.ret().empty() && hull.idx().empty());
     const auto& h=as_const(hull);
-    CHECK(h.dist2({0,0},{4000000000LL,4000000000LL})==(wide)32*1000000000000000000LL);
-    wide delta=(wide)LLONG_MIN-1;CHECK(h.dist2({LLONG_MIN,0},{1,0})==delta*delta);
-    CHECK(h.dist2({1,0},{LLONG_MIN,0})==delta*delta && h.dist2({3,4},{3,4})==0);
+    CHECK(point(0,0).dist2({4000000000LL,4000000000LL})==(wide)32*1000000000000000000LL);
+    wide delta=(wide)LLONG_MIN-1;CHECK(point(LLONG_MIN,0).dist2({1,0})==delta*delta);
+    CHECK(point(1,0).dist2({LLONG_MIN,0})==delta*delta && point(3,4).dist2({3,4})==0);
     auto verify=[&](const vector<point>& input){
         CHECK(h.ret().size()==h.idx().size());
         for(size_t i=0;i<h.idx().size();++i){
-            auto id=h.idx()[i].idx;CHECK(0<=id && id<(long long)input.size());
+            auto id=h.idx()[i];CHECK(0<=id && id<(long long)input.size());
             CHECK(h.ret()[i]==input[id]);CHECK(id==find(all(input),h.ret()[i])-input.begin());
         }
     };
@@ -461,15 +461,22 @@ void check_ch_api(){
     hull.make(input);hull.build();verify(input);CHECK(h.ret()==vector<point>({{1,1},{3,1},{1,3}}));
     auto saved=h.ret();hull.build();verify(input);CHECK(h.ret()==saved);
     CHECK(hull.add(4,4)==5);input.push_back({4,4});hull.build();verify(input);
-    CHECK(any_of(all(h.idx()),[&](const auto& v){return v.idx==5;}));
+    CHECK(any_of(all(h.idx()),[&](const auto& v){return v==5;}));
     saved=h.ret();hull.make(h.ret());hull.build();verify(saved);CHECK(h.ret()==saved);
     vector<point> subset(h.ret().begin()+1,h.ret().begin()+3);
     hull.make(span<const point>(h.ret()).subspan(1,2));hull.build();verify(subset);CHECK(h.ret().size()==2);
     hull.clear();hull.build();CHECK(h.ret().empty() && h.idx().empty());
-    hull.clear();CHECK(hull.add(-2,7)==0);hull.build();CHECK(h.ret()==vector<point>({{-2,7}}) && h.idx()[0].idx==0);
+    hull.clear();CHECK(hull.add(-2,7)==0);hull.build();CHECK(h.ret()==vector<point>({{-2,7}}) && h.idx()[0]==0);
     hull.make(span<const point>{});hull.build();CHECK(h.ret().empty() && h.idx().empty());
-    CHECK(hull.add(point{9,8})==0);hull.build();CHECK(h.ret()==vector<point>({{9,8}}) && h.idx()[0].idx==0);
+    CHECK(hull.add(point{9,8})==0);hull.build();CHECK(h.ret()==vector<point>({{9,8}}) && h.idx()[0]==0);
+    using F=geometry::_frac<>;
+    using G=geometry::_ch<F>;
+    vector<G::point> points{{0,0},{F(1,2),0},{1,0},{0,F(1,3)},{0,0}};
+    G fractional(points);fractional.build();
+    CHECK(fractional.idx()==vector<int>({0,2,3}));
+    CHECK(fractional.ret()==vector<G::point>({points[0],points[2],points[3]}));
 }
+
 
 template<class T>
 concept public_solver_result=requires(T t){t.status;} || requires(T t){t.value;} ||
@@ -3890,7 +3897,7 @@ void check_polygon_locations(){
 }
 
 void check_polygon_convex(){
-    using G=geometry::_polygon<>;using location=G::location; using point=geometry::pll;
+    using G=geometry::_polygon<>;using location=G::location; using point=G::point;
     auto verify=[](span<const point> p,point q){
         G poly(p);G::point query(q);auto expected=poly.locate(query);
         CHECK(poly.locate_convex(query)==expected);
@@ -3899,7 +3906,7 @@ void check_polygon_convex(){
     const array<point,2> segment{{{0,0},{2,0}}};
     for(int n=0;n<=2;n++)verify(span<const point>(segment).first(n),{0,0});
 
-    geometry::_ch hull;
+    geometry::_ch<> hull;
     for(int mask=0;mask<(1<<9);mask++){
         hull.clear();
         for(int i=0;i<9;i++)if(mask&(1<<i))hull.add(2*(i%3),2*(i/3));
@@ -3924,7 +3931,7 @@ void check_ccw_api(){
     static_assert(same_as<decltype(ccw::ret(0,0,1,0,0,1)),int>);
     static_assert(same_as<decltype(ccw::cross(point{},point{},point{})),wide>);
     static_assert(same_as<decltype(ccw::cross(0,0,1,0,0,1)),wide>);
-    geometry::_ch hull;
+    geometry::_ch<> hull;
     auto verify=[&](point a,point b,point c){
         wide value=(wide)a.first*b.second+(wide)b.first*c.second+(wide)c.first*a.second;
         value-=(wide)a.second*b.first+(wide)b.second*c.first+(wide)c.second*a.first;
@@ -3949,9 +3956,9 @@ void check_ccw_api(){
     CHECK(geometry::_li::intersect({0,0},{1,1},{1,1},{2,0}).touches());
     CHECK(geometry::_li::intersect({1,1},{1,1},{0,0},{2,2}).touches());
     CHECK(!geometry::_li::intersect({1,2},{1,2},{0,0},{2,2}).intersects());
-    for(point p:vector<point>{{-2,0},{0,-2},{2,0},{0,2},{0,0},{-2,0}})hull.add(p);
-    hull.build();CHECK(hull.ret()==vector<point>({{-2,0},{0,-2},{2,0},{0,2}}));
-    hull.build();CHECK(hull.ret()==vector<point>({{-2,0},{0,-2},{2,0},{0,2}}));
+    for(auto p:vector<geometry::_vec<>>{{-2,0},{0,-2},{2,0},{0,2},{0,0},{-2,0}})hull.add(p);
+    hull.build();CHECK(hull.ret()==vector<geometry::_vec<>>({{-2,0},{0,-2},{2,0},{0,2}}));
+    hull.build();CHECK(hull.ret()==vector<geometry::_vec<>>({{-2,0},{0,-2},{2,0},{0,2}}));
 }
 
 void check_ccw_large_coordinates(){

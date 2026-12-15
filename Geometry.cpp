@@ -144,67 +144,6 @@ public:
     friend _frac operator/(_frac a, const _frac& b){ return a /= b; }
 };
 
-//CONVEX HULL
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#ch
-class _ch{
-public:
-    class node{
-    public:
-        ll x, y, idx;
-        node(pll a, ll idx) : node(a.x, a.y, idx) {};
-        node(ll x, ll y, ll idx) : x(x), y(y), idx(idx){}
-        operator pll() const{ return { x, y }; }
-    };
-private:
-    vector <node> arr, st;
-    vector <pll> p;
-public:
-    _ch() {}
-    void clear(){ arr.clear(); st.clear(); p.clear(); } // O(n)
-    static i128 dist2(pll v1, pll v2){
-        i128 dx = (i128)v1.x - v2.x, dy = (i128)v1.y - v2.y;
-        return dx * dx + dy * dy;
-    }
-
-    void make(span<const pll> v){ // O(n)
-        arr.clear();
-        for(const auto& i : v) add(i);
-        st.clear(); p.clear();
-    }
-
-    int add(ll a, ll b){ return add({a, b}); }
-    int add(pll a){
-        int idx = (int)arr.size();
-        arr.push_back({a, idx});
-        return idx;
-    }
-
-    void build(){ // O(n log n)
-        st.clear(); p.clear();
-        vector <int> v(arr.size());
-        iota(all(v), 0);
-        sort(all(v), [&](int a, int b){
-            return tie(arr[a].x, arr[a].y, a) < tie(arr[b].x, arr[b].y, b);
-        });
-        v.erase(unique(all(v), [&](int a, int b){
-            return arr[a].x == arr[b].x && arr[a].y == arr[b].y;
-        }), v.end());
-        if(v.empty()) return;
-        auto push = [&](const node& cur, size_t base){
-            while(st.size() > base && _ccw::ret(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
-            st.push_back(cur);
-        };
-        for(int i : v) push(arr[i], 1);
-        auto sz = st.size();
-        for(int i = (int)v.size() - 2;i >= 0;i--) push(arr[v[i]], sz);
-        if(st.size() > 1) st.pop_back();
-        for(const auto& i : st) p.push_back(i);
-    }
-
-    const vector <pll>& ret() const{ return p; } // O(1)
-    const vector <node>& idx() const{ return st; } // O(1)
-};
-
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#mod_matrix
 template <u64 mod = 998244353>
 class _mod_matrix{ // 0-based index, Require _mint
@@ -378,6 +317,61 @@ public:
         if(d == 0) return {};
         return v * (dot(v) / d);
     }
+};
+
+//CONVEX HULL
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#ch
+template <class T = i128>
+class _ch{
+public:
+    using point = _vec<T>;
+private:
+    vector <point> arr, p;
+    vector <int> st;
+    T cross(int a, int b, int c) const{ return (arr[b] - arr[a]).cross(arr[c] - arr[a]); }
+public:
+    _ch() = default;
+    _ch(span<const point> v){ make(v); }
+
+    void clear(){ arr.clear(); st.clear(); p.clear(); } // O(n)
+    void make(span<const point> v){ // O(n)
+        arr.assign(all(v));
+        st.clear(); p.clear();
+    }
+
+    int add(const T& x, const T& y){ return add({x, y}); }
+    int add(const point& a){
+        arr.push_back(a);
+        return (int)arr.size() - 1;
+    }
+
+    void build(){ // O(n log n)
+        st.clear(); p.clear();
+        vector <int> v(arr.size());
+        iota(all(v), 0);
+        sort(all(v), [&](int a, int b){
+            return tie(arr[a], a) < tie(arr[b], b);
+        });
+        v.erase(unique(all(v), [&](int a, int b){
+            return arr[a] == arr[b];
+        }), v.end());
+
+        if(v.empty()) return;
+        auto push = [&](int cur, int base){
+            while((int)st.size() > base && cross(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+            st.push_back(cur);
+        };
+
+        for(int i : v) push(i, 1);
+        int sz = st.size();
+        for(int i = (int)v.size() - 2;i >= 0;i--) push(v[i], sz);
+        if(st.size() > 1) st.pop_back();
+
+        for(int i : st) p.push_back(arr[i]);
+    }
+
+    const vector <point>& ret() const{ return p; } // O(1)
+    const vector <int>& idx() const{ return st; } // O(1)
 };
 
 //ANGLE SORT
