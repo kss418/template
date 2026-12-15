@@ -18,7 +18,7 @@
 | `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가하고 두 방향이 공유하는 ID 하나를 반환한다. | `O(1)` amortized |
 | `build(int source)` | 시작점 하나에서 최단거리를 계산한다. | `O((N + M) log(N + M))` |
 | `build(span<const int> source)` | 각 시작점의 초기 거리를 `Dist{}`로 두고, 어느 시작점에서든 각 정점까지 갈 수 있는 최소 비용을 계산한다. 중복은 한 번만 사용한다. | `O(K + (N + M) log(N + M))` |
-| `ret(int x)` | 정점 `x`의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
+| `ret(int x)` | 정점 `x`의 최단거리를 반환한다. 도달할 수 없으면 `Dist{}`를 반환한다. | `O(1)` |
 | `reachable(int x)` | 정점 `x`에 도달 가능한지 반환한다. | `O(1)` |
 | `parent(int x)` | 선택된 최단경로에서 `x` 바로 앞 정점을 반환한다. `x`가 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
 | `parent_edge(int x)` | 선택된 최단경로에서 `x`로 들어오는 간선 ID를 반환한다. 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
@@ -53,7 +53,7 @@ assert((unused == vector<int>{6, 9}));
 
 ## Floyd Warshall
 
-`_floyd<Dist, Cost>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L125) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
+`_floyd<Dist, Cost>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L119) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
 
 ### Floyd Warshall API
 
@@ -66,7 +66,7 @@ assert((unused == vector<int>{6, 9}));
 | `addsol(int st, int en, Cost c)` | `st → en`의 직접 간선으로 `c`를 등록한다. 기존 직접 비용보다 작을 때만 갱신한다. | `O(1)` |
 | `add(int st, int en, Cost c)` | 양쪽 방향에 `addsol()`을 호출한다. | `O(1)` |
 | `build()` | 모든 정점 쌍의 최단거리와 경로를 계산한다. | `O(N³)` |
-| `ret(int st, int en)` | `st`에서 `en`까지의 최단거리를 반환한다. 도달할 수 없으면 무한대 값을 반환한다. | `O(1)` |
+| `ret(int st, int en)` | `st`에서 `en`까지의 최단거리를 반환한다. 도달할 수 없으면 `Dist{}`를 반환한다. | `O(1)` |
 | `reachable(int st, int en)` | `st`에서 `en`으로 도달 가능한지 반환한다. | `O(1)` |
 | `it_path(int st, int en, const F& f)` | `st`에서 `en`까지 경로 위 정점마다 `f(v)`를 호출한다. 도달 불가능하면 호출하지 않는다. | `O(경로 정점 수)` |
 
@@ -91,7 +91,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 
 ## SPFA
 
-`_spfa<Dist, Cost>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L196) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
+`_spfa<Dist, Cost>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L187) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
 
 ### SPFA API
 
@@ -105,7 +105,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 | `add(int st, int en, Cost c)` | 비용 `c`인 양방향 간선 `st ↔ en`을 추가한다. | `O(1)` amortized |
 | `build(int source, Dist fi = Dist{})` | 시작점의 초기 거리를 `fi`로 두고 계산한다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 최악 `O(N + NM)` |
 | `build(span<const int> source, Dist fi = Dist{})` | 모든 시작점의 초기 거리를 `fi`로 두고 중복은 한 번만 사용한다. 도달 가능한 음수 사이클이 있으면 `false`를 반환한다. | 최악 `O(K + N + NM)` |
-| `ret(int x)` | 정점 `x`에 저장된 거리를 반환한다. 도달 불가능하면 무한대 값이다. `is_cycle(x)`가 참이면 저장값을 최단거리로 사용할 수 없다. | `O(1)` |
+| `ret(int x)` | 정점 `x`에 저장된 거리를 반환한다. 도달 불가능하면 `Dist{}`다. `is_cycle(x)`가 참이면 저장값을 최단거리로 사용할 수 없다. | `O(1)` |
 | `is_cycle(int x)` | `x`가 시작점에서 도달 가능한 음수 사이클의 영향을 받는지 반환한다. 사이클에서 나가는 경로로 도달할 수 있는 정점도 포함한다. | `O(1)` |
 | `reachable(int x)` | `x`에 도달할 수 있고 음수 사이클의 영향을 받지 않으면 참이다. | `O(1)` |
 | `it_path(int x, const F& f)` | 선택된 시작점부터 `x`까지 경로 위 정점마다 `f(v)`를 호출한다. 도달 불가능하거나 음수 사이클의 영향을 받으면 호출하지 않는다. | `O(경로 정점 수)` |
@@ -133,9 +133,21 @@ assert(!g.is_cycle(5));
 
 | 항목 | 요구 사항 |
 | --- | --- |
-| `Dist <= Dist` | 거리를 일관된 순서로 비교한다. 두 방향의 `<=`가 참이면 같은 거리로 취급한다. |
+| 거리 비교 | 세 템플릿 모두 `<=`를 사용한다. `_dij`는 `>`와 `!=`도 필요하다. 동등 비교와 정렬 순서는 일치해야 한다. |
 | `Dist + Cost` | 간선 하나를 경로에 붙인 거리다. 세 템플릿에서 결과를 `Dist`로 사용할 수 있어야 한다. |
 | `Dist + Dist` | 두 구간 경로를 연결한 거리다. `_floyd`에서 사용한다. |
-| 무한대 | 산술 타입은 `numeric_limits<Dist>::max()`를 사용한다. 사용자 정의 타입은 `static Dist inf()`를 제공한다. |
 
-경로 비용의 덧셈은 거리 순서를 보존해야 한다. 모든 거리 계산 결과는 `Dist`로 표현할 수 있어야 하며 유한 거리는 무한대 값보다 작아야 한다.
+경로 비용의 덧셈은 거리 순서를 보존해야 한다. 모든 거리 계산 결과는 `Dist`로 표현할 수 있어야 한다. 도달 여부는 `reachable()`로 확인한다. 미도달과 거리 0은 `ret()`만으로 구별할 수 없다.
+
+분수 가중치에는 [`_frac<>`](Geometry.md#frac)를 사용할 수 있다. 분수 덧셈과 비교의 교차 곱을 포함해 모든 중간값이 정수 타입 범위에 들어야 한다.
+
+```cpp
+using F = _frac<>;
+_dij<F> g(4);
+g.add(1, 2, F(1, 2));
+g.add(2, 3, F(1, 3));
+g.add(1, 3, 1);
+g.build(1);
+assert(g.ret(3) == F(5, 6));
+assert(g.reachable(1) && !g.reachable(4)); // 두 정점 모두 ret()은 0
+```

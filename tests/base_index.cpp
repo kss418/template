@@ -959,7 +959,30 @@ void check_mcmf_oracle(bool base){
     }
 }
 
+template<class T>
+void check_fraction_paths(bool base){
+    using F=geometry_life::_frac<T>;
+    int s=base,a=s+1,t=s+2,u=s+3;
+    paths::_dij<F> dij(u,base);
+    paths::_floyd<F> floyd(u,base);
+    paths::_spfa<F> spfa(u,base);
+    auto add=[&](int from,int to,F w){
+        dij.addsol(from,to,w);floyd.addsol(from,to,w);spfa.addsol(from,to,w);
+    };
+    add(s,t,1);add(s,a,F(1,2));add(a,t,F(1,3));
+    for(F want:{F(5,6),F(1,4)}){
+        dij.build(s);floyd.build();CHECK(spfa.build(s));
+        CHECK(dij.ret(t)==want && floyd.ret(s,t)==want && spfa.ret(t)==want);
+        CHECK(dij.ret(u)==F{} && floyd.ret(s,u)==F{} && spfa.ret(u)==F{});
+        CHECK(!dij.reachable(u) && !floyd.reachable(s,u) && !spfa.reachable(u));
+        if(want==F(5,6))add(s,t,F(1,4));
+    }
+}
+
 void check_paths_and_flow(bool base){
+    check_fraction_paths<int>(base);
+    check_fraction_paths<long long>(base);
+    check_fraction_paths<__int128_t>(base);
     int n=4, first=base, count=n-first+1;
     paths::_dij<> dij(n,base);paths::_floyd<> floyd(n,base);paths::_spfa<> spfa(n,base);
     flows::_flow<> flow(n,base);flows::_mcmf<> mincost(n,1,base);

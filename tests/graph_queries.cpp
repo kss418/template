@@ -1518,8 +1518,7 @@ static_assert(requires{static_cast<void(paths::_dij<>::*)(span<const int>)>(&pat
 class lex_distance{
 public:
     long long weight=0; int hops=0;
-    static lex_distance inf(){return {paths::INF,INT_MAX};}
-    bool operator<=(const lex_distance& rhs) const{return tie(weight,hops)<=tie(rhs.weight,rhs.hops);}
+    auto operator<=>(const lex_distance&) const = default;
     lex_distance operator+(long long w) const{return {weight+w,hops+1};}
     lex_distance operator+(const lex_distance& rhs) const{return {weight+rhs.weight,hops+rhs.hops};}
 };
@@ -1527,15 +1526,14 @@ class counted_distance{
 public:
     inline static int calls=0;
     long long value=0;
-    static counted_distance inf(){return {paths::INF};}
-    bool operator<=(const counted_distance& rhs) const{return value<=rhs.value;}
+    auto operator<=>(const counted_distance&) const = default;
     counted_distance operator+(long long w) const{calls++;return {value+w};}
 };
 template<class D>
 void check_dijkstra_api(bool base){
     const D inf=[]() -> D{
         if constexpr(is_arithmetic_v<D>) return numeric_limits<D>::max();
-        else return D::inf();
+        else return {paths::INF,INT_MAX};
     }();
     auto eq=[](const D& a,const D& b){return a<=b && b<=a;};
     mt19937 rng(842+base);
@@ -1571,7 +1569,7 @@ void check_dijkstra_api(bool base){
             for(int v=0;v<n;v++){
                 D want=inf;
                 for(int seed:seeds) if(!(want<=dist[seed-base][v])) want=dist[seed-base][v];
-                CHECK(eq(read.ret(base+v),want)); CHECK(read.reachable(base+v)==!eq(want,inf));
+                CHECK(eq(read.ret(base+v),eq(want,inf)?D{}:want)); CHECK(read.reachable(base+v)==!eq(want,inf));
                 if(eq(want,inf)){CHECK(read.parent(base+v)==-1);CHECK(read.source(base+v)==-1);continue;}
                 int root=read.source(base+v); CHECK(find(seeds.begin(),seeds.end(),root)!=seeds.end());
                 CHECK(read.parent(root)==-1); CHECK(read.source(root)==root); CHECK(eq(dist[root-base][v],want));
@@ -1660,7 +1658,8 @@ void check_shortest_path_types(bool base){
     }
     dij.build(s);floyd.build();CHECK(spfa.build(s));
     CHECK(dij.ret(t)==4'000'000'001LL);CHECK(floyd.ret(s,t)==4'000'000'001LL);CHECK(spfa.ret(t)==4'000'000'001LL);
-    CHECK(dij.ret(u)==LLONG_MAX);CHECK(floyd.ret(s,u)==LLONG_MAX);CHECK(spfa.ret(u)==LLONG_MAX);
+    CHECK(dij.ret(u)==0 && floyd.ret(s,u)==0 && spfa.ret(u)==0);
+    CHECK(!dij.reachable(u) && !floyd.reachable(s,u) && !spfa.reachable(u));
     auto none=[](int){CHECK(false);};
     dij.it_path(u,none);floyd.it_path(s,u,none);spfa.it_path(u,none);
     vector<int> route;
@@ -1692,7 +1691,16 @@ void check_shortest_path_types(bool base){
     CHECK(!lex_floyd.reachable(s,u));CHECK(!lex_spfa.reachable(u));
 
     paths::_dij<int> narrow(u,base);narrow.addsol(s,t,5);narrow.build(s);
-    CHECK(narrow.ret(t)==5);CHECK(narrow.ret(u)==INT_MAX);
+    CHECK(narrow.ret(t)==5);CHECK(narrow.ret(u)==0 && !narrow.reachable(u));
+    for(int cost:{INT_MAX,0}){
+        paths::_dij<int> x1(u,base);paths::_floyd<int> x2(u,base);paths::_spfa<int> x3(u,base);
+        x1.addsol(s,a,cost);x2.addsol(s,a,cost);x3.addsol(s,a,cost);
+        x1.build(s);x2.build();CHECK(x3.build(s));
+        CHECK(x1.reachable(a) && x2.reachable(s,a) && x3.reachable(a));
+        CHECK(x1.ret(a)==cost && x2.ret(s,a)==cost && x3.ret(a)==cost);
+        x2.addsol(a,t,0);x2.build();
+        CHECK(x2.reachable(s,t) && x2.ret(s,t)==cost && !x2.reachable(t,s));
+    }
 }
 
 int main(){

@@ -15,27 +15,21 @@ class _dij{
 private:
     bool base;
     struct edge{ Cost w; int nxt, id; bool rev; }; struct node{ Dist d; int v; };
-    struct cmp{ bool operator()(const node& a, const node& b) const{ return _dij::less(b.d, a.d); } };
+    struct cmp{ bool operator()(const node& a, const node& b) const{ return a.d > b.d; } };
     vector<vector<edge>> adj; int n;
     vector <Dist> d; vector<int> pre, pre_edge, origin;
     vector<bool> selected;
     priority_queue<node, vector<node>, cmp> pq;
 
-    static Dist inf(){
-        if constexpr(is_arithmetic_v<Dist>) return numeric_limits<Dist>::max();
-        else return Dist::inf();
-    }
-    static bool less(const Dist& a, const Dist& b){ return a <= b && !(b <= a); } // O(1)
-    static bool eq(const Dist& a, const Dist& b){ return a <= b && b <= a; } // O(1)
     void cal(){
         while(!pq.empty()){
             auto [cd, cur] = pq.top(); pq.pop();
-            if(!eq(cd, d[cur])) continue;
+            if(cd != d[cur]) continue;
             for(int i = 0;i < (int)adj[cur].size();i++){
                 const auto& e = adj[cur][i];
                 int nxt = e.nxt;
                 Dist nd = cd + e.w;
-                if(d[nxt] <= nd) continue;
+                if(origin[nxt] != -1 && d[nxt] <= nd) continue;
                 d[nxt] = nd; pre[nxt] = cur; pre_edge[nxt] = i; origin[nxt] = origin[cur];
                 pq.push({nd, nxt});
             }
@@ -43,7 +37,7 @@ private:
     }
     void reset(int n){
         pre.assign(n + 1, -1); pre_edge.assign(n + 1, -1); origin.assign(n + 1, -1);
-        d.assign(n + 1, inf());
+        d.assign(n + 1, Dist{});
     }
 public:
     _dij(int n = 0, bool base = 1){ clear(n, base); } // O(n)
@@ -89,7 +83,7 @@ public:
     int source(int x) const{ return origin[x]; } // O(1)
 
     bool reachable(int x) const{ // O(1)
-        return !eq(d[x], inf());
+        return origin[x] != -1;
     }
 
     template<class F>
@@ -126,23 +120,18 @@ class _floyd{
 private:
     bool base;
     vector <vector<Dist>> d, input; vector <vector<int>> nxt;
+    vector <vector<bool>> direct;
     int n;
-
-    static Dist inf(){
-        if constexpr(is_arithmetic_v<Dist>) return numeric_limits<Dist>::max();
-        else return Dist::inf();
-    }
-    static bool less(const Dist& a, const Dist& b){ return a <= b && !(b <= a); }
-    static bool eq(const Dist& a, const Dist& b){ return a <= b && b <= a; }
 public:
     _floyd(int n = 0, bool base = 1){ clear(n, base); } // O(n^2)
     void clear(int n, bool base = 1){ // O(n^2)
         this->n = n; this->base = base;
-        input.assign(n + 1, vector<Dist>(n + 1, inf()));
+        input.assign(n + 1, vector<Dist>(n + 1));
         d = input;
-        nxt.assign(n + 1, vector<int>(n + 1, 0));
+        direct.assign(n + 1, vector<bool>(n + 1));
+        nxt.assign(n + 1, vector<int>(n + 1, -1));
         for(int i = base; i <= n; i++){
-            input[i][i] = d[i][i] = Dist{};
+            direct[i][i] = true;
             nxt[i][i] = i;
         }
     }
@@ -153,20 +142,22 @@ public:
 
     void addsol(int st, int en, Cost c) { // O(1)
         Dist nd = Dist{} + c;
-        if(!less(nd, input[st][en])) return;
+        if(direct[st][en] && input[st][en] <= nd) return;
+        direct[st][en] = true;
         input[st][en] = nd;
     }
 
     void build() { // O(n^3)
-        d = input; nxt.assign(n + 1, vector<int>(n + 1, 0));
+        d = input; nxt.assign(n + 1, vector<int>(n + 1, -1));
         for(int i = base; i <= n; ++i) for(int j = base; j <= n; ++j)
-            if(!eq(d[i][j], inf())) nxt[i][j] = j;
+            if(direct[i][j]) nxt[i][j] = j;
         for (int k = base; k <= n; k++) {
             for (int i = base; i <= n; i++) {
+                if(nxt[i][k] == -1) continue;
                 for (int j = base; j <= n; j++) {
-                    if(eq(d[i][k], inf()) || eq(d[k][j], inf())) continue;
+                    if(nxt[k][j] == -1) continue;
                     Dist nd = d[i][k] + d[k][j];
-                    if (d[i][j] <= nd) continue;
+                    if (nxt[i][j] != -1 && d[i][j] <= nd) continue;
                     d[i][j] = nd; nxt[i][j] = nxt[i][k];
                 }
             }
@@ -178,7 +169,7 @@ public:
     }
 
     bool reachable(int st, int en) const{ // O(1)
-        return !eq(d[st][en], inf());
+        return nxt[st][en] != -1;
     }
 
     template<class F>
@@ -201,11 +192,6 @@ private:
     vector <Dist> d; vector <bool> in, cy;
     vector <vector <edge>> adj; int n;
 
-    static Dist inf(){
-        if constexpr(is_arithmetic_v<Dist>) return numeric_limits<Dist>::max();
-        else return Dist::inf();
-    }
-    static bool eq(const Dist& a, const Dist& b){ return a <= b && b <= a; }
     void cal_cy(int x){
         if(cy[x]) return; cy[x] = 1;
         deque <int> q; q.push_back(x);
@@ -228,7 +214,7 @@ private:
                 auto [co, nxt] = e;
                 if(cy[nxt]) continue;
                 Dist nd = cd + co;
-                if (d[nxt] <= nd) continue;
+                if (cnt[nxt] != -1 && d[nxt] <= nd) continue;
                 d[nxt] = nd; pre[nxt] = cur;
 
                 cnt[nxt] = cnt[cur] + 1;
@@ -242,8 +228,8 @@ private:
         return ret;
     }
     void reset(int n){
-        pre.assign(n + 1, -1); cnt.assign(n + 1, 0);
-        d.assign(n + 1, inf()); q.clear();
+        pre.assign(n + 1, -1); cnt.assign(n + 1, -1);
+        d.assign(n + 1, Dist{}); q.clear();
         in.assign(n + 1, false); cy.assign(n + 1, false);
     }
 public:
@@ -268,7 +254,7 @@ public:
         reset(n);
         for(int st : source){
             if(in[st]) continue;
-            d[st] = fi; in[st] = 1;
+            d[st] = fi; cnt[st] = 0; in[st] = 1;
             q.push_back(st);
         }
         return cal();
@@ -279,7 +265,7 @@ public:
     }
 
     bool reachable(int x) const{ // O(1)
-        return !is_cycle(x) && !eq(d[x], inf());
+        return cnt[x] != -1 && !is_cycle(x);
     }
 
     bool is_cycle(int x) const{ // O(1)
