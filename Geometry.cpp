@@ -378,9 +378,7 @@ public:
     using point = _vec<T>; using exact = _vec<frac>;
     enum class relation_type{ point, parallel, coincident };
 private:
-    frac a, b; T x = 0;
-    bool vert = false;
-
+    frac a, b; T x = 0; bool vert = false;
     template <class U>
     _vec<U> project_internal(const _vec<U>& p) const{
         if(vert) return {(U)x, p.get_y()};
@@ -639,7 +637,6 @@ public:
     enum class relation_type{ separate, external_touch, intersect, internal_touch, contain, coincident };
 private:
     point c; T r;
-
     static ld segment_area(ld r, ld d){
         ld rad = acosl(clamp(d / r, -1.0L, 1.0L));
         return r * r * rad - d * sqrtl(max(0.0L, (r - d) * (r + d)));
@@ -750,7 +747,6 @@ public:
     };
 private:
     point a, b;
-
     int side(const point& p) const{
         T c = a.cross(b, p);
         return (c > 0) - (c < 0);
@@ -846,8 +842,7 @@ public:
 template <class T = i128>
 class _polygon{
 public:
-    using frac = _frac_t<T>;
-    using point = _vec<T>;
+    using frac = _frac_t<T>; using point = _vec<T>;
     enum class location{ outside, boundary, inside };
 protected:
     vector<point> v;
@@ -1068,7 +1063,7 @@ public:
         vector <int> ord(arr.size());
         iota(all(ord), 0);
         ranges::sort(ord, {}, [&](int i){ return pair<const point&, int>{arr[i], i}; });
-        auto last = ranges::unique(ord, {}, [&](int i) -> const point&{ return arr[i]; });
+        auto last = ranges::unique(ord, {}, [&](int i) -> const point& { return arr[i]; });
         ord.erase(last.begin(), ord.end());
 
         if(ord.empty()) return;
