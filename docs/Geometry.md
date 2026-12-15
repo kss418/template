@@ -30,7 +30,7 @@ assert(_ccw::ret(0, 0, 4, 0, 8, 0) == 0); // 선분 밖의 점도 같은 직선 
 
 ## Angle Sort
 
-`_angle_sort`는 기준점 `center`에서 오른쪽을 가리키는 방향부터 점을 각도순으로 정렬한다. 기본은 반시계 방향이며, `is_clock = true`이면 시계 방향이다. 기준점과 같은 점은 맨 앞에 오고, 같은 방향의 점은 가까운 순서로 놓인다. [소스](../Geometry.cpp#L260) · [VS Code 스니펫 `>>angle_sort`](../snippets/angle_sort.code-snippets)
+`_angle_sort`는 기준점 `center`에서 오른쪽을 가리키는 방향부터 점을 각도순으로 정렬한다. 기본은 반시계 방향이며, `is_clock = true`이면 시계 방향이다. 기준점과 같은 점은 맨 앞에 오고, 같은 방향의 점은 가까운 순서로 놓인다. [소스](../Geometry.cpp#L158) · [VS Code 스니펫 `>>angle_sort`](../snippets/angle_sort.code-snippets)
 
 ### Angle Sort API
 
@@ -128,7 +128,7 @@ assert(_li::intersect(a, point).touches());
 
 ## Convex Hull
 
-`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L879) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L693) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -168,69 +168,9 @@ hull.build(); // 추가한 점을 반영
 assert(id == 6 && hull.idx()[1] == id);
 ```
 
-<a name="mod_matrix"></a>
-
-## Mod Matrix
-
-`_mod_matrix<mod = 998244353>`은 고정 모듈러로 행렬의 덧셈, 뺄셈, 곱셈과 거듭제곱을 계산한다. `mod`는 양의 컴파일 타임 `u64` 값이며 합성수와 `1`도 쓸 수 있다. 원소 타입 `mint`는 `_mint<mod>`의 별칭이다. 스니펫은 `>>mint` 다음에 `>>mod_matrix`를 넣는다. [소스](../Geometry.cpp#L76) · [VS Code 스니펫 `>>mod_matrix`](../snippets/mod_matrix.code-snippets) · [VS Code 스니펫 `>>mint`](../snippets/mint.code-snippets)
-
-### Mod Matrix API
-
-`n`과 `m`은 행과 열의 개수다. 차원과 인덱스는 `int`이며, 차원은 각각 `0` 이상이어야 한다. 원소에 접근할 때는 `0 <= i < n`, `0 <= j < m`이어야 하며 인덱스는 검사하지 않는다. 행렬은 `O(nm)` 공간을 쓰며 생성 직후부터 조회하고 수정할 수 있다.
-
-`at(i, j)`는 원소 자체의 참조를 반환한다. `set()`과 `add()`는 음수와 `u64` 전체 범위를 지원한다. 저장된 나머지는 `a.at(i, j).get_value()`로 읽을 수 있다. `set`, `add`, `+=`, `-=`는 기존 원소 참조를 유지한다. `clear`와 `*=`를 호출한 뒤에는 원소 참조를 다시 얻어야 한다.
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `_mod_matrix()` | `0 × 0` 행렬을 생성한다. | `O(1)` |
-| `_mod_matrix(int n, int m)` | 모든 원소가 `0`인 `n × m` 행렬을 생성한다. | `O(nm)` |
-| `clear(int n, int m)` | 크기를 `n × m`으로 정하고 모든 원소를 `0`으로 채운다. 크기가 같아도 초기화한다. | `O(nm)` |
-| `rows()` | 행의 개수를 `int`로 반환한다. | `O(1)` |
-| `cols()` | 열의 개수를 `int`로 반환한다. | `O(1)` |
-| `at(int i, int j)` | `mint&`를 반환한다. `const` 행렬에서는 `const mint&`를 반환한다. | `O(1)` |
-| `set(int i, int j, i128 v)` | `v`를 `[0, mod)`로 정규화해 대입한다. | `O(1)` |
-| `add(int i, int j, i128 v)` | 원소에 `v`를 더하고 `mod`로 정규화한다. | `O(1)` |
-| `id(int n)` | `n × n` 항등행렬을 반환하는 정적 함수다. 대각 원소는 `1 % mod`다. | `O(n²)` |
-| `pow(u64 k)` | 정사각 행렬의 `k`제곱을 이진 거듭제곱으로 구한다. `k == 0`이면 `id(n)`을 반환한다. | `O(n³ log k)`, `k <= 1`이면 `O(n²)` |
-| `pow_sum(u64 k)` | 정사각 행렬 `A`의 거듭제곱 합 `I + A + … + A^(k-1)`을 반환한다. `k == 0`이면 영행렬이다. | `O(n³ log k)`, `k <= 1`이면 `O(n²)` |
-| `transpose()` | 새 `m × n` 전치행렬을 반환한다. | `O(n + nm)` |
-| `out << a` | 행별로 원소를 출력한다. 각 원소 뒤에 공백 한 칸, 각 행 뒤에 줄바꿈을 쓰고 스트림을 반환한다. | `O(n + nm)` |
-
-### 산술과 비교
-
-산술과 비교는 같은 `mod`의 행렬끼리 한다. 아래에서 `a`는 `n × m`이고, 곱셈의 `b`는 `m × p`다. 곱셈은 왼쪽 행렬에서 값이 `0`인 원소의 곱을 건너뛴다. `s`는 왼쪽 행렬의 0이 아닌 원소 수다. 덧셈·뺄셈·곱셈과 `pow()`, `pow_sum()`의 차원 조건은 `assert`로 확인하므로 호출자가 맞춰야 한다.
-
-| 연산 | 동작 | 시간 |
-| --- | --- | --- |
-| `a + b`, `a - b` | 같은 크기의 두 행렬의 합이나 차를 새 행렬로 반환한다. | `O(nm)` |
-| `a += b`, `a -= b` | 같은 크기의 `b`를 `a`에 더하거나 빼고 `a`의 참조를 반환한다. `b`가 `a`와 같은 객체여도 된다. | `O(nm)` |
-| `a * b` | `n × m` 행렬과 `m × p` 행렬을 곱해 새 `n × p` 행렬을 반환한다. `m == 0`이면 모든 원소가 `0`이다. | `O(n + nm + np + sp)` |
-| `a *= b` | `a`를 `n × p` 곱으로 바꾸고 `a`의 참조를 반환한다. 정사각 행렬이면 `a *= a`도 가능하다. | `O(n + nm + np + sp)` |
-| `a == b`, `a != b` | 두 행렬의 행 수, 열 수, 각 원소를 비교한다. 원소가 없는 행렬도 크기에 따라 구분한다. | `O(nm)` |
-
-### 사용 예시
-
-```cpp
-using matrix = _mod_matrix<7>;
-matrix a(1, 2), b(2, 1);
-a.set(0, 0, 12);
-a.set(0, 1, -1); // -1 mod 7 = 6
-b.set(0, 0, 2);
-b.add(1, 0, 1);
-
-a *= b; // (12 × 2 - 1) mod 7 = 2
-assert(a.rows() == 1 && a.cols() == 1 && a.at(0, 0) == 2);
-assert(a.pow(3) == matrix::id(1));
-assert(a.pow_sum(2).at(0, 0) == 3); // 1 + 2
-assert(a.pow_sum(0) == matrix(1, 1)); // 빈 합
-
-a.clear(1, 1); // 같은 크기여도 원소는 0으로 초기화
-assert(a.at(0, 0) == 0);
-```
-
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L296) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](Number_Theory.md#frac) · [벡터](#vec)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L194) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](Number_Theory.md#frac) · [벡터](#vec)
 
 ### Line API
 
@@ -297,7 +237,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L942) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L756) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -329,53 +269,9 @@ assert(rc.ret() == make_pair(points[0], points[3]));
 assert(rc.dist2() == 25 && rc.dist() == 5);
 ```
 
-<a name="xor_basis"></a>
-
-## XOR Basis
-
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L394) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
-
-### XOR Basis API
-
-`u64`는 `uint64_t`이고 비트 폭 `N`은 `0 <= N <= 64`이다. `insert()`에 넘기는 값은 하위 `N`비트에 들어가야 하며, 호출자가 이 조건을 보장한다. `N = 0`이면 삽입할 수 있는 값과 만들 수 있는 값은 모두 0뿐이다.
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `_xor_basis()` | 랭크가 0인 빈 기저를 생성한다. | `O(N)` |
-| `clear()` | 기존 기저를 비우고 랭크를 0으로 만든다. | `O(N)` |
-| `insert(u64 x)` | `x`를 추가해 랭크가 증가하면 `true`, 이미 만들 수 있으면 `false`를 반환한다. | `O(N)` |
-| `merge(const _xor_basis& ot)` | 같은 폭의 두 기저가 생성하는 공간의 합을 현재 기저에 저장한다. 자기 자신도 넘길 수 있다. | `O(N²)` |
-| `can_make(u64 x)` | `x`를 부분집합의 XOR로 만들 수 있는지 확인한다. `N`비트 범위 위에 1이 있으면 `false`다. | `O(N)` |
-| `max_xor(u64 x = 0)` | 만들 수 있는 값 `v`에 대해 `x ^ v`의 최댓값을 `u64`로 반환한다. `x`의 상위 비트는 결과에 그대로 남는다. | `O(N)` |
-| `min_xor(u64 x = 0)` | 만들 수 있는 값 `v`에 대해 `x ^ v`의 최솟값을 `u64`로 반환한다. `x`의 상위 비트는 결과에 그대로 남는다. | `O(N)` |
-| `kth(u64 k)` | 서로 다른 XOR 값을 부호 없는 오름차순으로 놓았을 때 인덱스 `k`의 값을 `optional<u64>`로 반환한다. `k = 0`은 0에 대응하며, `k >= 2^r`이면 `nullopt`다. 랭크가 64이면 모든 `u64` 인덱스가 유효하다. | `O(N)` |
-| `index(u64 x)` | `x`의 0부터 시작하는 순위를 `optional<u64>`로 반환한다. 만들 수 없으면 `nullopt`다. | `O(N)` |
-| `less(u64 x)` | 만들 수 있는 서로 다른 XOR 값 중 `x`보다 작은 값의 개수를 `u64`로 반환한다. | `O(N)` |
-| `get_basis()` | 피벗별 기저 배열을 `const array<u64, N>&`로 반환한다. `i`번째 칸에는 최상위 1비트가 `i`인 기저 벡터가 들어가며, 빈 칸의 값은 0이다. | `O(1)` |
-| `rank()` | 기저 벡터의 개수를 `int`로 반환한다. | `O(1)` |
-
-### 사용 예시
-
-```cpp
-_xor_basis<3> basis;
-bool added = basis.insert(6);
-assert(added);
-basis.insert(5);
-assert(basis.rank() == 2 && basis.can_make(3)); // 6 XOR 5 = 3
-assert(basis.kth(0) == 0 && basis.kth(2) == 5 && !basis.kth(4));
-assert(basis.index(5) == 2 && !basis.index(4)); // 0, 3, 5, 6
-assert(basis.less(4) == 2 && basis.less(8) == 4);
-assert(basis.max_xor(8) == 14 && basis.min_xor(8) == 8);
-
-_xor_basis<3> other;
-other.insert(1);
-basis.merge(other);
-assert(basis.rank() == 3 && basis.kth(7) == 7);
-```
-
 ## Vec
 
-`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L178) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
+`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L76) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
 
 ### Vec API
 
@@ -443,7 +339,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L478) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L292) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -483,7 +379,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L580) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L394) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `point`는 입력 좌표 `_vec<T>`, `exact`는 분수 좌표 `_vec<frac>`이다. 기본값 `_segment<>`는 `i128` 좌표를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, 분수 좌표 `_segment<_frac<>>`에서는 `point`와 `exact`가 같다.
 
@@ -539,7 +435,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L688) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L502) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 

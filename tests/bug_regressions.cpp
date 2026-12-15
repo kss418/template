@@ -12,8 +12,6 @@ using numeric_templates::_crt;
 #include "../Combinatorics.cpp"
 }
 namespace geometry {
-using numeric_templates::_mint;
-using numeric_templates::_dynamic_mint;
 using numeric_templates::_frac_t;
 #include "../Geometry.cpp"
 }
@@ -23,8 +21,11 @@ namespace automata {
 namespace strings {
 #include "../String.cpp"
 }
-namespace offline {
+namespace algebra {
 using numeric_templates::_frac_t;
+#include "../Linear_Algebra.cpp"
+}
+namespace offline {
 #include "../Others.cpp"
 }
 namespace graph_sets {
@@ -459,15 +460,15 @@ template<class T>
 concept gf2_public_input=requires(T& v){v.bs;};
 
 template<size_t m>
-vector<bitset<m+1>> gf2_input(const offline::_gf2<m>& system){
+vector<bitset<m+1>> gf2_input(const algebra::_gf2<m>& system){
     vector<bitset<m+1>> input;
     for(int row=0;row<system.rows();++row)input.push_back(system.get_row(row));
     return input;
 }
 
 template<size_t m>
-void verify_gf2(offline::_gf2<m>& system,bool with_basis=false){
-    using solver=offline::_gf2<m>;
+void verify_gf2(algebra::_gf2<m>& system,bool with_basis=false){
+    using solver=algebra::_gf2<m>;
     size_t n=system.rows();
     static_assert(!gf2_public_input<solver>);
     static_assert(!public_solver_result<typename solver::result>);
@@ -518,7 +519,7 @@ void verify_gf2(offline::_gf2<m>& system,bool with_basis=false){
 template<size_t m>
 void check_gf2_dimensions(){
     for(size_t n=0;n<=3;++n){
-        offline::_gf2<m> system(n);
+        algebra::_gf2<m> system(n);
         for(unsigned encoded=0;encoded<(1u<<(n*(m+1)));++encoded){
             unsigned bits=encoded;
             for(size_t row=0;row<n;++row){system.set_row(row,bitset<m+1>(bits));bits>>=m+1;}
@@ -536,15 +537,15 @@ void check_gf2_dimensions(){
 
 void check_gf2(){
     check_gf2_dimensions<0>();check_gf2_dimensions<1>();check_gf2_dimensions<2>();check_gf2_dimensions<3>();
-    offline::_gf2<2> empty;verify_gf2(empty);CHECK(empty.ret().multiple() && empty.ret().free_count()==2);
+    algebra::_gf2<2> empty;verify_gf2(empty);CHECK(empty.ret().multiple() && empty.ret().free_count()==2);
     for(long long n:vector<long long>{5,0,2,1,7}){
-        offline::_gf2<2> input(n);
+        algebra::_gf2<2> input(n);
         if(n){input.set_a(n-1,1,1);input.set_b(n-1,1);}
         verify_gf2(input);CHECK(input.rows()==n);
         if(n)CHECK(input.ret().get_value().to_ulong()==2);
         input.clear();verify_gf2(input);CHECK(input.rows()==n);
     }
-    offline::_gf2<2> system(2);
+    algebra::_gf2<2> system(2);
     system.set_a(0,0,1);system.set_a(0,1,1);system.set_b(0,0);
     system.set_a(1,0,1);system.set_b(1,1);verify_gf2(system);
     CHECK(system.ret().unique() && system.ret().get_value().to_ulong()==3);
@@ -556,7 +557,7 @@ void check_gf2(){
     system.set_a(1,1,1);system.set_b(1,1);verify_gf2(system);
     CHECK(system.ret().unique() && system.ret().get_value().to_ulong()==2);
     system.clear();verify_gf2(system);CHECK(system.ret().multiple() && system.ret().free_count()==2);
-    offline::_gf2<129> wide(130);
+    algebra::_gf2<129> wide(130);
     for(int i=0;i<129;++i){
         wide.set_a(i,i,1);if(i+1<129)wide.set_a(i,i+1,1);
         wide.set_b(i,(i%2) ^ (i+1<129?(i+1)%2:0));wide.set_a(129,i,1);
@@ -572,8 +573,8 @@ void check_gf2(){
 
 void check_gf2_row_api(){
     using M=numeric_templates::_mint<2>;
-    offline::_gauss<M> g(2,3);
-    offline::_gf2<3> bits;
+    algebra::_gauss<M> g(2,3);
+    algebra::_gf2<3> bits;
     vector<bitset<4>> rows{15,0};
     bits.make(rows);
     rows[0].reset();
@@ -599,7 +600,7 @@ void check_gf2_row_api(){
     CHECK(g.rows()==2 && g.cols()==3 && g.ret().rank()==0 && g.ret().multiple());
     bits.make({});bits.build(true);
     CHECK(bits.rows()==0 && bits.cols()==3 && bits.ret().get_basis().size()==3);
-    offline::_gf2<2> system;
+    algebra::_gf2<2> system;
     for(long long n:vector<long long>{5,5,0,2,1,7,2}){
         system.clear(n);CHECK(system.rows()==n);
         for(long long row=0;row<n;++row)CHECK(system.get_row(row).none());
@@ -614,12 +615,12 @@ void check_gf2_row_api(){
         verify_gf2(system);
         if(n)system.set_b(0,1);
     }
-    offline::_gf2<0> no_variables;
+    algebra::_gf2<0> no_variables;
     for(long long n:vector<long long>{2,0,1,1}){
         no_variables.clear(n);verify_gf2(no_variables);CHECK(no_variables.ret().unique());
         if(n){no_variables.set_row(0,bitset<1>(1));verify_gf2(no_variables);CHECK(no_variables.ret().inconsistent());}
     }
-    offline::_gf2<129> wide(2);bitset<130> row;
+    algebra::_gf2<129> wide(2);bitset<130> row;
     for(int col:{0,64,128,129})row[col]=1;
     wide.set_row(0,row);wide.set_row(1,wide.get_row(0));wide.build();
     CHECK(wide.get_row(0)==row && wide.get_row(1)==row);
@@ -631,7 +632,7 @@ void check_gf2_row_api(){
 }
 
 void check_gf2_basis(){
-    offline::_gf2<3> system(2);system.set_row(0,bitset<4>(15));
+    algebra::_gf2<3> system(2);system.set_row(0,bitset<4>(15));
     verify_gf2(system,true);
     vector<bitset<3>> expected{bitset<3>(3),bitset<3>(5)};
     CHECK(system.ret().get_value().to_ulong()==1 && system.ret().get_basis()==expected);
@@ -643,7 +644,7 @@ void check_gf2_basis(){
     system.clear();verify_gf2(system,true);CHECK(system.ret().get_basis().size()==3);
     system.clear(3);for(int i=0;i<3;++i){system.set_a(i,i,1);system.set_b(i,i%2);}
     verify_gf2(system,true);CHECK(system.ret().unique() && system.ret().get_basis().empty());
-    offline::_gf2<129> wide(2);bitset<130> row;for(int i:{0,64,128,129})row[i]=1;
+    algebra::_gf2<129> wide(2);bitset<130> row;for(int i:{0,64,128,129})row[i]=1;
     wide.set_row(0,row);wide.build(true);
     auto input=gf2_input(wide);const auto& basis=wide.ret().get_basis();
     CHECK(basis.size()==128 && wide.ret().multiple() && wide.ret().rank()==1);
@@ -663,13 +664,13 @@ void check_gf2_basis(){
 }
 
 template<size_t N>
-concept xor_basis_bits=requires{typename geometry::_xor_basis<N>;};
+concept xor_basis_bits=requires{typename algebra::_xor_basis<N>;};
 template<class T>
 concept xor_basis_public_state=requires(T& v){v.basis;} || requires(T& v){v.rk;};
 
 template<size_t N>
 void check_xor_basis_small(){
-    using basis_type=geometry::_xor_basis<N>;constexpr unsigned values=1u<<N;
+    using basis_type=algebra::_xor_basis<N>;constexpr unsigned values=1u<<N;
     static_assert(!xor_basis_public_state<basis_type>);
     static_assert(same_as<decltype(declval<const basis_type&>().get_basis()),const array<uint64_t,N>&>);
     for(unsigned mask=0;mask<(1u<<values);++mask){
@@ -706,9 +707,9 @@ void check_xor_basis_small(){
 void check_xor_basis(){
     static_assert(xor_basis_bits<0> && xor_basis_bits<1> && xor_basis_bits<63> && xor_basis_bits<64>);
     static_assert(!xor_basis_bits<65> && !xor_basis_bits<numeric_limits<size_t>::max()>);
-    static_assert(same_as<geometry::_xor_basis<>,geometry::_xor_basis<64>>);
+    static_assert(same_as<algebra::_xor_basis<>,algebra::_xor_basis<64>>);
     check_xor_basis_small<0>();check_xor_basis_small<1>();check_xor_basis_small<2>();check_xor_basis_small<3>();
-    geometry::_xor_basis<> basis;uint64_t high=uint64_t(1)<<63;
+    algebra::_xor_basis<> basis;uint64_t high=uint64_t(1)<<63;
     CHECK(!basis.can_make(high));CHECK(basis.insert(high));CHECK(basis.get_basis()[63]==high);
     CHECK(basis.rank()==1 && basis.can_make(high) && !basis.can_make(1));
     CHECK(basis.insert(high|1));CHECK(basis.rank()==2 && basis.can_make(1));
@@ -718,7 +719,7 @@ void check_xor_basis(){
     mt19937_64 rng(6777);
     for(int i=0;i<1000;++i){uint64_t seed=rng();CHECK(basis.can_make(seed));CHECK(basis.max_xor(seed)==UINT64_MAX && basis.min_xor(seed)==0);CHECK(basis.kth(seed)==optional<uint64_t>(seed));}
     CHECK(!basis.insert(UINT64_MAX) && basis.rank()==64);
-    geometry::_xor_basis<63> narrow;
+    algebra::_xor_basis<63> narrow;
     for(int i=0;i<63;++i)CHECK(narrow.insert(uint64_t(1)<<i));
     CHECK(narrow.can_make(high-1) && !narrow.can_make(high) && !narrow.can_make(UINT64_MAX));
     CHECK(narrow.min_xor(UINT64_MAX)==high && narrow.max_xor(high)==UINT64_MAX);
@@ -726,17 +727,17 @@ void check_xor_basis(){
     CHECK(basis.kth(UINT64_MAX)==optional<uint64_t>(UINT64_MAX));
     CHECK(!narrow.index(high) && narrow.less(UINT64_MAX)==high);
     CHECK(basis.index(UINT64_MAX)==UINT64_MAX && basis.less(UINT64_MAX)==UINT64_MAX);
-    geometry::_xor_basis<> low;
+    algebra::_xor_basis<> low;
     for(int i=0;i<63;++i)low.insert(uint64_t(1)<<i);
     CHECK(low.less(high)==high && !low.index(high));
 }
 
 void check_xor_basis_merge_kth(){
-    using basis_type=geometry::_xor_basis<>;
+    using basis_type=algebra::_xor_basis<>;
     static_assert(same_as<decltype(declval<const basis_type&>().kth(uint64_t{})),optional<uint64_t>>);
     static_assert(same_as<decltype(declval<basis_type&>().merge(declval<const basis_type&>())),void>);
     for(unsigned left=0;left<16;++left)for(unsigned right=0;right<16;++right){
-        geometry::_xor_basis<2> a,b;set<uint64_t> expected{0};
+        algebra::_xor_basis<2> a,b;set<uint64_t> expected{0};
         for(unsigned v=0;v<4;++v){
             if((left>>v)&1)a.insert(v);if((right>>v)&1)b.insert(v);
             if(((left|right)>>v)&1){auto old=expected;for(auto value:old)expected.insert(value^v);}
@@ -748,7 +749,7 @@ void check_xor_basis_merge_kth(){
         a.merge(b);CHECK(a.get_basis()==saved && a.rank()==rank);
         CHECK(a.max_xor()==*expected.rbegin() && a.min_xor()==0);
     }
-    geometry::_xor_basis<0> empty;empty.merge(empty);CHECK(empty.rank()==0 && empty.kth(0)==optional<uint64_t>(0) && !empty.kth(1));
+    algebra::_xor_basis<0> empty;empty.merge(empty);CHECK(empty.rank()==0 && empty.kth(0)==optional<uint64_t>(0) && !empty.kth(1));
     uint64_t high=uint64_t(1)<<63;
     for(auto values:vector<vector<uint64_t>>{{},{1,3},{3,1},{6,5,3},{high|1,high|2},{UINT64_MAX,high,1},{high,uint64_t(1)<<42,3}}){
         for(int direction=0;direction<2;++direction){
@@ -941,10 +942,10 @@ concept matrix_public_storage=requires(T& v){v.n;} || requires(T& v){v.m;} || re
 
 template<uint64_t mod>
 void check_fixed_matrix_mod(){
-    using matrix=geometry::_mod_matrix<mod>;using mint=numeric_templates::_mint<mod>;
+    using mint=numeric_templates::_mint<mod>;using matrix=algebra::_matrix<mint>;
     static_assert(!matrix_public_storage<matrix>);
-    static_assert(same_as<decltype(&matrix::set),void(matrix::*)(int,int,__int128_t)>);
-    static_assert(same_as<decltype(&matrix::add),void(matrix::*)(int,int,__int128_t)>);
+    static_assert(same_as<decltype(&matrix::set),void(matrix::*)(int,int,const mint&)>);
+    static_assert(same_as<decltype(&matrix::add),void(matrix::*)(int,int,const mint&)>);
     static_assert(same_as<decltype(&matrix::pow),matrix(matrix::*)(uint64_t)const>);
     static_assert(same_as<decltype(declval<const matrix&>().rows()),int> && same_as<decltype(declval<const matrix&>().cols()),int>);
     static_assert(same_as<decltype(declval<matrix&>()+=declval<const matrix&>()),matrix&>);
@@ -1063,7 +1064,7 @@ void check_floor_sum(){
 }
 
 void check_fixed_matrix(){
-    geometry::_mod_matrix<1000> step(2,2),init(2,1);
+    algebra::_matrix<numeric_templates::_mint<1000>> step(2,2),init(2,1);
     step.set(0,0,6);step.set(0,1,-4);step.set(1,0,1);
     init.set(0,0,6);init.set(1,0,2);
     CHECK(step.at(0,1).get_value()==996);
@@ -1072,10 +1073,10 @@ void check_fixed_matrix(){
     step.set(0,1,UINT64_MAX);CHECK(step.at(0,1).get_value()==615);
     check_fixed_matrix_mod<1>();check_fixed_matrix_mod<7>();check_fixed_matrix_mod<12>();
     check_fixed_matrix_mod<998244353>();check_fixed_matrix_mod<18446744073709551557ULL>();
-    geometry::_mod_matrix a(1,1);a.set(0,0,998244354);CHECK(a.at(0,0)==1);
-    static_assert(!matrix_arithmetic<geometry::_mod_matrix<7>,geometry::_mod_matrix<11>>);
-    static_assert(!is_constructible_v<geometry::_mod_matrix<7>,int,int,int>);
-    ostringstream out;geometry::_mod_matrix<7> b(1,2);b.set(0,0,6);b.set(0,1,9);out<<b;
+    algebra::_matrix<numeric_templates::_mint<998244353>> a(1,1);a.set(0,0,998244354);CHECK(a.at(0,0)==1);
+    static_assert(!matrix_arithmetic<algebra::_matrix<numeric_templates::_mint<7>>,algebra::_matrix<numeric_templates::_mint<11>>>);
+    static_assert(!is_constructible_v<algebra::_matrix<numeric_templates::_mint<7>>,int,int,int>);
+    ostringstream out;algebra::_matrix<numeric_templates::_mint<7>> b(1,2);b.set(0,0,6);b.set(0,1,9);out<<b;
     CHECK(out.str()=="6 2 \n");
 }
 
@@ -3185,13 +3186,19 @@ template<class T>
 concept frac_public_parts=requires(T& value){value.p;value.q;};
 
 void check_matrix(){
-    using offline::_matrix;
-    using offline::_gauss;
+    using algebra::_matrix;
+    using algebra::_gauss;
     using M=numeric_templates::_mint<7>;
     using F=numeric_templates::_frac<>;
     static_assert(same_as<_gauss<long long>::F,numeric_templates::_frac<long long>>);
     static_assert(same_as<_gauss<F>::F,F> && same_as<_gauss<M>::F,M>);
+    _matrix<> scalar(1,1);scalar.set(0,0,LLONG_MAX-1);
+    CHECK(scalar.pow_sum(2).at(0,0)==LLONG_MAX);
+    _matrix<F> fraction(1,1);fraction.set(0,0,F(1,2));
+    CHECK(fraction.pow_sum(4).at(0,0)==F(15,8));
     _matrix<> a(2,3),b(3,2);
+    CHECK(&a.at(0,0)+3==&a.at(1,0));
+    ostringstream output;output<<a;CHECK(output.str()=="0 0 0 \n0 0 0 \n");
     a.set(0,1,2);a.add(0,1,3);a.at(1,0)=-1;
     b.set(1,0,2);b.set(0,1,4);
     CHECK(_gauss<long long>::rank(a)==2 && a.transpose().transpose()==a);
@@ -3253,7 +3260,7 @@ void check_matrix(){
 }
 
 void check_gauss(){
-    using solver = offline::_gauss<>;
+    using solver = algebra::_gauss<>;
     static_assert(!public_solver_result<solver::result>);
     using F = solver::F;
     array<F, 2> equation{2, 4};

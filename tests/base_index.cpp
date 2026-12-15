@@ -19,13 +19,10 @@ namespace numbers_life {
 #include "../Number_Theory.cpp"
 }
 namespace geometry_life {
-using numbers_life::_mint;
-using numbers_life::_dynamic_mint;
 using numbers_life::_frac_t;
 #include "../Geometry.cpp"
 }
 namespace offline {
-using numbers_life::_frac_t;
 #include "../Others.cpp"
 }
 using namespace std;

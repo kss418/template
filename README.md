@@ -25,8 +25,6 @@
   - Line Equation/Intersection ([`_line`](docs/Geometry.md#line))
   - Convex Hull ([`_ch`](docs/Geometry.md#convex-hull))
   - Rotating Calipers ([`_rc`](docs/Geometry.md#rotating-calipers))
-  - Modular Matrix Operations ([`_mod_matrix`](docs/Geometry.md#mod-matrix))
-  - XOR Basis ([`_xor_basis`](docs/Geometry.md#xor-basis))
   - 2D Vector ([`_vec`](docs/Geometry.md#vec))
   - Circle ([`_circle`](docs/Geometry.md#circle))
   - Segment ([`_segment`](docs/Geometry.md#segment))
@@ -47,6 +45,11 @@
 - `Hash.cpp`
   - Rolling Hash (Prefix) ([`_hash`](docs/Hash.md#hash))
   - Deque Rolling Hash ([`_deque_hash`](docs/Hash.md#deque-hash))
+- `Linear_Algebra.cpp`
+  - Matrix ([`_matrix`](docs/Linear_Algebra.md#matrix))
+  - Gauss-Jordan Elimination ([`_gauss`](docs/Linear_Algebra.md#gauss-jordan-elimination))
+  - GF(2) Linear Algebra ([`_gf2`](docs/Linear_Algebra.md#gf2))
+  - XOR Basis ([`_xor_basis`](docs/Linear_Algebra.md#xor-basis))
 - `Number_Theory.cpp`
   - Modint ([`_mint`](docs/Number_Theory.md#modint))
   - Dynamic Modint ([`_dynamic_mint`](docs/Number_Theory.md#dynamic-modint))
@@ -67,9 +70,6 @@
   - Ternary Search ([`_ts`](docs/Others.md#ternary-search), [`_fts`](docs/Others.md#real-ternary-search))
   - Convex Hull Trick ([`_cht`](docs/Others.md#convex-hull-trick))
   - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
-  - Matrix ([`_matrix`](docs/Others.md#matrix))
-  - Gauss-Jordan Elimination ([`_gauss`](docs/Others.md#gauss-jordan-elimination))
-  - GF(2) Linear Algebra ([`_gf2`](docs/Others.md#gf2))
 - `Segtree.cpp`
   - Segment Tree ([`_seg`](docs/Segtree.md#segment-tree))
   - Lazy Propagation ([`_prop`](docs/Segtree.md#lazy-segment-tree))
