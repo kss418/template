@@ -164,7 +164,7 @@ g.build(1);
 assert(g.ret(3) == 5); // 1 → 2 → 3
 ```
 
-분수 가중치는 [`>>frac`](Geometry.md#frac)을 함께 사용한다. 덧셈과 비교의 중간값은 기반 정수 타입 범위에 들어야 한다.
+분수 가중치는 [`>>frac`](Number_Theory.md#frac)을 함께 사용한다. 덧셈과 비교의 중간값은 기반 정수 타입 범위에 들어야 한다.
 
 ```cpp
 struct frac_policy{

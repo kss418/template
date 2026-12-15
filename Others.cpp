@@ -378,11 +378,157 @@ public:
     }
 };
 
+// https://github.com/kss418/template/blob/master/docs/Others.md#matrix
+template <class T = ll>
+class _matrix{
+public:
+    using F = _frac_t<T>;
+    static_assert(!integral<F>);
+private:
+    template <class> friend class _gauss;
+    int n, m;
+    vector<vector<T>> arr;
+
+    static bool zero(const F& v, ld eps){
+        if constexpr(floating_point<F>) return abs(v) <= eps;
+        else return v == F{};
+    }
+
+    static int reduce(vector<vector<F>>& a, int cols, ld eps, vector<int>* pos = nullptr, F* det = nullptr){
+        int n = a.size(), rk = 0;
+        for(int j = 0;j < cols && rk < n;j++){
+            int p = rk;
+            if constexpr(floating_point<F>){
+                for(int i = rk + 1;i < n;i++) if(abs(a[i][j]) > abs(a[p][j])) p = i;
+                if(zero(a[p][j], eps)) continue;
+            }
+            else{
+                while(p < n && zero(a[p][j], eps)) p++;
+                if(p == n) continue;
+            }
+
+            swap(a[p], a[rk]);
+            F pivot = a[rk][j];
+            if(det) *det *= p == rk ? pivot : -pivot;
+            int width = a[rk].size();
+            a[rk][j] = 1;
+            for(int k = j + 1;k < width;k++) a[rk][k] /= pivot;
+            for(int i = 0;i < n;i++){
+                if(i == rk || a[i][j] == F{}) continue;
+                F v = a[i][j]; a[i][j] = 0;
+                for(int k = j + 1;k < width;k++) a[i][k] -= v * a[rk][k];
+            }
+            if(pos) (*pos)[j] = rk;
+            rk++;
+        }
+        return rk;
+    }
+
+    vector<vector<F>> copy(int extra = 0) const{
+        vector<vector<F>> a(n, vector<F>(m + extra));
+        for(int i = 0;i < n;i++) ranges::copy(arr[i], a[i].begin());
+        return a;
+    }
+public:
+    _matrix(int n = 0, int m = 0){ clear(n, m); }
+    void clear(int n, int m){ // O(nm)
+        this->n = n; this->m = m;
+        arr.assign(n, vector<T>(m));
+    }
+
+    int rows() const{ return n; }
+    int cols() const{ return m; }
+    T& at(int i, int j){ return arr[i][j]; }
+    const T& at(int i, int j) const{ return arr[i][j]; }
+    void set(int i, int j, const T& v){ at(i, j) = v; }
+    void add(int i, int j, const T& v){ at(i, j) += v; }
+
+    static _matrix id(int n){ // O(n^2)
+        _matrix ret(n, n);
+        for(int i = 0;i < n;i++) ret.at(i, i) = 1;
+        return ret;
+    }
+
+    _matrix& operator+=(const _matrix& ot){ // O(nm)
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < m;j++) at(i, j) += ot.at(i, j);
+        }
+        return *this;
+    }
+
+    _matrix& operator-=(const _matrix& ot){ // O(nm)
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < m;j++) at(i, j) -= ot.at(i, j);
+        }
+        return *this;
+    }
+
+    _matrix& operator*=(const _matrix& ot){ return *this = *this * ot; }
+    friend _matrix operator+(_matrix a, const _matrix& b){ a += b; return a; }
+    friend _matrix operator-(_matrix a, const _matrix& b){ a -= b; return a; }
+    friend bool operator==(const _matrix& a, const _matrix& b) = default;
+
+    friend _matrix operator*(const _matrix& a, const _matrix& b){ // O(nmk)
+        _matrix ret(a.n, b.m);
+        for(int i = 0;i < a.n;i++){
+            for(int k = 0;k < a.m;k++){
+                const T& v = a.at(i, k);
+                if(v == T{}) continue;
+                for(int j = 0;j < b.m;j++) ret.at(i, j) += v * b.at(k, j);
+            }
+        }
+        return ret;
+    }
+
+    _matrix pow(u64 k) const{ // O(n^3 log k)
+        _matrix base = *this, ret = id(n);
+        while(k){
+            if(k & 1) ret *= base;
+            k >>= 1;
+            if(k) base *= base;
+        }
+        return ret;
+    }
+
+    _matrix transpose() const{ // O(nm)
+        _matrix ret(m, n);
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < m;j++) ret.at(j, i) = at(i, j);
+        }
+        return ret;
+    }
+
+    int rank(ld eps = 1e-12L) const{ // O(nm min(n, m))
+        auto a = copy();
+        return reduce(a, m, eps);
+    }
+
+    T det(ld eps = 1e-12L) const{ // O(n^3)
+        auto a = copy();
+        F ret = 1;
+        if(reduce(a, m, eps, nullptr, &ret) != n) return T{};
+        if constexpr(signed_integral<T>) return ret.num();
+        else return ret;
+    }
+
+    optional<_matrix<F>> inverse(ld eps = 1e-12L) const{ // O(n^3)
+        auto a = copy(n);
+        for(int i = 0;i < n;i++) a[i][n + i] = 1;
+        if(reduce(a, n, eps) != n) return nullopt;
+        _matrix<F> ret(n, n);
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < n;j++) ret.at(i, j) = a[i][n + j];
+        }
+        return ret;
+    }
+};
+
 // https://github.com/kss418/template/blob/master/docs/Others.md#gauss-jordan-elimination
-template <signed_integral T = i128>
+template <class T = i128>
 class _gauss{
 public:
-    using F = _frac<T>;
+    using F = _frac_t<T>;
+    static_assert(!integral<F>);
     enum class state{ inconsistent, unique, multiple };
     class result{
     private:
@@ -421,32 +567,16 @@ public:
     void set_a(int cy, int cx, const F& v){ arr[cy][cx] = v; } // O(1)
     void set_b(int cy, const F& v){ arr[cy][m] = v; } // O(1)
 
-    void build(bool with_basis = 0){ // O(n * m * min(n, m) + m * free_count) with basis
+    void build(bool with_basis = 0, ld eps = 1e-12L){ // O(n * m * min(n, m) + m * free_count) with basis
         auto tmp = arr;
-        int n = tmp.size(), cy = 0;
+        int n = tmp.size();
         vector <int> pos(m, -1);
-
-        for(int cx = 0;cx < m && cy < n;cx++){
-            int p = cy;
-            while(p < n && !tmp[p][cx].num()) p++;
-            if(p == n) continue;
-
-            swap(tmp[p], tmp[cy]);
-            F pivot = tmp[cy][cx];
-            for(int j = cx;j <= m;j++) tmp[cy][j] /= pivot;
-
-            for(int i = 0;i < n;i++){
-                if(i == cy || !tmp[i][cx].num()) continue;
-                F v = tmp[i][cx];
-                for(int j = cx;j <= m;j++) tmp[i][j] -= v * tmp[cy][j];
-            }
-            pos[cx] = cy++;
-        }
+        int cy = _matrix<T>::reduce(tmp, m, eps, &pos);
 
         ans = {}; ans.rk = cy; ans.value.resize(m);
         ans.status = cy == m ? state::unique : state::multiple;
         for(int i = cy;i < n;i++){
-            if(!tmp[i][m].num()) continue;
+            if(_matrix<T>::zero(tmp[i][m], eps)) continue;
             ans.status = state::inconsistent; break;
         }
         if(!ans.inconsistent()){

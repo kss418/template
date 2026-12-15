@@ -2,7 +2,7 @@
 "frac": {
   "prefix": ">>frac",
   "body": [
-    "// https://github.com/kss418/template/blob/master/docs/Geometry.md#frac",
+    "// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#frac",
     "template <signed_integral T = i128>",
     "class _frac{",
     "    T p, q;",
@@ -43,6 +43,15 @@
     "    T den() const{ return q; }",
     "    ld to_ld() const{ return (ld)p / (ld)q; }",
     "    explicit operator ld() const{ return to_ld(); }",
+    "    _frac abs() const{ return p < 0 ? -*this : *this; }",
+    "    int sign() const{ return (p > 0) - (p < 0); }",
+    "    bool is_integer() const{ return q == 1; }",
+    "    T trunc() const{ return p / q; }",
+    "    T round() const{",
+    "        T r = p % q;",
+    "        if(r < 0) r = -r;",
+    "        return trunc() + (r >= q - r ? sign() : 0);",
+    "    }",
     "    T floor() const{ return p / q - (p % q < 0); }",
     "    T ceil() const{ return p / q + (p % q > 0); }",
     "",
@@ -81,6 +90,6 @@
     "    else return T();",
     "}());"
   ],
-  "description": "Includes _frac_t<T>. Construction and set require integral arguments. Normalized fractions over signed_integral T (default i128), with positive denominators. Use _frac<> for i128 or _frac<int> / _frac<ll> for other integer types. num()/den() read private components; set(p,q) normalizes with q!=0. Supports explicit conversion to ld, floor/ceil/to_ld/inv/unary minus, arithmetic and compound assignment, and integer/fraction comparisons through == and <=>. pow(u64 k) computes nonnegative integer powers by binary exponentiation; 0^0 is 1. Addition/subtraction reduce denominator gcds before multiplication; multiplication/division cross-cancel. Remaining intermediate calculations, including normalization/sign changes and comparison cross products, must fit T."
+  "description": "Normalized fractions over signed integers and _frac_t<T>. Supports arithmetic, comparisons, abs, sign, is_integer, trunc, floor, ceil, round and pow. Intermediate values must fit T."
 }
 }

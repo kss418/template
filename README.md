@@ -22,7 +22,6 @@
   - CCW ([`_ccw`](docs/Geometry.md#ccw))
   - Angle Sort ([`_angle_sort`](docs/Geometry.md#angle-sort))
   - Segment Intersection ([`_li`](docs/Geometry.md#linear-intersection))
-  - Fraction ([`_frac`](docs/Geometry.md#frac))
   - Line Equation/Intersection ([`_line`](docs/Geometry.md#line))
   - Convex Hull ([`_ch`](docs/Geometry.md#convex-hull))
   - Rotating Calipers ([`_rc`](docs/Geometry.md#rotating-calipers))
@@ -61,6 +60,7 @@
   - Prime Tower ([`_pt`](docs/Number_Theory.md#prime-tower))
   - Floor Sum ([`floor_sum::ret`](docs/Number_Theory.md#floor-sum))
   - Quotient ([`_quotient`](docs/Number_Theory.md#quotient))
+  - Fraction ([`_frac`](docs/Number_Theory.md#frac))
 - `Others.cpp`
   - Binary Search ([`_bs`](docs/Others.md#binary-search), [`_fbs`](docs/Others.md#real-binary-search))
   - LCS ([`_lcs`](docs/Others.md#longest-common-subsequence))
@@ -68,6 +68,7 @@
   - Ternary Search ([`_ts`](docs/Others.md#ternary-search), [`_fts`](docs/Others.md#real-ternary-search))
   - Convex Hull Trick ([`_cht`](docs/Others.md#convex-hull-trick))
   - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
+  - Matrix ([`_matrix`](docs/Others.md#matrix))
   - Gauss-Jordan Elimination ([`_gauss`](docs/Others.md#gauss-jordan-elimination))
 - `Segtree.cpp`
   - Segment Tree ([`_seg`](docs/Segtree.md#segment-tree))

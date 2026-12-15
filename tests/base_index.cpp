@@ -21,10 +21,11 @@ namespace numbers_life {
 namespace geometry_life {
 using numbers_life::_mint;
 using numbers_life::_dynamic_mint;
+using numbers_life::_frac_t;
 #include "../Geometry.cpp"
 }
 namespace offline {
-using geometry_life::_frac;
+using numbers_life::_frac_t;
 #include "../Others.cpp"
 }
 using namespace std;
@@ -492,6 +493,16 @@ void check_uf_value_api(bool base){
 }
 
 void check_weighted_uf(bool base){
+    using F=numbers_life::_frac<>;
+    sets::_wuf<F> rational(base+3,base);
+    rational.merge(base,base+1,F(1,2));
+    rational.merge(base+1,base+2,F(1,3));
+    CHECK(rational.diff(base,base+2).get_value()==F(5,6));
+    CHECK(rational.diff(base+2,base).get_value()==F(-5,6));
+    CHECK(rational.diff(base,base+3).disconnected());
+    rational.merge(base,base+2,F(5,6));CHECK(!rational.diff(base,base+2).inconsistent());
+    rational.merge(base,base+2,F(4,5));CHECK(rational.diff(base,base+1).inconsistent());
+    rational.clear(base+3,base);CHECK(rational.diff(base,base+1).disconnected());
     const int first=base,n=base+7;
     sets::_wuf w(n,base);
     vector<vector<pair<int,long long>>> edges(n+1);
@@ -961,7 +972,7 @@ void check_mcmf_oracle(bool base){
 
 template<class T>
 void check_fraction_paths(bool base){
-    using F=geometry_life::_frac<T>;
+    using F=numbers_life::_frac<T>;
     int s=base,a=s+1,t=s+2,u=s+3;
     struct frac_policy{
         using dist=F;

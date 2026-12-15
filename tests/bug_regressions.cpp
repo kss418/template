@@ -14,6 +14,7 @@ using numeric_templates::_crt;
 namespace geometry {
 using numeric_templates::_mint;
 using numeric_templates::_dynamic_mint;
+using numeric_templates::_frac_t;
 #include "../Geometry.cpp"
 }
 namespace automata {
@@ -23,7 +24,7 @@ namespace strings {
 #include "../String.cpp"
 }
 namespace offline {
-using geometry::_frac;
+using numeric_templates::_frac_t;
 #include "../Others.cpp"
 }
 namespace graph_sets {
@@ -391,7 +392,7 @@ void check_rc_precision_and_ties(){
         d.make(input);d.build();
         CHECK(d.idx()==ids && d.dist2()==max(wide(0),mx));
     }
-    using F=geometry::_frac<>;
+    using F=numeric_templates::_frac<>;
     vector<geometry::_vec<F>> v{{0,0},{F(1,2),0},{0,F(1,3)},{F(1,2),F(1,3)},{0,0}};
     geometry::_rc<F> fractional(v);fractional.build();
     CHECK(fractional.idx()==make_pair(0,3));
@@ -439,7 +440,7 @@ void check_ch_api(){
     hull.clear();CHECK(hull.add(-2,7)==0);hull.build();CHECK(h.ret()==vector<point>({{-2,7}}) && h.idx()[0]==0);
     hull.make(span<const point>{});hull.build();CHECK(h.ret().empty() && h.idx().empty());
     CHECK(hull.add(point{9,8})==0);hull.build();CHECK(h.ret()==vector<point>({{9,8}}) && h.idx()[0]==0);
-    using F=geometry::_frac<>;
+    using F=numeric_templates::_frac<>;
     using G=geometry::_ch<F>;
     vector<G::point> points{{0,0},{F(1,2),0},{1,0},{0,F(1,3)},{0,0}};
     G fractional(points);fractional.build();
@@ -2131,7 +2132,7 @@ void check_line_same(){
     using P = pair<__int128_t,__int128_t>;
     geometry::_line<> v(P{0,0}, P{0,1}), h(P{0,0}, P{1,0});
     CHECK(!v.same(h)); CHECK(!h.same(v));
-    using frac=geometry::_frac<>;using wide=__int128_t;
+    using frac=numeric_templates::_frac<>;using wide=__int128_t;
     static_assert(!line_public_storage<geometry::_line<>>);
     static_assert(same_as<decltype(as_const(h).slope()),const frac&> && same_as<decltype(as_const(h).intercept()),const frac&>);
     static_assert(same_as<decltype(as_const(v).vertical_x()),const wide&> && same_as<decltype(as_const(h).is_vertical()),bool>);
@@ -2173,7 +2174,7 @@ void check_line_same(){
 
 template<signed_integral T>
 void check_line_extended_type(){
-    using line=geometry::_line<T>;using frac=geometry::_frac<T>;using point=pair<T,T>;using wide=__int128_t;
+    using line=geometry::_line<T>;using frac=numeric_templates::_frac<T>;using point=pair<T,T>;using wide=__int128_t;
     using kind=typename line::relation_type;
     static_assert(same_as<decltype(&line::intersect),optional<geometry::_vec<frac>>(line::*)(const line&)const>);
     static_assert(!line_public_storage<line>);
@@ -2258,7 +2259,7 @@ void check_line_extended_type(){
 
 void check_line_extended(){
     static_assert(same_as<geometry::_line<>,geometry::_line<__int128_t>>);
-    using F=geometry::_frac<>;using L=geometry::_line<F>;using P=L::point;
+    using F=numeric_templates::_frac<>;using L=geometry::_line<F>;using P=L::point;
     static_assert(same_as<L::exact,P> && same_as<L::frac,F>);
     const L a({F(1,2),0},{1,F(3,2)}),b=L::vertical(F(3,4));
     CHECK(a.slope()==3 && a.intercept()==F(-3,2) && a.direction()==P(1,3));
@@ -3155,6 +3156,74 @@ void check_real_ternary_search_large_bounds(){
 template<class T>
 concept frac_public_parts=requires(T& value){value.p;value.q;};
 
+void check_matrix(){
+    using offline::_matrix;
+    using offline::_gauss;
+    using M=numeric_templates::_mint<7>;
+    using F=numeric_templates::_frac<>;
+    static_assert(same_as<_gauss<long long>::F,numeric_templates::_frac<long long>>);
+    static_assert(same_as<_gauss<F>::F,F> && same_as<_gauss<M>::F,M>);
+    _matrix<> a(2,3),b(3,2);
+    a.set(0,1,2);a.add(0,1,3);a.at(1,0)=-1;
+    b.set(1,0,2);b.set(0,1,4);
+    CHECK(a.rank()==2 && a.transpose().transpose()==a);
+    CHECK((a*b).at(0,0)==10 && (a*b).at(1,1)==-4);
+    CHECK(a+a-a==a);a*=b;CHECK(a.rows()==2 && a.cols()==2 && a.det()==-40);
+    CHECK(a.inverse()->at(0,0)==numeric_templates::_frac<long long>(1,10));
+    a.clear(2,2);a.set(0,0,1);a.set(0,1,1);a.set(1,0,1);
+    CHECK(a.pow(0)==_matrix<>::id(2) && a.pow(10).at(0,1)==55);
+    a*=a;CHECK(a.at(0,0)==2 && a.det()==1);
+    _matrix<> empty;
+    CHECK(empty.rank()==0 && empty.det()==1 && empty.inverse().has_value());
+    CHECK(_matrix<>(0,3).transpose().rows()==3 && _matrix<>(3,0).rank()==0);
+    _matrix<M> mod(2,2);
+    mod.set(0,1,2);mod.set(1,0,3);mod.set(1,1,1);
+    CHECK(mod.det()==1 && mod.rank()==2 && mod*mod.inverse().value()==_matrix<M>::id(2));
+    _matrix<long double> real(2,2);
+    real.set(0,0,1e-18L);real.set(0,1,1);real.set(1,0,1);real.set(1,1,1);
+    CHECK(fabsl(real.det()+1)<1e-15L && real.rank()==2);
+    auto product=real*real.inverse().value();
+    CHECK(fabsl(product.at(0,0)-1)<1e-15L && fabsl(product.at(1,0))<1e-15L);
+    real.clear(1,1);real.set(0,0,1e-14L);
+    CHECK(!real.inverse() && real.rank(0)==1 && real.inverse(0).has_value());
+    _gauss<long double> g(2,2);
+    g.set_a(0,0,1e-18L);g.set_a(0,1,1);g.set_b(0,3);
+    g.set_a(1,0,1);g.set_a(1,1,1);g.set_b(1,5);g.build();
+    CHECK(g.ret().unique() && fabsl(g.ret().get_value()[0]-2)<1e-14L);
+    g.clear(1,1);g.set_b(0,1e-14L);g.build();CHECK(g.ret().multiple());
+    g.build(false,0);CHECK(g.ret().inconsistent());
+    _gauss<M> h(2,2);
+    h.set_a(0,0,2);h.set_a(0,1,1);h.set_b(0,1);
+    h.set_a(1,0,4);h.set_a(1,1,2);h.set_b(1,2);h.build(true);
+    CHECK(h.ret().multiple() && h.ret().get_value()[0]==4);
+    CHECK(h.ret().get_basis()==vector<vector<M>>({{3,1}}));
+    h.set_b(1,3);h.build();CHECK(h.ret().inconsistent());
+    mt19937 rng(9321);
+    for(int trial=0;trial<300;trial++){
+        _matrix<F> mat(3,3);
+        _gauss<F> solver(3,3);
+        for(int i=0;i<3;i++){
+            for(int j=0;j<3;j++){
+                mat.set(i,j,F(int(rng()%7)-3,1+rng()%3));
+                solver.set_a(i,j,mat.at(i,j));
+            }
+            solver.set_b(i,i==0);
+        }
+        F det=0;
+        for(int j=0;j<3;j++){
+            int k=(j+1)%3,l=(j+2)%3;
+            det+=mat.at(0,j)*(mat.at(1,k)*mat.at(2,l)-mat.at(1,l)*mat.at(2,k));
+        }
+        auto inv=mat.inverse();solver.build(true);
+        CHECK(mat.det()==det && inv.has_value()==(det!=0));
+        CHECK(mat.rank()==solver.ret().rank() && solver.ret().unique()==inv.has_value());
+        if(inv){
+            CHECK(mat * (*inv)==_matrix<F>::id(3));
+            for(int i=0;i<3;i++)CHECK(inv->at(i,0)==solver.ret().get_value()[i]);
+        }
+    }
+}
+
 void check_gauss(){
     using solver = offline::_gauss<>;
     static_assert(!public_solver_result<solver::result>);
@@ -3218,7 +3287,7 @@ concept vec_reducible=requires(const V& a){ { a.reduce() } -> same_as<V>; };
 void check_vec(){
     using V=geometry::_vec<>;
     using R=geometry::_vec<long double>;
-    using F=geometry::_frac<>;
+    using F=numeric_templates::_frac<>;
     using Q=geometry::_vec<F>;
     static_assert(three_way_comparable<V,strong_ordering> && three_way_comparable<Q,strong_ordering>);
     auto check_order=[]<class Point>(Point a,Point b,Point c){
@@ -3318,7 +3387,7 @@ void check_circle(){
     CHECK(pts.size()==2 && pts[0]==V(5,0) && pts[1]==V(-5,0));
     check_circle_type<__int128_t>();
     check_circle_type<long double>();
-    using F=geometry::_frac<>;
+    using F=numeric_templates::_frac<>;
     check_circle_type<F>();
     const geometry::_circle<F> c(F(1,2),0,F(1,2));
     CHECK(c.contains({1,0}) && !c.contains({F(11,10),0}));
@@ -3371,8 +3440,8 @@ void check_segment_type(){
 
 void check_segment(){
     using S=geometry::_segment<>;using F=S::frac;using Q=geometry::_segment<F>;using P=Q::point;
-    static_assert(same_as<S::frac,geometry::_frac<>> && same_as<Q::frac,F>);
-    static_assert(same_as<geometry::_frac_t<__int128_t>,F> && same_as<geometry::_frac_t<F>,F>);
+    static_assert(same_as<S::frac,numeric_templates::_frac<>> && same_as<Q::frac,F>);
+    static_assert(same_as<numeric_templates::_frac_t<__int128_t>,F> && same_as<numeric_templates::_frac_t<F>,F>);
     const S diag({2,2},{0,0});
     const P mid(F(1,2),F(1,2));
     CHECK(mid.in_box(diag.start(),diag.end()) && diag.contains(mid));
@@ -3391,7 +3460,7 @@ void check_segment(){
     CHECK(wide.intersects(tall) && wide.relation(tall)==S::kind::cross && wide.dist2(tall)==0);
     CHECK(!S({LLONG_MIN,0},{LLONG_MIN+1,0}).contains({LLONG_MAX,0}));
     const geometry::_segment<long long> small({0,0},{2,1});
-    CHECK(small.dist2({1,0})==geometry::_frac<long long>(1,5));
+    CHECK(small.dist2({1,0})==numeric_templates::_frac<long long>(1,5));
     const S axis({0,0},{2,0}),parallel({0,3},{2,3});
     CHECK(axis.dist({1,3})==3 && axis.dist2({1,3})==9);
     CHECK(axis.dist(parallel)==3 && axis.dist2(parallel)==9);
@@ -3453,11 +3522,11 @@ void check_polygon_normalize(){
 
 void check_polygon(){
     check_polygon_normalize<__int128_t>();
-    check_polygon_normalize<geometry::_frac<>>();
+    check_polygon_normalize<numeric_templates::_frac<>>();
     using G=geometry::_polygon<>;using F=G::frac;using P=G::point;using L=G::location;
     using Q=geometry::_polygon<F>;using R=Q::point;
     static_assert(same_as<P,geometry::_vec<__int128_t>> && same_as<R,geometry::_vec<F>>);
-    static_assert(same_as<geometry::_polygon<long long>::frac,geometry::_frac<long long>>);
+    static_assert(same_as<geometry::_polygon<long long>::frac,numeric_templates::_frac<long long>>);
     static_assert(same_as<decltype(G().area2()),__int128_t> && same_as<decltype(Q().area2()),F>);
     static_assert(same_as<decltype(G().area()),F> && same_as<decltype(Q().area()),F>);
     static_assert(same_as<decltype(G().centroid()),optional<R>> && same_as<decltype(Q().centroid()),optional<R>>);
@@ -3524,7 +3593,7 @@ template<class F,class A,class B>
 concept frac_settable=requires(F& f,A a,B b){f.set(a,b);};
 
 void check_frac_api(){
-    using frac=geometry::_frac<>;using wide=__int128_t;
+    using frac=numeric_templates::_frac<>;using wide=__int128_t;
     static_assert(!frac_public_parts<frac>);
     static_assert(same_as<decltype(declval<const frac&>().num()),wide> && same_as<decltype(declval<const frac&>().den()),wide>);
     static_assert(same_as<decltype(declval<frac&>()+=declval<const frac&>()),frac&>);
@@ -3558,11 +3627,11 @@ void check_frac_api(){
 }
 
 template<class T>
-concept frac_integer=requires{typename geometry::_frac<T>;};
+concept frac_integer=requires{typename numeric_templates::_frac<T>;};
 
 template<signed_integral T>
 void check_frac_type(){
-    using frac=geometry::_frac<T>;using wide=__int128_t;
+    using frac=numeric_templates::_frac<T>;using wide=__int128_t;
     static_assert(convertible_to<int,frac> && constructible_from<frac,unsigned,long long>);
     static_assert(!constructible_from<frac,double> && !constructible_from<frac,int,long double> && !constructible_from<frac,float,int>);
     static_assert(!frac_settable<frac,int,double> && !frac_settable<frac,long double,int>);
@@ -3589,7 +3658,10 @@ void check_frac_type(){
     auto verify=[&](const frac& v,wide num,wide den){canonical(v);CHECK(v.num()*den==num*v.den());};
     vector<frac> values;
     for(long long p=-8;p<=8;++p)for(long long q=-4;q<=4;++q)if(q){
-        frac v(p,q);verify(v,p,q);CHECK(v.floor()==(wide)floorl((long double)p/q));CHECK(v.ceil()==(wide)ceill((long double)p/q));
+        frac v(p,q);
+        CHECK(v.sign()==((v.num()>0)-(v.num()<0)) && v.abs()==(v<0?-v:v));
+        CHECK(v.is_integer()==(p%q==0) && v.trunc()==p/q && v.round()==roundl((long double)p/q));
+        verify(v,p,q);CHECK(v.floor()==(wide)floorl((long double)p/q));CHECK(v.ceil()==(wide)ceill((long double)p/q));
         CHECK(static_cast<long double>(v)==v.to_ld());
         CHECK(fabsl(v.to_ld()-(long double)p/q)<1e-15L);
         CHECK(!v.num() || v.inv().inv()==v);
@@ -3618,13 +3690,13 @@ void check_frac_type(){
 void check_frac_arithmetic(){
     static_assert(frac_integer<int> && frac_integer<long long> && frac_integer<__int128_t>);
     static_assert(!frac_integer<unsigned> && !frac_integer<bool> && !frac_integer<double>);
-    static_assert(same_as<geometry::_frac<>,geometry::_frac<__int128_t>>);
+    static_assert(same_as<numeric_templates::_frac<>,numeric_templates::_frac<__int128_t>>);
     check_frac_type<int>();check_frac_type<long long>();check_frac_type<__int128_t>();
 }
 
 template<signed_integral T>
 void check_frac_pow_type(){
-    using frac=geometry::_frac<T>;using wide=__int128_t;
+    using frac=numeric_templates::_frac<T>;using wide=__int128_t;
     static_assert(same_as<decltype(&frac::pow),frac(frac::*)(uint64_t)const>);
     const frac a(2,3);
     CHECK(a.pow(3)==frac(8,27) && a.pow(2)==frac(4,9));CHECK(a==frac(2,3));
@@ -3678,7 +3750,7 @@ void check_angle_polygon(){
 }
 
 void check_angle_sort_api(){
-    using F=geometry::_frac<>;using Q=geometry::_vec<F>;
+    using F=numeric_templates::_frac<>;using Q=geometry::_vec<F>;
     check_angle_polygon<__int128_t>();check_angle_polygon<F>();
     const Q center(F(21,2),F(-5,2));
     vector<Q> corners{{11,-2},{10,-3},{10,-2},{11,-3}};
@@ -4043,7 +4115,7 @@ void check_vec_dot(){
 
 void check_polygon_area_translated(){
     using G=geometry::_polygon<>;
-    using F=geometry::_frac<>;
+    using F=numeric_templates::_frac<>;
     geometry::_polygon<F> q;
     CHECK(q.area_ld()==0);
     q.add(0,0);q.add(F(1,2),0);CHECK(q.area_ld()==0);
@@ -4163,7 +4235,7 @@ int main(){
     int failures = 0;
     for(auto [name, test] : vector<pair<string,void(*)()>>{
         {"vec",check_vec},{"circle",check_circle},{"segment",check_segment},{"polygon",check_polygon},
-        {"gauss",check_gauss},
+        {"matrix",check_matrix},{"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
         {"catalan",check_catalan},

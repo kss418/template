@@ -259,9 +259,44 @@ assert(pbs.get_result()[a] == 3); // 1 + 2 + 3에서 처음 도달
 assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 ```
 
+## Matrix
+
+`_matrix<T = ll>`은 0번부터 시작하는 `n × m` 행렬이다. 스니펫은 `>>frac` 다음에 `>>matrix`를 넣는다. [소스](../Others.cpp#L383) · [VS Code 스니펫 `>>matrix`](../snippets/matrix.code-snippets)
+
+### Matrix API
+
+소거에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
+
+| 함수 | 동작 | 산술 연산 수 |
+| --- | --- | --- |
+| `_matrix(int n = 0, int m = 0)`, `clear(int n, int m)` | 모든 원소를 0으로 초기화한다. | `O(nm)` |
+| `rows()`, `cols()` | 행 수와 열 수를 각각 반환한다. | `O(1)` |
+| `at(int i, int j)` | 원소의 참조를 반환한다. | `O(1)` |
+| `set(int i, int j, const T& v)`, `add(int i, int j, const T& v)` | 원소를 `v`로 바꾸거나 `v`를 더한다. | `O(1)` |
+| `id(int n)` | `n`차 단위행렬을 반환한다. | `O(n²)` |
+| `+`, `-`, `+=`, `-=`, `==` | 같은 크기의 행렬을 더하거나 빼거나 비교한다. | `O(nm)` |
+| `*`, `*=` | 오른쪽의 `m × k` 행렬을 곱한다. | `O(nmk)` |
+| `pow(u64 k)` | 정사각 행렬의 `k`제곱을 반환한다. 0제곱은 단위행렬이다. | `O(n³ log k)` |
+| `transpose()` | 전치행렬을 반환한다. | `O(nm)` |
+| `rank(ld eps = 1e-12L)` | 랭크를 `int`로 반환한다. | `O(nm · min(n, m))` |
+| `det(ld eps = 1e-12L)` | 정사각 행렬의 행렬식을 `T`로 반환한다. | `O(n³)` |
+| `inverse(ld eps = 1e-12L)` | 정사각 행렬의 역행렬을 `optional<_matrix<F>>`로 반환한다. 역행렬이 없으면 `nullopt`다. | `O(n³)` |
+
+### 사용 예시
+
+```cpp
+_matrix<> a(2, 2);
+a.set(0, 0, 2); a.set(0, 1, 1);
+a.set(1, 1, 3);
+assert(a.det() == 6 && a.rank() == 2);
+
+auto inv = a.inverse(); // 정수 행렬의 역행렬은 분수로 받는다.
+assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
+```
+
 ## Gauss-Jordan Elimination
 
-`_gauss<T>`는 연립일차방정식의 해를 분수로 계산한다. `T`는 부호 있는 정수 타입이며 기본값은 `i128`이다. VS Code에서는 `>>frac`를 먼저 삽입한다. [소스](../Others.cpp#L382) · [분수 연산](Geometry.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+`_gauss<T>`는 연립일차방정식의 해를 구한다. 기본값 `i128`은 분수로 계산한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Others.cpp#L528) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
 
 ### Gauss API
 
@@ -272,10 +307,10 @@ assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
 | `_gauss(n, m)`, `clear(n, m)` | 크기를 설정하고 계수와 우변을 0으로 초기화한다. |
 | `make(span<const span<const F>> v)` | 확대행렬을 복사한다. 모든 행은 같은 길이이며 우변 열을 포함해야 한다. 빈 입력은 방정식과 미지수를 모두 0개로 설정한다. |
 | `set_a(cy, cx, v)`, `set_b(cy, v)` | 계수 또는 우변을 바꾼다. |
-| `build(bool with_basis = 0)` | 입력을 보존하고 `O(nm · min(n, m))`회의 분수 연산으로 소거한다. `true`이면 영공간 기저를 만드는 데 시간과 공간이 각각 `O(m · free_count())` 추가된다. |
+| `build(bool with_basis = 0, ld eps = 1e-12L)` | 입력을 보존하고 `O(nm · min(n, m))`회의 산술 연산으로 소거한다. `true`이면 영공간 기저를 만드는 데 시간과 공간이 각각 `O(m · free_count())` 추가된다. |
 | `ret()` | 마지막 계산 결과를 `const result&`로 반환한다. 입력을 바꾼 뒤에는 다시 `build()`를 호출한다. |
 
-`F`는 `_frac<T>`의 별칭이다. 중간 분수 연산 결과도 `T`의 범위에 들어야 한다.
+`F = _frac_t<T>`이며 [Matrix](#matrix)와 같은 자료형과 피벗 기준을 사용한다. 실수에서는 소거 후 계수가 모두 0인 행의 우변도 절댓값이 `eps` 이하면 0으로 본다.
 
 ### Result API
 
@@ -310,4 +345,11 @@ const auto& ans = g.ret();
 assert(ans.multiple() && ans.rank() == 1 && ans.free_count() == 1);
 const auto& v = ans.get_basis()[0];
 assert(v[0] == -2 && v[1] == 1); // 모든 해는 (5, 0) + t * (-2, 1)
+```
+
+```cpp
+_gauss<_mint<7>> g(1, 1); // >>mint 필요
+g.set_a(0, 0, 2); g.set_b(0, 1);
+g.build();
+assert(g.ret().get_value()[0] == 4); // 2 × 4 ≡ 1 (mod 7)
 ```

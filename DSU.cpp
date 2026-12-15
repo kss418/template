@@ -108,54 +108,56 @@ public:
 };
 
 // https://github.com/kss418/template/blob/master/docs/DSU.md#weighted-uf
+template <class T = ll>
 class _wuf{
 private:
+    using wide = conditional_t<signed_integral<T>, i128, T>;
     bool base;
     vector<int> p;
-    vector<ll> d;
+    vector<T> d;
     vector<char> dis; int n, cc;
 public:
     enum class state{ disconnected, inconsistent, known };
     class result{
     private:
         state status;
-        ll value;
+        T value;
     public:
-        result(state status = state::disconnected, ll value = 0) : status(status), value(value){} // O(1)
+        result(state status = state::disconnected, T value = T{}) : status(status), value(value){} // O(1)
         bool disconnected() const{ return status == state::disconnected; } // O(1)
         bool inconsistent() const{ return status == state::inconsistent; } // O(1)
-        ll get_value() const{ return value; } // O(1)
+        T get_value() const{ return value; } // O(1)
     };
 
     _wuf(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     void clear(int n, bool base = 1){ // O(n)
         this->n = n; this->base = base; cc = n - base + 1;
-        p.assign(n + 1, -1); d.assign(n + 1, 0); dis.assign(n + 1, 0);
+        p.assign(n + 1, -1); d.assign(n + 1, T{}); dis.assign(n + 1, 0);
     }
 
-    pair<int, ll> find(int num){ // O(alpha(n)) amortized
-        if(p[num] < 0) return {num, 0ll};
+    pair<int, T> find(int num){ // O(alpha(n)) amortized
+        if(p[num] < 0) return {num, T{}};
         auto [pa, diff] = find(p[num]);
         p[num] = pa; d[num] += diff;
         return {p[num], d[num]};
     }
 
-    void merge(int a, int b, ll c){ // O(alpha(n)) amortized
+    void merge(int a, int b, T c){ // O(alpha(n)) amortized
         auto [pa, da] = find(a);
         auto [pb, db] = find(b);
-        if(pa == pb){ dis[pb] |= ((i128)db - da != c); return; }
-        i128 delta = (i128)db - da - c;
+        if(pa == pb){ dis[pb] |= (wide(db) - da != c); return; }
+        wide delta = wide(db) - da - c;
         if(p[pa] < p[pb]){ swap(pa, pb); delta = -delta; }
-        p[pb] += p[pa]; p[pa] = pb; d[pa] = (ll)delta;
+        p[pb] += p[pa]; p[pa] = pb; d[pa] = T(delta);
         dis[pb] |= dis[pa]; cc--;
     }
 
     result diff(int a, int b){ // O(alpha(n)) amortized
         auto [pa, da] = find(a);
         auto [pb, db] = find(b);
-        if(pa != pb) return {state::disconnected, 0};
-        if(dis[pa]) return {state::inconsistent, 0};
-        return {state::known, db - da};
+        if(pa != pb) return {state::disconnected, T{}};
+        if(dis[pa]) return {state::inconsistent, T{}};
+        return {state::known, T(db - da)};
     }
 
     bool same(int a, int b){ return find(a).x == find(b).x; } // O(alpha(n)) amortized

@@ -848,3 +848,91 @@ namespace _quotient{
         }
     }
 }
+
+// https://github.com/kss418/template/blob/master/docs/Number_Theory.md#frac
+template <signed_integral T = i128>
+class _frac{
+    T p, q;
+    template <bool Add, class F>
+    _frac& calc(const _frac& a, const F& f){
+        T r = a.p, s = a.q; f(r, s);
+        if constexpr(Add){
+            T g = gcd(q, s);
+            T num = p * (s / g) + r * (q / g);
+            T h = gcd(num, g);
+            q = (q / g) * (s / h);
+            p = num / h;
+        }
+        else{
+            T g = gcd(p, s);
+            T h = gcd(r, q);
+            p = (p / g) * (r / h);
+            q = (q / h) * (s / g);
+            if(q < 0){ p = -p; q = -q; }
+        }
+        return *this;
+    }
+public:
+    template <integral A = T, integral B = T>
+    _frac(A p = 0, B q = 1){ set(p, q); }
+
+    template <integral A, integral B>
+    void set(A a, B b){
+        T p = a, q = b;
+        assert(q);
+        if(q < 0){ p = -p; q = -q; }
+        if(!p){ this->p = 0; this->q = 1; return; }
+        T g = gcd(p, q);
+        this->p = p / g; this->q = q / g;
+    }
+
+    T num() const{ return p; }
+    T den() const{ return q; }
+    ld to_ld() const{ return (ld)p / (ld)q; }
+    explicit operator ld() const{ return to_ld(); }
+    _frac abs() const{ return p < 0 ? -*this : *this; }
+    int sign() const{ return (p > 0) - (p < 0); }
+    bool is_integer() const{ return q == 1; }
+    T trunc() const{ return p / q; }
+    T round() const{
+        T r = p % q;
+        if(r < 0) r = -r;
+        return trunc() + (r >= q - r ? sign() : 0);
+    }
+    T floor() const{ return p / q - (p % q < 0); }
+    T ceil() const{ return p / q + (p % q > 0); }
+
+    _frac operator-() const{ return _frac(-p, q); }
+    _frac inv() const{ assert(p != 0); return _frac(q, p); }
+    _frac pow(u64 k) const{ // O(log k)
+        _frac ret(1), a = *this;
+        while(k){
+            if(k & 1) ret *= a;
+            k >>= 1;
+            if(k) a *= a;
+        }
+        return ret;
+    }
+
+    _frac& operator+=(const _frac& a){ return calc<true>(a, [](T&, T&){}); }
+    _frac& operator-=(const _frac& a){ return calc<true>(a, [](T& p, T&){ p = -p; }); }
+    _frac& operator*=(const _frac& a){ return calc<false>(a, [](T&, T&){}); }
+    _frac& operator/=(const _frac& a){
+        assert(a.p != 0);
+        return calc<false>(a, [](T& p, T& q){ swap(p, q); });
+    }
+
+    friend bool operator==(const _frac& a, const _frac& b) = default;
+    friend auto operator<=>(const _frac& a, const _frac& b){ return a.p * b.q <=> b.p * a.q; }
+
+    friend _frac operator+(_frac a, const _frac& b){ return a += b; }
+    friend _frac operator-(_frac a, const _frac& b){ return a -= b; }
+    friend _frac operator*(_frac a, const _frac& b){ return a *= b; }
+    friend _frac operator/(_frac a, const _frac& b){ return a /= b; }
+};
+
+template <class T>
+using _frac_t = decltype([]{
+    if constexpr(signed_integral<T>) return _frac<T>();
+    else return T();
+}());
