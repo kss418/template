@@ -2,7 +2,7 @@
 "gf2": {
   "prefix": ">>gf2",
   "body": [
-    "// https://github.com/kss418/template/blob/master/docs/Geometry.md#gf2",
+    "// https://github.com/kss418/template/blob/master/docs/Others.md#gf2",
     "template <size_t m>",
     "class _gf2{ // 0-based index",
     "public:",
@@ -27,13 +27,16 @@
     "    result ans{};",
     "public:",
     "    _gf2(int n = 0) : bs(n){}",
+    "    void clear(){ for(auto& i : bs) i.reset(); ans = {}; } // O(nB)",
+    "    void clear(int n){ bs.assign(n, {}); ans = {}; } // O(nB)",
+    "    void make(span<const bitset<m + 1>> v){ bs.assign(v.begin(), v.end()); ans = {}; } // O(nB)",
+    "",
     "    int rows() const{ return bs.size(); } // O(1)",
+    "    int cols() const{ return m; } // O(1)",
     "    const bitset <m + 1>& get_row(int cy) const{ return bs[cy]; } // O(1)",
     "    void set_row(int cy, const bitset <m + 1>& v){ bs[cy] = v; }",
     "    void set_a(int cy, int cx, bool v){ bs[cy][cx] = v; }",
     "    void set_b(int cy, bool v){ bs[cy][m] = v; }",
-    "    void clear(){ for(auto& i : bs) i.reset(); }",
-    "    void clear(int n){ bs.assign(n, {}); }",
     "",
     "    void build(bool with_basis = 0){",
     "        int n = bs.size();",
@@ -78,6 +81,6 @@
     "    const result& ret() const{ return ans; } // O(1)",
     "};"
   ],
-  "description": "GF(2) linear system with m compile-time variables and zero-based row/column indices. rows() returns the equation count. set_row/get_row write/read an augmented bitset<m+1> row; coefficient bits are [0,m) and bit m is the RHS. get_row returns a const reference. clear() zeros rows without changing their count; clear(n) replaces input with n zero rows. Call build() after input changes, then ret() reads cached status/rank/free count and a solution with free variables zero when consistent. build(true) additionally caches a nullspace basis in ret().get_basis(), one vector per free column in ascending column order, independent of the RHS even when inconsistent. Basic build() leaves the basis empty. Basis vectors span ker(A); when consistent, every solution is get_value() XOR a basis combination. Basis construction adds O(m*(1+m-rank)) scalar work and O((m-rank)*ceil(m/word_bits)) words of storage."
+  "description": "Standalone bitset GF(2) solver. Load augmented rows with make or set_row (bit m is RHS). build(true) also computes a nullspace basis. Read the solution via ret()."
 }
 }

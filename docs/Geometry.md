@@ -128,7 +128,7 @@ assert(_li::intersect(a, point).touches());
 
 ## Convex Hull
 
-`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L955) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L879) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -297,7 +297,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L1018) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L942) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -329,66 +329,11 @@ assert(rc.ret() == make_pair(points[0], points[3]));
 assert(rc.dist2() == 25 && rc.dist() == 5);
 ```
 
-## GF2
-
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L394) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
-
-### GF2 API
-
-확대 행렬의 각 행은 `bitset<m + 1>`이다. 비트 `0`부터 `m - 1`까지는 각 변수의 계수이고 비트 `m`은 우변이다. `n`은 음이 아닌 정수이고 `m = 0`과 `n = 0`도 허용한다. `build()`는 보존된 입력으로 매번 결과를 다시 계산한다. 처음 결과를 읽을 때와 입력을 바꾼 뒤에는 `ret()`보다 먼저 `build()`를 호출한다.
-
-시간 복잡도에서 `w`는 비트셋의 워드 크기, `B = ceil((m + 1) / w)`는 한 행의 워드 수, `r = rank(A)`, `f = m - r`이다.
-
-| 함수 | 동작 | 시간 |
-| --- | --- | --- |
-| `_gf2(int n = 0)` | 0으로 채운 방정식 `n`개를 만든다. | `O(nB)` |
-| `rows()` | 방정식 개수 `n`을 `int`로 반환한다. | `O(1)` |
-| `get_row(int cy)` | 입력 행 `cy`를 const 참조로 반환한다. | `O(1)` |
-| `set_row(int cy, const bitset<m + 1>& v)` | 행 `cy`의 계수와 우변을 한꺼번에 바꾼다. | `O(B)` |
-| `set_a(int cy, int cx, bool v)` | 행 `cy`의 변수 `cx` 계수를 바꾼다. | `O(1)` |
-| `set_b(int cy, bool v)` | 행 `cy`의 우변을 바꾼다. | `O(1)` |
-| `clear()` | 행 수를 유지하고 모든 행을 0으로 채운다. | `O(nB)` |
-| `clear(int n)` | 입력을 0으로 채운 `n`개 행으로 교체한다. | `O(nB)` |
-| `build(bool with_basis = 0)` | 입력의 복사본을 소거해 결과를 저장한다. `true`이면 영공간 기저도 저장한다. | 기본 `O(n + m + n(m + rB))`, 기저 생성에 `O(mf)` 추가 |
-| `ret()` | 마지막으로 계산한 결과를 `const result&`로 반환한다. | `O(1)` |
-
-### Result API
-
-| 함수 | 동작 |
-| --- | --- |
-| `inconsistent()` | 해가 없으면 `true`다. |
-| `unique()` | 해가 정확히 하나면 `true`다. |
-| `multiple()` | 해가 여러 개면 `true`다. |
-| `rank()` | 해의 유무와 관계없이 계수 행렬 `A`의 랭크를 `int`로 반환한다. |
-| `free_count()` | 자유 변수의 개수 `m - rank()`를 `int`로 반환한다. |
-| `get_value()` | 해가 있으면 모든 자유 변수를 0으로 놓은 해를 얻는다. 해가 없으면 모든 비트가 0이다. 비트 `i`는 변수 `i`에 대응한다. |
-| `get_basis()` | `build(true)`로 만든 `ker(A)`의 기저를 얻는다. 자유 변수의 열 번호가 작은 순서이며, 벡터마다 해당 자유 변수만 1이고 나머지 자유 변수는 0이다. 기본 `build()`의 기저는 빈 벡터다. |
-
-조회 함수는 모두 `O(1)`이다. `get_value()`와 `get_basis()`는 const 참조를 반환한다. 기저는 우변과 무관하므로 해가 없는 경우에도 `build(true)`로 얻을 수 있다. 해가 있으면 `get_value()`에 기저의 임의 부분집합을 XOR해서 모든 해를 만들 수 있다. 기저를 저장하는 데 `O(f · ceil(m / w))`워드가 든다.
-
-### 사용 예시
-
-```cpp
-_gf2<3> system(2);
-system.set_row(0, bitset<4>(0b1111)); // v[0] XOR v[1] XOR v[2] = 1
-system.build(true);
-
-const auto& answer = system.ret();
-assert(answer.multiple() && answer.rank() == 1 && answer.free_count() == 2);
-assert(answer.get_value() == bitset<3>(0b001));
-assert((answer.get_basis() == vector<bitset<3>>{0b011, 0b101}));
-assert((answer.get_value() ^ answer.get_basis()[0]) == bitset<3>(0b010));
-
-system.set_row(1, bitset<4>(0b0111)); // 같은 좌변이 0이라는 조건 추가
-system.build(true);
-assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
-```
-
 <a name="xor_basis"></a>
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L470) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L394) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -498,7 +443,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L554) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L478) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -538,7 +483,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L656) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L580) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `point`는 입력 좌표 `_vec<T>`, `exact`는 분수 좌표 `_vec<frac>`이다. 기본값 `_segment<>`는 `i128` 좌표를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, 분수 좌표 `_segment<_frac<>>`에서는 `point`와 `exact`가 같다.
 
@@ -594,7 +539,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L764) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L688) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 

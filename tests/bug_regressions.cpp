@@ -459,15 +459,15 @@ template<class T>
 concept gf2_public_input=requires(T& v){v.bs;};
 
 template<size_t m>
-vector<bitset<m+1>> gf2_input(const geometry::_gf2<m>& system){
+vector<bitset<m+1>> gf2_input(const offline::_gf2<m>& system){
     vector<bitset<m+1>> input;
     for(int row=0;row<system.rows();++row)input.push_back(system.get_row(row));
     return input;
 }
 
 template<size_t m>
-void verify_gf2(geometry::_gf2<m>& system,bool with_basis=false){
-    using solver=geometry::_gf2<m>;
+void verify_gf2(offline::_gf2<m>& system,bool with_basis=false){
+    using solver=offline::_gf2<m>;
     size_t n=system.rows();
     static_assert(!gf2_public_input<solver>);
     static_assert(!public_solver_result<typename solver::result>);
@@ -518,7 +518,7 @@ void verify_gf2(geometry::_gf2<m>& system,bool with_basis=false){
 template<size_t m>
 void check_gf2_dimensions(){
     for(size_t n=0;n<=3;++n){
-        geometry::_gf2<m> system(n);
+        offline::_gf2<m> system(n);
         for(unsigned encoded=0;encoded<(1u<<(n*(m+1)));++encoded){
             unsigned bits=encoded;
             for(size_t row=0;row<n;++row){system.set_row(row,bitset<m+1>(bits));bits>>=m+1;}
@@ -536,15 +536,15 @@ void check_gf2_dimensions(){
 
 void check_gf2(){
     check_gf2_dimensions<0>();check_gf2_dimensions<1>();check_gf2_dimensions<2>();check_gf2_dimensions<3>();
-    geometry::_gf2<2> empty;verify_gf2(empty);CHECK(empty.ret().multiple() && empty.ret().free_count()==2);
+    offline::_gf2<2> empty;verify_gf2(empty);CHECK(empty.ret().multiple() && empty.ret().free_count()==2);
     for(long long n:vector<long long>{5,0,2,1,7}){
-        geometry::_gf2<2> input(n);
+        offline::_gf2<2> input(n);
         if(n){input.set_a(n-1,1,1);input.set_b(n-1,1);}
         verify_gf2(input);CHECK(input.rows()==n);
         if(n)CHECK(input.ret().get_value().to_ulong()==2);
         input.clear();verify_gf2(input);CHECK(input.rows()==n);
     }
-    geometry::_gf2<2> system(2);
+    offline::_gf2<2> system(2);
     system.set_a(0,0,1);system.set_a(0,1,1);system.set_b(0,0);
     system.set_a(1,0,1);system.set_b(1,1);verify_gf2(system);
     CHECK(system.ret().unique() && system.ret().get_value().to_ulong()==3);
@@ -556,7 +556,7 @@ void check_gf2(){
     system.set_a(1,1,1);system.set_b(1,1);verify_gf2(system);
     CHECK(system.ret().unique() && system.ret().get_value().to_ulong()==2);
     system.clear();verify_gf2(system);CHECK(system.ret().multiple() && system.ret().free_count()==2);
-    geometry::_gf2<129> wide(130);
+    offline::_gf2<129> wide(130);
     for(int i=0;i<129;++i){
         wide.set_a(i,i,1);if(i+1<129)wide.set_a(i,i+1,1);
         wide.set_b(i,(i%2) ^ (i+1<129?(i+1)%2:0));wide.set_a(129,i,1);
@@ -571,7 +571,35 @@ void check_gf2(){
 }
 
 void check_gf2_row_api(){
-    geometry::_gf2<2> system;
+    using M=numeric_templates::_mint<2>;
+    offline::_gauss<M> g(2,3);
+    offline::_gf2<3> bits;
+    vector<bitset<4>> rows{15,0};
+    bits.make(rows);
+    rows[0].reset();
+    CHECK(bits.cols()==g.cols() && bits.rows()==g.rows() && bits.get_row(0)==bitset<4>(15));
+    for(int mask=0;mask<16;mask++){
+        bits.set_row(1,bitset<4>(mask));
+        for(int i=0;i<2;i++){
+            array<M,4> row;
+            for(int j=0;j<4;j++)row[j]=bits.get_row(i)[j];
+            g.set_row(i,row);
+            CHECK(ranges::equal(g.get_row(i),row));
+        }
+        g.build(true);bits.build(true);
+        const auto& a=g.ret();const auto& b=bits.ret();
+        CHECK(a.inconsistent()==b.inconsistent() && a.rank()==b.rank());
+        CHECK(a.get_basis().size()==b.get_basis().size());
+        for(int j=0;j<3;j++){
+            CHECK(a.get_value()[j].get_value()==b.get_value()[j]);
+            for(int k=0;k<a.free_count();k++)CHECK(a.get_basis()[k][j].get_value()==b.get_basis()[k][j]);
+        }
+    }
+    g.clear();g.build();
+    CHECK(g.rows()==2 && g.cols()==3 && g.ret().rank()==0 && g.ret().multiple());
+    bits.make({});bits.build(true);
+    CHECK(bits.rows()==0 && bits.cols()==3 && bits.ret().get_basis().size()==3);
+    offline::_gf2<2> system;
     for(long long n:vector<long long>{5,5,0,2,1,7,2}){
         system.clear(n);CHECK(system.rows()==n);
         for(long long row=0;row<n;++row)CHECK(system.get_row(row).none());
@@ -586,12 +614,12 @@ void check_gf2_row_api(){
         verify_gf2(system);
         if(n)system.set_b(0,1);
     }
-    geometry::_gf2<0> no_variables;
+    offline::_gf2<0> no_variables;
     for(long long n:vector<long long>{2,0,1,1}){
         no_variables.clear(n);verify_gf2(no_variables);CHECK(no_variables.ret().unique());
         if(n){no_variables.set_row(0,bitset<1>(1));verify_gf2(no_variables);CHECK(no_variables.ret().inconsistent());}
     }
-    geometry::_gf2<129> wide(2);bitset<130> row;
+    offline::_gf2<129> wide(2);bitset<130> row;
     for(int col:{0,64,128,129})row[col]=1;
     wide.set_row(0,row);wide.set_row(1,wide.get_row(0));wide.build();
     CHECK(wide.get_row(0)==row && wide.get_row(1)==row);
@@ -603,7 +631,7 @@ void check_gf2_row_api(){
 }
 
 void check_gf2_basis(){
-    geometry::_gf2<3> system(2);system.set_row(0,bitset<4>(15));
+    offline::_gf2<3> system(2);system.set_row(0,bitset<4>(15));
     verify_gf2(system,true);
     vector<bitset<3>> expected{bitset<3>(3),bitset<3>(5)};
     CHECK(system.ret().get_value().to_ulong()==1 && system.ret().get_basis()==expected);
@@ -615,7 +643,7 @@ void check_gf2_basis(){
     system.clear();verify_gf2(system,true);CHECK(system.ret().get_basis().size()==3);
     system.clear(3);for(int i=0;i<3;++i){system.set_a(i,i,1);system.set_b(i,i%2);}
     verify_gf2(system,true);CHECK(system.ret().unique() && system.ret().get_basis().empty());
-    geometry::_gf2<129> wide(2);bitset<130> row;for(int i:{0,64,128,129})row[i]=1;
+    offline::_gf2<129> wide(2);bitset<130> row;for(int i:{0,64,128,129})row[i]=1;
     wide.set_row(0,row);wide.build(true);
     auto input=gf2_input(wide);const auto& basis=wide.ret().get_basis();
     CHECK(basis.size()==128 && wide.ret().multiple() && wide.ret().rank()==1);

@@ -549,6 +549,7 @@ public:
     }
 
     _gauss(int n = 0, int m = 0){ clear(n, m); }
+    void clear(){ clear(rows(), m); }
     void clear(int n, int m){
         this->m = m; ans = {};
         arr.assign(n, vector<F>(m + 1));
@@ -563,6 +564,12 @@ public:
         }
     }
 
+    int rows() const{ return arr.size(); } // O(1)
+    int cols() const{ return m; } // O(1)
+    const vector<F>& get_row(int cy) const{ return arr[cy]; } // O(1)
+    void set_row(int cy, span<const F> v){ // O(m)
+        for(int i = 0;i <= m;i++) arr[cy][i] = v[i];
+    }
     void set_a(int cy, int cx, const F& v){ arr[cy][cx] = v; } // O(1)
     void set_b(int cy, const F& v){ arr[cy][m] = v; } // O(1)
 
@@ -588,6 +595,85 @@ public:
             auto& v = ans.basis.emplace_back(m);
             v[j] = 1;
             for(int i = 0;i < m;i++) if(pos[i] != -1) v[i] = -tmp[pos[i]][j];
+        }
+    }
+
+    const result& ret() const{ return ans; } // O(1)
+};
+
+// https://github.com/kss418/template/blob/master/docs/Others.md#gf2
+template <size_t m>
+class _gf2{ // 0-based index
+public:
+    enum class state{ inconsistent, unique, multiple };
+    class result{
+    private:
+        friend class _gf2;
+        state status;
+        bitset <m> value; int rk;
+        vector <bitset <m>> basis;
+    public:
+        bool inconsistent() const{ return status == state::inconsistent; } // O(1)
+        bool unique() const{ return status == state::unique; } // O(1)
+        bool multiple() const{ return status == state::multiple; } // O(1)
+        const bitset <m>& get_value() const{ return value; } // O(1)
+        const vector <bitset <m>>& get_basis() const{ return basis; } // O(1)
+        int rank() const{ return rk; } // O(1)
+        int free_count() const{ return (int)m - rk; } // O(1)
+    };
+private:
+    vector <bitset <m + 1>> bs;
+    result ans{};
+public:
+    _gf2(int n = 0) : bs(n){}
+    void clear(){ for(auto& i : bs) i.reset(); ans = {}; } // O(nB)
+    void clear(int n){ bs.assign(n, {}); ans = {}; } // O(nB)
+    void make(span<const bitset<m + 1>> v){ bs.assign(v.begin(), v.end()); ans = {}; } // O(nB)
+
+    int rows() const{ return bs.size(); } // O(1)
+    int cols() const{ return m; } // O(1)
+    const bitset <m + 1>& get_row(int cy) const{ return bs[cy]; } // O(1)
+    void set_row(int cy, const bitset <m + 1>& v){ bs[cy] = v; }
+    void set_a(int cy, int cx, bool v){ bs[cy][cx] = v; }
+    void set_b(int cy, bool v){ bs[cy][m] = v; }
+
+    void build(bool with_basis = 0){
+        int n = bs.size();
+        auto arr = bs; vector <int> pos(m, -1);
+        int cy = 0;
+        for(int cx = 0;cx < m && cy < n;cx++){
+            int now = -1;
+            for(int i = cy;i < n;i++){
+                if(!arr[i][cx]) continue;
+                now = i; break;
+            }
+            if(now == -1) continue;
+
+            swap(arr[now], arr[cy]);
+            pos[cx] = cy;
+            for(int i = 0;i < n;i++){
+                if(i == cy || !arr[i][cx]) continue;
+                arr[i] ^= arr[cy];
+            }
+            cy++;
+        }
+
+        ans = {}; ans.rk = cy;
+        ans.status = cy == m ? state::unique : state::multiple;
+        for(int i = cy;i < n;i++){
+            if(!arr[i][m]) continue;
+            ans.status = state::inconsistent; break;
+        }
+        if(!ans.inconsistent()){
+            for(int i = 0;i < m;i++) if(pos[i] != -1) ans.value[i] = arr[pos[i]][m];
+        }
+        if(!with_basis) return;
+        ans.basis.reserve(ans.free_count());
+        for(int j = 0;j < m;j++){
+            if(pos[j] != -1) continue;
+            bitset <m> v; v[j] = 1;
+            for(int i = 0;i < m;i++) if(pos[i] != -1) v[i] = arr[pos[i]][j];
+            ans.basis.push_back(v);
         }
     }
 

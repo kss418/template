@@ -26,7 +26,6 @@
   - Convex Hull ([`_ch`](docs/Geometry.md#convex-hull))
   - Rotating Calipers ([`_rc`](docs/Geometry.md#rotating-calipers))
   - Modular Matrix Operations ([`_mod_matrix`](docs/Geometry.md#mod-matrix))
-  - GF(2) Linear Algebra ([`_gf2`](docs/Geometry.md#gf2))
   - XOR Basis ([`_xor_basis`](docs/Geometry.md#xor-basis))
   - 2D Vector ([`_vec`](docs/Geometry.md#vec))
   - Circle ([`_circle`](docs/Geometry.md#circle))
@@ -70,6 +69,7 @@
   - Parallel Binary Search ([`_pbs`](docs/Others.md#parallel-binary-search))
   - Matrix ([`_matrix`](docs/Others.md#matrix))
   - Gauss-Jordan Elimination ([`_gauss`](docs/Others.md#gauss-jordan-elimination))
+  - GF(2) Linear Algebra ([`_gf2`](docs/Others.md#gf2))
 - `Segtree.cpp`
   - Segment Tree ([`_seg`](docs/Segtree.md#segment-tree))
   - Lazy Propagation ([`_prop`](docs/Segtree.md#lazy-segment-tree))
