@@ -92,3 +92,18 @@
 
 `snippets/`에는 VS Code용 code snippets이 들어있습니다. 각 알고리즘명에 대응하는
 `.code-snippets` 파일이 존재하며 위 템플릿 파일들과 1:1로 매칭됩니다.
+
+[동기화 스크립트](sync_snippets.py)만 내려받아 Git과 Python 3.9 이상이 설치된 환경에서 실행하면
+GitHub `master`의 최신 스니펫을 VS Code 기본 프로필에 설치합니다.
+Windows 기본 위치는 `%APPDATA%\Code\User\snippets`입니다.
+
+```powershell
+py sync_snippets.py --dry-run
+py sync_snippets.py
+py sync_snippets.py --dir "D:\VS Code\User\snippets"
+```
+
+macOS와 Linux에서는 `py` 대신 `python3`을 사용합니다. 다른 프로필은 `--dir`로 해당 프로필의
+`snippets` 폴더를 지정합니다. `--dry-run`은 대상 경로와 변경 목록만 보여 줍니다.
+같은 이름의 파일은 내용이 다르면 상위 폴더의 `snippets-backup-*`에 백업한 뒤 교체합니다.
+저장소에 없는 파일은 삭제하지 않습니다.
