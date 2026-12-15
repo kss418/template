@@ -3672,13 +3672,6 @@ template<class R>
 concept angle_sort_input=requires(R& r){angle_api::sort(r);};
 template<class P>
 concept angle_same_input=requires(const P& p){angle_api::is_same(p,p);};
-template<class A,class B>
-concept angle_cmp_input=requires(const A& a,const B& b){angle_api::cmp()(a,b);};
-class angle_record{
-public:
-    int first,second,id;
-};
-
 template<class T>
 void check_angle_polygon(){
     using G=geometry::_polygon<T>;using P=typename G::point;
@@ -3717,61 +3710,53 @@ void check_angle_sort_api(){
     vector<Q> rays{center+u*2,center-u,center,center+u};
     angle_api::sort(rays,center);
     CHECK(rays==vector<Q>({center,center+u,center+u*2,center-u}));
-    vector<geometry::pll> shifted_points{{10,-3},{11,-2},{10,-2},{11,-3}};
-    angle_api::sort(shifted_points,center,true);
-    for(int i=0;i<4;i++)CHECK(Q(shifted_points[i])==c[i]);
-    using point=pair<long long,long long>;
-    static_assert(angle_api::point<point> && angle_api::point<pair<unsigned,short>> && angle_api::point<angle_record>);
-    static_assert(!angle_api::point<pair<double,double>> && !angle_api::point<pair<int,float>> && !angle_api::point<int>);
+    using point=geometry::_vec<>;
     static_assert(angle_sort_input<vector<point>> && angle_sort_input<array<point,5>> && angle_sort_input<point[5]>);
     static_assert(angle_sort_input<span<point>> && angle_sort_input<span<point,5>> && angle_sort_input<const span<point>>);
     static_assert(!angle_sort_input<const vector<point>> && !angle_sort_input<span<const point>>);
     static_assert(!angle_sort_input<vector<pair<double,double>>> && !angle_sort_input<array<pair<int,float>,2>>);
-    static_assert(!angle_sort_input<deque<point>>);
-    static_assert(angle_same_input<point> && !angle_same_input<pair<double,double>> && !angle_same_input<int>);
-    static_assert(angle_cmp_input<point,pair<int,int>> && !angle_cmp_input<pair<double,double>,point>);
+    static_assert(!angle_sort_input<vector<geometry::pll>> && !angle_same_input<geometry::pll>);
     const vector<point> input{{1,2},{1,0},{1,1},{0,1},{2,1}};
     const vector<point> ccw{{1,1},{2,1},{1,2},{0,1},{1,0}},cw{{1,1},{2,1},{1,0},{0,1},{1,2}};
-    auto v=input;angle_api::sort(v,1,1);CHECK(v==ccw);
-    array<point,5> a;copy(input.begin(),input.end(),a.begin());angle_api::sort(a,1,1,true);CHECK(vector<point>(a.begin(),a.end())==cw);
-    point raw[5];copy(input.begin(),input.end(),raw);angle_api::sort(raw,1,1);CHECK(vector<point>(begin(raw),end(raw))==ccw);
-    v=input;span<point> dynamic=v;angle_api::sort(dynamic,1,1,true);CHECK(v==cw);
-    copy(input.begin(),input.end(),a.begin());angle_api::sort(span{a},1,1);CHECK(vector<point>(a.begin(),a.end())==ccw);
+    auto v=input;angle_api::sort(v,{1,1});CHECK(v==ccw);
+    array<point,5> a;copy(input.begin(),input.end(),a.begin());angle_api::sort(a,{1,1},true);CHECK(vector<point>(a.begin(),a.end())==cw);
+    point raw[5];copy(input.begin(),input.end(),raw);angle_api::sort(raw,{1,1});CHECK(vector<point>(begin(raw),end(raw))==ccw);
+    v=input;span<point> dynamic=v;angle_api::sort(dynamic,{1,1},true);CHECK(v==cw);
+    copy(input.begin(),input.end(),a.begin());angle_api::sort(span{a},{1,1});CHECK(vector<point>(a.begin(),a.end())==ccw);
     v={{99,99}};v.insert(v.end(),input.begin(),input.end());v.push_back({-99,-99});
-    angle_api::sort(span{v}.subspan(1,5),1,1,true);
+    angle_api::sort(span{v}.subspan(1,5),{1,1},true);
     CHECK(v.front()==point(99,99) && v.back()==point(-99,-99));CHECK(vector<point>(v.begin()+1,v.end()-1)==cw);
     vector<point> empty;angle_api::sort(empty);array<point,0> none;angle_api::sort(none);CHECK(empty.empty() && none.empty());
     CHECK(angle_api::is_same({1,0},{2,0}));CHECK(!angle_api::is_same({1,0},{-2,0}));
     CHECK(!angle_api::is_same({0,0},{0,0}));CHECK(!angle_api::is_same({0,0},{1,0}));
-    CHECK(angle_api::is_same(point{2,2},pair<int,int>{3,3},1,1));
-    vector<angle_record> records{{0,1,1},{1,0,2},{0,1,3},{0,0,4},{1,0,5}};
+    CHECK(angle_api::is_same(point{2,2},point{3,3},{1,1}));
     auto cmp=angle_api::cmp();CHECK(cmp({0,0},{1,0}));
-    stable_sort(records.begin(),records.end(),cmp);vector<int> ids;for(auto p:records)ids.push_back(p.id);
-    CHECK(ids==vector<int>({4,2,5,1,3}));
+    vector<point> records{{0,1},{1,0},{0,1},{0,0},{1,0}};
+    stable_sort(records.begin(),records.end(),cmp);
     CHECK(lower_bound(records.begin(),records.end(),point{0,1},cmp)-records.begin()==3);
-    CHECK(upper_bound(records.begin(),records.end(),pair<int,int>{0,1},cmp)-records.begin()==5);
-    auto shifted=[](){return angle_api::cmp(1,1,true);}();v=input;sort(v.begin(),v.end(),shifted);CHECK(v==cw);
+    CHECK(upper_bound(records.begin(),records.end(),point{0,1},cmp)-records.begin()==5);
+    auto shifted=[](){return angle_api::cmp({1,1},true);}();v=input;sort(v.begin(),v.end(),shifted);CHECK(v==cw);
     set<point,decltype(cmp)> ordered(cmp);for(auto p:vector<point>{{0,2},{0,1},{2,0},{1,0},{0,0}})ordered.insert(p);
     CHECK(vector<point>(ordered.begin(),ordered.end())==vector<point>({{0,0},{1,0},{2,0},{0,1},{0,2}}));
 }
 
 void check_angle_sort_order(){
-    using point=pair<long long,long long>;
+    using point=geometry::_vec<>;
     vector<point> grid;for(int i=-3;i<=3;++i)for(int j=-3;j<=3;++j)grid.push_back({i,j});
     mt19937 rng(719);
     for(point center:vector<point>{{0,0},{1,-2},{-2,1}}){
-        auto ray=[&](point p){long long dx=p.first-center.first,dy=p.second-center.second,g=gcd(abs(dx),abs(dy));return g?point{dx/g,dy/g}:point{0,0};};
-        for(auto a:grid)for(auto b:grid)CHECK(angle_api::is_same(a,b,center.first,center.second)==(ray(a)!=point{0,0} && ray(a)==ray(b)));
+        auto ray=[&](point p){long long dx=p.get_x()-center.get_x(),dy=p.get_y()-center.get_y(),g=gcd(abs(dx),abs(dy));return g?point{dx/g,dy/g}:point{0,0};};
+        for(auto a:grid)for(auto b:grid)CHECK(angle_api::is_same(a,b,center)==(ray(a)!=point{0,0} && ray(a)==ray(b)));
         for(bool clock:{false,true})for(int trial=0;trial<30;++trial){
             auto input=grid;shuffle(input.begin(),input.end(),rng);auto expected=input;
-            auto angle=[&](point p){long double dx=p.first-center.first,dy=p.second-center.second;long double a=atan2l(clock?-dy:dy,dx);return a<0?a+2*acosl(-1.0L):a;};
+            auto angle=[&](point p){long double dx=p.get_x()-center.get_x(),dy=p.get_y()-center.get_y();long double a=atan2l(clock?-dy:dy,dx);return a<0?a+2*acosl(-1.0L):a;};
             sort(expected.begin(),expected.end(),[&](point a,point b){
                 long double aa=angle(a),ab=angle(b);if(fabsl(aa-ab)>1e-15L)return aa<ab;
-                auto dist=[&](point p){long long dx=p.first-center.first,dy=p.second-center.second;return dx*dx+dy*dy;};
+                auto dist=[&](point p){long long dx=p.get_x()-center.get_x(),dy=p.get_y()-center.get_y();return dx*dx+dy*dy;};
                 return dist(a)<dist(b);
             });
-            auto direct=input;sort(direct.begin(),direct.end(),angle_api::cmp(center.first,center.second,clock));CHECK(direct==expected);
-            angle_api::sort(input,center.first,center.second,clock);CHECK(input==expected);
+            auto direct=input;sort(direct.begin(),direct.end(),angle_api::cmp(center,clock));CHECK(direct==expected);
+            angle_api::sort(input,center,clock);CHECK(input==expected);
         }
     }
 }

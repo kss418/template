@@ -32,82 +32,6 @@ namespace _ccw{
     }
 }
 
-//ANGLE SORT
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#angle_sort
-namespace _angle_sort{
-    using i128 = __int128_t;
-    template <class T>
-    concept coordinate = integral<remove_cvref_t<T>> || requires(const T& v){
-        { v.num() } -> signed_integral;
-        { v.den() } -> signed_integral;
-    };
-
-    template <class T>
-    concept point = requires(const T& p){
-        { p.x } -> coordinate;
-        { p.y } -> coordinate;
-    } || requires(const T& p){
-        { p.get_x() } -> coordinate;
-        { p.get_y() } -> coordinate;
-    };
-
-    template <point P>
-    inline auto coords(const P& p){
-        auto cast = [](auto v){
-            if constexpr(integral<decltype(v)>) return (i128)v;
-            else return v;
-        };
-        if constexpr(requires{ p.get_x(); p.get_y(); }) return pair{cast(p.get_x()), cast(p.get_y())};
-        else return pair{cast(p.x), cast(p.y)};
-    }
-
-    template <point C>
-    inline auto cmp(const C& center, bool is_clock = false){
-        auto [cx, cy] = coords(center);
-        return [=]<point A = pll, point B = pll>(const A& a, const B& b){
-            auto [x1, y1] = coords(a);
-            auto [x2, y2] = coords(b);
-            auto ax = x1 - cx, ay = y1 - cy;
-            auto bx = x2 - cx, by = y2 - cy;
-            auto half = [=](const auto& x, const auto& y){
-                if(x == 0 && y == 0) return -1;
-                return ((is_clock ? y < 0 : y > 0) || (y == 0 && x > 0)) ? 0 : 1;
-            };
-            int ha = half(ax, ay), hb = half(bx, by);
-            if(ha != hb) return ha < hb;
-            auto cross = ax * by - ay * bx;
-            if(cross != 0) return is_clock ? cross < 0 : cross > 0;
-            if(ax != bx) return ax < 0 ? ax > bx : ax < bx;
-            return ay < 0 ? ay > by : ay < by;
-        };
-    }
-
-    inline auto cmp(ll cx = 0, ll cy = 0, bool is_clock = false){
-        return cmp(pll{cx, cy}, is_clock);
-    }
-
-    template <ranges::contiguous_range R, class... Args>
-    requires requires(R& arr, const Args&... args){ ranges::sort(arr, cmp(args...)); }
-    inline void sort(R&& arr, const Args&... args){ // O(n log n)
-        ranges::sort(arr, cmp(args...));
-    }
-
-    template <point A = pll, point B = pll, point C>
-    inline bool is_same(const A& a, const B& b, const C& center){
-        auto [cx, cy] = coords(center);
-        auto [x1, y1] = coords(a);
-        auto [x2, y2] = coords(b);
-        auto ax = x1 - cx, ay = y1 - cy;
-        auto bx = x2 - cx, by = y2 - cy;
-        return ax * by - ay * bx == 0 && ax * bx + ay * by > 0;
-    }
-
-    template <point A = pll, point B = pll>
-    inline bool is_same(const A& a, const B& b, ll cx = 0, ll cy = 0){
-        return is_same(a, b, pll{cx, cy});
-    }
-}
-
 //LINE INTERSECTION
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#li
 namespace _li{
@@ -455,6 +379,41 @@ public:
         return v * (dot(v) / d);
     }
 };
+
+//ANGLE SORT
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#angle_sort
+namespace _angle_sort{
+    template <class T = i128>
+    auto cmp(_vec<T> center = {}, bool is_clock = false){
+        return [=](_vec<T> a, _vec<T> b){
+            a -= center; b -= center;
+            auto half = [=](const _vec<T>& p){
+                const auto& x = p.get_x();
+                const auto& y = p.get_y();
+                if(x == 0 && y == 0) return -1;
+                return ((is_clock ? y < 0 : y > 0) || (y == 0 && x > 0)) ? 0 : 1;
+            };
+
+            int ha = half(a), hb = half(b);
+            if(ha != hb) return ha < hb;
+            T c = a.cross(b);
+            if(c != 0) return is_clock ? c < 0 : c > 0;
+            return a < _vec<T>() ? b < a : a < b;
+        };
+    }
+
+    template <ranges::random_access_range R>
+    requires requires(R& arr){ ranges::sort(arr, cmp(*ranges::begin(arr))); }
+    void sort(R&& arr, ranges::range_value_t<R> center = {}, bool is_clock = false){ // O(n log n)
+        ranges::sort(arr, cmp(center, is_clock));
+    }
+
+    template <class T = i128>
+    bool is_same(_vec<T> a, _vec<T> b, _vec<T> center = {}){
+        a -= center; b -= center;
+        return a.cross(b) == 0 && a.dot(b) > 0;
+    }
+}
 
 //LINE
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#line
