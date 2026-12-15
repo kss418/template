@@ -295,10 +295,17 @@ void check_fft_carry(){
     CHECK(decode(digits,2)==decode(coefficients,2));for(auto digit:digits)CHECK(digit==0 || digit==1);
 }
 
+template<class G>
+concept can_normalize=requires(G& g){g.normalize();};
+
 void check_rc_split(){
     using hull_type=geometry::_ch<>;using diameter_type=geometry::_rc<>;
     using point=hull_type::point;using ids=pair<int,int>;
     static_assert(derived_from<diameter_type,hull_type>);
+    static_assert(derived_from<hull_type,geometry::_polygon<>>);
+    static_assert(!can_normalize<hull_type> && !can_normalize<diameter_type>);
+    static_assert(same_as<ranges::range_reference_t<hull_type>,const point&>);
+    static_assert(same_as<ranges::range_reference_t<diameter_type>,const point&>);
     static_assert(same_as<decltype(declval<const diameter_type&>().ret()),const pair<point,point>&>);
     static_assert(same_as<decltype(declval<const diameter_type&>().idx()),const ids&>);
     static_assert(same_as<decltype(declval<const diameter_type&>().hull()),const vector<point>&>);
@@ -330,7 +337,13 @@ void check_rc_split(){
         CHECK(d.add(90,95)==(int)input.size());input.emplace_back(90,95);
         d.build();verify(d,input);
         d.clear();d.build();verify(d,{});
-        d.make(input);d.build();verify(d,input);
+        d.build(input);verify(d,input);
+        CHECK(ranges::equal(d,d.hull()) && d.size()==(int)d.hull_idx().size());
+        const geometry::_polygon<>& poly=d;
+        for(point q:vector<point>{{0,0},{2,1},{90,95}}){
+            CHECK(d.locate(q)==poly.locate(q));
+            CHECK(d.contains(q)==poly.contains(q));
+        }
     };
     for(const auto& input:vector<vector<point>>{
         {},{{2,3}},{{0,0},{4,3}},{{1,1},{1,1},{1,1}},
@@ -383,6 +396,10 @@ void check_rc_precision_and_ties(){
     geometry::_rc<F> fractional(v);fractional.build();
     CHECK(fractional.idx()==make_pair(0,3));
     CHECK(fractional.dist2()==F(13,36));
+    CHECK(fractional.area()==F(1,6) && fractional.contains({F(1,4),F(1,6)}));
+    fractional.build(fractional.hull());
+    CHECK(fractional.dist2()==F(13,36) && fractional.idx()==make_pair(0,2));
+    fractional.build(v);
     CHECK(fractional.ret()==make_pair(v[0],v[3]));
 }
 
@@ -409,6 +426,9 @@ void check_ch_api(){
     };
     vector<point> input{{1,1},{3,1},{1,3},{1,1},{2,2}};
     hull.make(input);hull.build();verify(input);CHECK(h.ret()==vector<point>({{1,1},{3,1},{1,3}}));
+    CHECK(h.size()==3 && h[0]==input[0] && h.area()==2 && h.area_ld()==2);
+    CHECK(h.boundary_count()==6 && h.interior_count()==0);
+    CHECK(h.locate({2,2})==hull_type::location::boundary);
     auto saved=h.ret();hull.build();verify(input);CHECK(h.ret()==saved);
     CHECK(hull.add(4,4)==5);input.push_back({4,4});hull.build();verify(input);
     CHECK(any_of(all(h.idx()),[&](const auto& v){return v==5;}));

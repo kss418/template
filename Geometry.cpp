@@ -319,64 +319,6 @@ public:
     }
 };
 
-//CONVEX HULL
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#ch
-template <class T = i128>
-class _ch{
-public:
-    using point = _vec<T>;
-private:
-    vector <point> arr;
-    T cross(int a, int b, int c) const{ return (arr[b] - arr[a]).cross(arr[c] - arr[a]); }
-protected:
-    vector <point> p;
-    vector <int> st;
-public:
-    _ch() = default;
-    _ch(span<const point> v){ make(v); }
-
-    void clear(){ arr.clear(); st.clear(); p.clear(); } // O(n)
-    void make(span<const point> v){ // O(n)
-        arr.assign(all(v));
-        st.clear(); p.clear();
-    }
-
-    int add(const T& x, const T& y){ return add({x, y}); }
-    int add(const point& a){
-        arr.push_back(a);
-        return (int)arr.size() - 1;
-    }
-
-    void build(span<const point> v){ make(v); build(); } // O(n log n)
-    void build(){ // O(n log n)
-        st.clear(); p.clear();
-        vector <int> v(arr.size());
-        iota(all(v), 0);
-        sort(all(v), [&](int a, int b){
-            return tie(arr[a], a) < tie(arr[b], b);
-        });
-        v.erase(unique(all(v), [&](int a, int b){
-            return arr[a] == arr[b];
-        }), v.end());
-
-        if(v.empty()) return;
-        auto push = [&](int cur, int base){
-            while((int)st.size() > base && cross(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
-            st.push_back(cur);
-        };
-
-        for(int i : v) push(i, 1);
-        int sz = st.size();
-        for(int i = (int)v.size() - 2;i >= 0;i--) push(v[i], sz);
-        if(st.size() > 1) st.pop_back();
-
-        for(int i : st) p.push_back(arr[i]);
-    }
-
-    const vector <point>& ret() const{ return p; } // O(1)
-    const vector <int>& idx() const{ return st; } // O(1)
-};
-
 //ANGLE SORT
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#angle_sort
 namespace _angle_sort{
@@ -516,57 +458,6 @@ public:
     bool same(const _line& ot) const{
         return relation(ot) == relation_type::coincident;
     }
-};
-
-//ROTATING CALIPERS
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#rc
-template <class T = i128>
-class _rc : public _ch<T>{
-public:
-    using _ch<T>::_ch; using point = _vec<T>;
-private:
-    using _ch<T>::p; using _ch<T>::st;
-    pair <point, point> result{};
-    pair <int, int> ids = {-1, -1}; T mx = 0;
-
-    void update(int a, int b){
-        if(st[a] > st[b]) swap(a, b);
-        T d = p[a].dist2(p[b]);
-        pair <int, int> cur = {st[a], st[b]};
-        if(ids.first != -1 && (d < mx || (d == mx && cur >= ids))) return;
-        mx = d; ids = cur;
-        result = {p[a], p[b]};
-    }
-public:
-    void build(){ // O(n log n)
-        _ch<T>::build();
-        int n = p.size(), r = 1;
-        result = {}; ids = {-1, -1}; mx = 0;
-        if(!n) return;
-        if(n <= 2){ update(0, n - 1); return; }
-
-        for(int l = 0;l < n;l++){
-            int nxt = (l + 1) % n;
-            auto v = p[nxt] - p[l];
-            auto area = [&](int i){ return v.cross(p[i] - p[l]); };
-
-            while(area((r + 1) % n) > area(r)) r = (r + 1) % n;
-            update(l, r); update(nxt, r);
-            if(area((r + 1) % n) == area(r)){
-                update(l, (r + 1) % n);
-                update(nxt, (r + 1) % n);
-            }
-        }
-    }
-
-    const vector <point>& hull() const{ return p; } // O(1)
-    const vector <int>& hull_idx() const{ return st; } // O(1)
-
-    const pair <point, point>& ret() const{ return result; } // O(1)
-    const pair <int, int>& idx() const{ return ids; } // O(1)
-
-    T dist2() const{ return mx; } // O(1)
-    ld dist() const{ return sqrtl((ld)mx); } // O(1)
 };
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#gf2
@@ -957,8 +848,9 @@ public:
     }());
     using point = _vec<T>;
     enum class location{ outside, boundary, inside };
-private:
+protected:
     vector<point> v;
+private:
     static T cross(const point& a, const point& b, const point& c){
         return (b - a).cross(c - a);
     }
@@ -1147,4 +1039,120 @@ public:
     T interior_count() const requires signed_integral<T>{ // O(n log M)
         return (area2() - boundary_count() + 2) / 2;
     }
+};
+
+//CONVEX HULL
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#ch
+template <class T = i128>
+class _ch : public _polygon<T>{
+public:
+    using point = _vec<T>;
+    using typename _polygon<T>::location;
+private:
+    using _polygon<T>::normalize;
+    vector <point> arr;
+    T cross(int a, int b, int c) const{ return (arr[b] - arr[a]).cross(arr[c] - arr[a]); }
+protected:
+    using _polygon<T>::v;
+    vector <int> st;
+public:
+    _ch() = default;
+    _ch(span<const point> a){ make(a); }
+
+    void clear(){ arr.clear(); st.clear(); v.clear(); } // O(n)
+    void make(span<const point> a){ // O(n)
+        arr.assign(all(a));
+        st.clear(); v.clear();
+    }
+
+    int add(const T& x, const T& y){ return add({x, y}); }
+    int add(const point& a){
+        arr.push_back(a);
+        return (int)arr.size() - 1;
+    }
+
+    void build(span<const point> a){ make(a); build(); } // O(n log n)
+    void build(){ // O(n log n)
+        st.clear(); v.clear();
+        vector <int> ord(arr.size());
+        iota(all(ord), 0);
+        sort(all(ord), [&](int a, int b){
+            return tie(arr[a], a) < tie(arr[b], b);
+        });
+        ord.erase(unique(all(ord), [&](int a, int b){
+            return arr[a] == arr[b];
+        }), ord.end());
+
+        if(ord.empty()) return;
+        auto push = [&](int cur, int base){
+            while((int)st.size() > base && cross(st[st.size() - 2], st.back(), cur) <= 0) st.pop_back();
+            st.push_back(cur);
+        };
+
+        for(int i : ord) push(i, 1);
+        int sz = st.size();
+        for(int i = (int)ord.size() - 2;i >= 0;i--) push(ord[i], sz);
+        if(st.size() > 1) st.pop_back();
+
+        for(int i : st) v.push_back(arr[i]);
+    }
+
+    auto begin() const{ return v.begin(); }
+    auto end() const{ return v.end(); }
+
+    location locate(const point& p) const{ return this->locate_convex(p); } // O(log n)
+    bool contains(const point& p) const{ return this->contains_convex(p); } // O(log n)
+    const vector <int>& idx() const{ return st; } // O(1)
+};
+
+//ROTATING CALIPERS
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#rc
+template <class T = i128>
+class _rc : public _ch<T>{
+public:
+    using _ch<T>::_ch; using point = _vec<T>;
+private:
+    using _ch<T>::v; using _ch<T>::st;
+    pair <point, point> result{};
+    pair <int, int> ids = {-1, -1}; T mx = 0;
+
+    void update(int a, int b){
+        if(st[a] > st[b]) swap(a, b);
+        T d = v[a].dist2(v[b]);
+        pair <int, int> cur = {st[a], st[b]};
+        if(ids.first != -1 && (d < mx || (d == mx && cur >= ids))) return;
+        mx = d; ids = cur;
+        result = {v[a], v[b]};
+    }
+public:
+    void build(span<const point> a){ this->make(a); build(); } // O(n log n)
+    void build(){ // O(n log n)
+        _ch<T>::build();
+        int n = v.size(), r = 1;
+        result = {}; ids = {-1, -1}; mx = 0;
+        if(!n) return;
+        if(n <= 2){ update(0, n - 1); return; }
+
+        for(int l = 0;l < n;l++){
+            int nxt = (l + 1) % n;
+            auto dir = v[nxt] - v[l];
+            auto area = [&](int i){ return dir.cross(v[i] - v[l]); };
+
+            while(area((r + 1) % n) > area(r)) r = (r + 1) % n;
+            update(l, r); update(nxt, r);
+            if(area((r + 1) % n) == area(r)){
+                update(l, (r + 1) % n);
+                update(nxt, (r + 1) % n);
+            }
+        }
+    }
+
+    const vector <point>& hull() const{ return v; } // O(1)
+    const vector <int>& hull_idx() const{ return st; } // O(1)
+
+    const pair <point, point>& ret() const{ return result; } // O(1)
+    const pair <int, int>& idx() const{ return ids; } // O(1)
+
+    T dist2() const{ return mx; } // O(1)
+    ld dist() const{ return sqrtl((ld)mx); } // O(1)
 };
