@@ -168,7 +168,7 @@ assert(a == 0 && a.den() == 1); // 0/1
 
 ## Convex Hull
 
-`_ch`는 정수 좌표 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>ccw` 다음에 `>>ch`를 넣는다. [소스](../Geometry.cpp#L200) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch`는 정수 좌표 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>ccw` 다음에 `>>ch`를 넣는다. [소스](../Geometry.cpp#L203) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -209,7 +209,7 @@ assert(id == 6 && hull.idx()[1].idx == id);
 
 ## Mod Matrix
 
-`_mod_matrix<mod = 998244353>`은 고정 모듈러로 행렬의 덧셈, 뺄셈, 곱셈과 거듭제곱을 계산한다. `mod`는 양의 컴파일 타임 `u64` 값이며 합성수와 `1`도 쓸 수 있다. 원소 타입 `mint`는 `_mint<mod>`의 별칭이다. 스니펫은 `>>mint` 다음에 `>>mod_matrix`를 넣는다. [소스](../Geometry.cpp#L261) · [VS Code 스니펫 `>>mod_matrix`](../snippets/mod_matrix.code-snippets) · [VS Code 스니펫 `>>mint`](../snippets/mint.code-snippets)
+`_mod_matrix<mod = 998244353>`은 고정 모듈러로 행렬의 덧셈, 뺄셈, 곱셈과 거듭제곱을 계산한다. `mod`는 양의 컴파일 타임 `u64` 값이며 합성수와 `1`도 쓸 수 있다. 원소 타입 `mint`는 `_mint<mod>`의 별칭이다. 스니펫은 `>>mint` 다음에 `>>mod_matrix`를 넣는다. [소스](../Geometry.cpp#L264) · [VS Code 스니펫 `>>mod_matrix`](../snippets/mod_matrix.code-snippets) · [VS Code 스니펫 `>>mint`](../snippets/mint.code-snippets)
 
 ### Mod Matrix API
 
@@ -267,7 +267,7 @@ assert(a.at(0, 0) == 0);
 
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L437) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L440) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](#frac) · [벡터](#vec)
 
 ### Line API
 
@@ -334,7 +334,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L542) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc`는 회전 캘리퍼스로 볼록 다각형에서 가장 멀리 떨어진 두 점과 그 거리를 구한다. 스니펫은 `>>ccw`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L545) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -374,7 +374,7 @@ assert((diameter.idx() == pll{0, 2}));
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L618) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자 또는 `clear(n)`으로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Geometry.cpp#L621) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -431,7 +431,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L694) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Geometry.cpp#L697) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
@@ -473,7 +473,7 @@ assert(basis.rank() == 3 && basis.kth(7) == 7);
 
 ## Vec
 
-`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L363) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
+`_vec<T = i128>`는 2차원 벡터다. 정수 좌표는 `_vec<>`, 실수 좌표는 `_vec<ld>`, 정확한 분수 좌표는 `_vec<_frac<>>`로 선언한다. `_vec v(3, 4)`처럼 `<>`를 생략하면 `T`가 `int`로 추론된다. [소스](../Geometry.cpp#L366) · [VS Code 스니펫 `>>vec`](../snippets/vec.code-snippets)
 
 ### Vec API
 
@@ -537,7 +537,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L778) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L781) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -577,7 +577,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L881) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L884) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `point`는 입력 좌표 `_vec<T>`, `exact`는 분수 좌표 `_vec<frac>`이다. 기본값 `_segment<>`는 `i128` 좌표를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, 분수 좌표 `_segment<_frac<>>`에서는 `point`와 `exact`가 같다.
 
@@ -633,7 +633,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L996) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L999) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 
