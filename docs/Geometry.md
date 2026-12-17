@@ -141,11 +141,11 @@ assert(_li::intersect(a, point).touches());
 
 ## Convex Hull
 
-`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L694) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L697) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
-`_ch<T>`는 [Polygon](#polygon)을 public 상속한다. `build()` 후 `size()`, `area()`, `area_ld()`, `perimeter()` 등은 볼록 껍질을 기준으로 계산한다. 꼭짓점 순회는 읽기 전용이다. `normalize()`는 비공개이며, 부모 타입을 통해 꼭짓점을 수정하면 원본 ID와의 대응이 깨질 수 있다.
+`_ch<T>`는 [Polygon](#polygon)을 public 상속한다. `build()` 후 `size()`, `area()`, `perimeter()` 등은 볼록 껍질을 기준으로 계산한다. 꼭짓점 순회는 읽기 전용이다. `normalize()`는 비공개이며, 부모 타입을 통해 꼭짓점을 수정하면 원본 ID와의 대응이 깨질 수 있다.
 
 꼭짓점은 `(x, y)`의 사전순 최솟값부터 반시계 순서로 저장하며, 시작점을 끝에 반복하지 않는다. 중복 좌표에는 가장 먼저 넣은 점의 ID를 남긴다. 빈 입력이면 결과도 비어 있고, 서로 다른 좌표가 하나면 그 점만 남긴다.
 
@@ -254,7 +254,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L771) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L774) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -466,11 +466,11 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L503) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L503) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
-`point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
+`point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. 분수 좌표나 정확한 분수 결과가 필요할 때만 [`>>frac`](Number_Theory.md#frac)을 추가한다. `area<R>()`와 `centroid<R>()`는 좌표를 `R`로 변환한 뒤 계산하며 기본값은 `ld`다.
 
-외적과 무게중심 누적값 등 모든 중간값은 좌표의 기반 정수 타입 범위에 들어야 한다. 꼭짓점 `n`개에 `O(n)` 공간을 쓴다. 표는 분수 연산을 상수 시간으로 보고, `M`은 변의 좌표 차이 중 가장 큰 절댓값이다.
+정수와 분수 연산의 중간값은 해당 기반 정수 타입 범위에 들어야 한다. 꼭짓점 `n`개에 `O(n)` 공간을 쓴다. 표는 분수 연산을 상수 시간으로 보고, `M`은 변의 좌표 차이 중 가장 큰 절댓값이다.
 
 ### Polygon API
 
@@ -484,13 +484,12 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 | `begin()`, `end()` | 꼭짓점 반복자를 반환한다. 일반 객체는 수정과 정렬이 가능하고 `const` 객체는 읽기 전용이다. | `O(1)` |
 | `it_edge(const F& f)` | 마지막 점에서 첫 점으로 이어지는 변까지 순서대로 `f(a, b)`를 호출한다. | `O(n)` |
 | `signed_area2()`, `area2()` | 부호 있는 넓이의 두 배와 그 절댓값을 각각 `T`로 반환한다. | `O(n)` |
-| `area()` | 정수 좌표에서도 넓이를 `frac`으로 반환한다. | `O(n)` |
-| `area_ld()` | 좌표를 `ld`로 변환한 뒤 첫 꼭짓점을 기준으로 외적을 합산해 근사 넓이를 반환한다. 분모 누적을 피하며 꼭짓점이 3개 미만이면 `0`이다. | `O(n)` |
+| `area<R = ld>()` | 넓이를 `R`로 반환한다. 꼭짓점이 3개 미만이면 `0`이다. | `O(n)` |
 | `perimeter()` | 둘레를 `ld`로 반환한다. | `O(n)` |
 | `orientation()` | 반시계 방향은 `1`, 시계 방향은 `-1`, 부호 있는 넓이가 0이면 `0`이다. | `O(n)` |
 | `normalize()` | 연속 중복점과 끝에 반복된 첫 점을 제거하고, 이웃한 두 점을 잇는 선분 위의 중간점을 없앤다. 방향은 유지하며 임시 공간 `O(n)`을 쓴다. | `O(n)` |
 | `is_convex(bool strict = false)` | 볼록성을 판정한다. `strict = true`이면 연속한 세 점이 일직선인 경우도 제외한다. 모두 일직선이면 항상 `false`다. | `O(n)` |
-| `centroid()` | 면적 기준 무게중심을 `optional<_vec<frac>>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
+| `centroid<R = ld>()` | 면적 기준 무게중심을 `optional<_vec<R>>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
 | `locate(const point& p)` | `location`으로 외부 `outside`, 경계 `boundary`, 내부 `inside`를 구분한다. 꼭짓점이 3개 미만이면 `outside`다. | `O(n)` |
 | `contains(const point& p)` | 경계 또는 내부이면 `true`다. | `O(n)` |
 | `locate_convex(const point& p)`, `contains_convex(const point& p)` | 반시계 방향의 엄격한 볼록 다각형에서 각각 `locate()`, `contains()`와 같은 결과를 구한다. | `O(log n)` |
@@ -512,20 +511,29 @@ assert(sum == 8);
 assert(p.area2() == 24 && p.area() == 12 && p.perimeter() == 14);
 pll query{2, 1};
 assert(p.locate(G::point(query)) == G::location::inside);
-assert(p.centroid() == _vec<G::frac>(2, G::frac(3, 2)));
+assert(p.centroid() == _vec<ld>(2, 1.5L));
 assert(p.boundary_count() == 14 && p.interior_count() == 6);
 
 if(p.orientation() < 0) ranges::reverse(p); // 볼록 다각형 위치 판정 준비
 assert(p.is_convex(true));
 assert(p.locate_convex({4, 1}) == G::location::boundary);
 assert(p.contains_convex({4, 1})); // 경계 포함
+```
 
+`>>frac`을 추가하면 정수 좌표에서도 분수로 결과를 받을 수 있다.
+
+```cpp
 using F = _frac<>;
+_polygon<> tri;
+tri.add(0, 0); tri.add(1, 0); tri.add(0, 1);
+assert(tri.area<F>() == F(1, 2));
+assert(tri.centroid<F>() == _vec<F>(F(1, 3), F(1, 3)));
+
 _polygon<F> q;
 q.add(0, 0);
 q.add(F(1, 2), 0);
 q.add(0, F(1, 2));
-assert(q.area() == F(1, 8));
-assert(q.area_ld() == 0.125L);
+assert(q.area<F>() == F(1, 8));
+assert(q.area() == 0.125L);
 assert(q.contains({F(1, 4), F(1, 4)}));
 ```

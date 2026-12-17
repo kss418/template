@@ -78,6 +78,6 @@
       "    const vector <int>& idx() const{ return st; } // O(1)",
       "};"
     ],
-    "description": "Convex hull with original indices. build(true) retains collinear boundary points. Requires >>frac, >>vec and >>polygon."
+    "description": "Convex hull with original indices. build(true) retains collinear boundary points. Requires >>vec and >>polygon."
   }
 }

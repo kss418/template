@@ -502,10 +502,25 @@ public:
 template <class T = i128>
 class _polygon{
 public:
-    using frac = _frac_t<T>; using point = _vec<T>;
+    using point = _vec<T>;
     enum class location{ outside, boundary, inside };
 protected:
     vector<point> v;
+private:
+    template <class R>
+    R accumulate_area2(_vec<R>* moment = nullptr) const{ // O(n)
+        if(size() < 3) return 0;
+        _vec<R> base(v[0]), prev = _vec<R>(v[1]) - base;
+        R sum = 0;
+        for(int i = 2;i < size();i++){
+            auto cur = _vec<R>(v[i]) - base;
+            R c = prev.cross(cur);
+            sum += c;
+            if(moment) *moment += (prev + cur) * c;
+            prev = cur;
+        }
+        return sum;
+    }
 public:
     _polygon() = default;
     _polygon(span<const point> arr){ make(arr); }
@@ -550,18 +565,11 @@ public:
         T ret = signed_area2();
         return ret < 0 ? -ret : ret;
     }
-    frac area() const{ return frac(area2()) / 2; } // O(n)
 
-    ld area_ld() const{ // O(n)
-        if(size() < 3) return 0;
-        _vec<ld> base(v[0]), prev = _vec<ld>(v[1]) - base;
-        ld ret = 0;
-        for(int i = 2;i < size();i++){
-            auto cur = _vec<ld>(v[i]) - base;
-            ret += prev.cross(cur);
-            prev = cur;
-        }
-        return fabsl(ret) / 2;
+    template <class R = ld>
+    R area() const{ // O(n)
+        R sum = accumulate_area2<R>();
+        return (sum < 0 ? -sum : sum) / 2;
     }
 
     ld perimeter() const{ // O(n)
@@ -609,17 +617,12 @@ public:
         return dir != 0;
     }
 
-    optional<_vec<frac>> centroid() const{ // O(n)
-        point ret;
-        T sum = 0;
-        it_edge([&](const point& a, const point& b){
-            T c = a.cross(b);
-            ret += (a + b) * c;
-            sum += c;
-        });
-
+    template <class R = ld>
+    optional<_vec<R>> centroid() const{ // O(n)
+        _vec<R> moment;
+        R sum = accumulate_area2(&moment);
         if(sum == 0) return nullopt;
-        return _vec<frac>(ret) / (frac(sum) * 3);
+        return _vec<R>(v[0]) + moment / (sum * 3);
     }
 
     location locate(const point& p) const{ // O(n)

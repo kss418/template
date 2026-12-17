@@ -433,7 +433,7 @@ void check_rc_precision_and_ties(){
     geometry::_rc<F> fractional(v);fractional.build();
     CHECK(fractional.idx()==make_pair(0,3));
     CHECK(fractional.dist2()==F(13,36));
-    CHECK(fractional.area()==F(1,6) && fractional.contains({F(1,4),F(1,6)}));
+    CHECK(fractional.area<F>()==F(1,6) && fractional.contains({F(1,4),F(1,6)}));
     fractional.build(fractional.hull());
     CHECK(fractional.dist2()==F(13,36) && fractional.idx()==make_pair(0,2));
     fractional.build(v);
@@ -464,7 +464,7 @@ void check_ch_api(){
     };
     vector<point> input{{1,1},{3,1},{1,3},{1,1},{2,2}};
     hull.make(input);hull.build();verify(input);CHECK(h.ret()==vector<point>({{1,1},{3,1},{1,3}}));
-    CHECK(h.size()==3 && h[0]==input[0] && h.area()==2 && h.area_ld()==2);
+    CHECK(h.size()==3 && h[0]==input[0] && h.area()==2 && h.area<numeric_templates::_frac<>>()==2);
     CHECK(h.boundary_count()==6 && h.interior_count()==0);
     CHECK(h.locate({2,2})==hull_type::location::boundary);
     auto saved=h.ret();hull.build();verify(input);CHECK(h.ret()==saved);
@@ -3637,13 +3637,15 @@ void check_polygon_normalize(){
 void check_polygon(){
     check_polygon_normalize<__int128_t>();
     check_polygon_normalize<numeric_templates::_frac<>>();
-    using G=geometry::_polygon<>;using F=G::frac;using P=G::point;using L=G::location;
+    using G=geometry::_polygon<>;using F=numeric_templates::_frac<>;using P=G::point;using L=G::location;
     using Q=geometry::_polygon<F>;using R=Q::point;
     static_assert(same_as<P,geometry::_vec<__int128_t>> && same_as<R,geometry::_vec<F>>);
-    static_assert(same_as<geometry::_polygon<long long>::frac,numeric_templates::_frac<long long>>);
+    using Real=geometry::_vec<long double>;
     static_assert(same_as<decltype(G().area2()),__int128_t> && same_as<decltype(Q().area2()),F>);
-    static_assert(same_as<decltype(G().area()),F> && same_as<decltype(Q().area()),F>);
-    static_assert(same_as<decltype(G().centroid()),optional<R>> && same_as<decltype(Q().centroid()),optional<R>>);
+    static_assert(same_as<decltype(G().area()),long double> && same_as<decltype(Q().area()),long double>);
+    static_assert(same_as<decltype(G().area<F>()),F> && same_as<decltype(Q().area<F>()),F>);
+    static_assert(same_as<decltype(G().centroid()),optional<Real>> && same_as<decltype(Q().centroid()),optional<Real>>);
+    static_assert(same_as<decltype(G().centroid<F>()),optional<R>> && same_as<decltype(Q().centroid<F>()),optional<R>>);
     static_assert(polygon_boundary<G> && polygon_interior<G> && !polygon_boundary<Q> && !polygon_interior<Q>);
     G p;
     CHECK(p.size()==0 && p.area()==0 && !p.centroid() && !p.is_convex());
@@ -3657,11 +3659,12 @@ void check_polygon(){
     p.it_edge([&](const P& a,const P& b){
         CHECK(a==p[edges] && b==p.ret()[(edges+1)%p.size()]);edges++;
     });
-    CHECK(edges==5 && p.centroid()==R(2,1));
+    CHECK(edges==5 && p.centroid<F>()==R(2,1));
     p.clear();CHECK(p.ret().empty());
     vector<P> unit{{0,0},{1,0},{0,1}};
     p.make(unit);
-    CHECK(p.area2()==1 && p.area()==F(1,2) && p.centroid()==R(F(1,3),F(1,3)));
+    CHECK(p.area()==0.5L && p.centroid()==Real(1.L/3,1.L/3));
+    CHECK(p.area2()==1 && p.area<F>()==F(1,2) && p.centroid<F>()==R(F(1,3),F(1,3)));
     CHECK(p.boundary_count()==3 && p.interior_count()==0);
     Q box;
     box.add(F(1,2),0);box.add(0,0);box.add(0,1);box.add(1,1);box.add(1,0);
@@ -3669,11 +3672,11 @@ void check_polygon(){
     CHECK(box.size()==4 && box.is_convex(true) && box.contains_convex({F(1,2),F(1,2)}));
     vector<R> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
     Q q(tri),r;r.make(tri);
-    CHECK(r.ret()==q.ret() && r.area()==F(3,8) && r.centroid()==R(F(1,2),F(1,6)));
+    CHECK(r.ret()==q.ret() && r.area<F>()==F(3,8) && r.centroid<F>()==R(F(1,2),F(1,6)));
     CHECK(r.locate_convex({F(3,4),F(1,4)})==Q::location::boundary);
     CHECK(r.locate({F(1,4),F(1,4)})==Q::location::inside);
     ranges::reverse(r);
-    CHECK(r.orientation()==-1 && r.signed_area2()==F(-3,4) && r.centroid()==q.centroid());
+    CHECK(r.orientation()==-1 && r.signed_area2()==F(-3,4) && r.centroid<F>()==q.centroid<F>());
     vector<vector<geometry::pll>> shapes{
         {{0,0},{4,0},{4,3},{0,3}},
         {{-3,-1},{0,-3},{4,-1},{3,2},{-1,4},{-4,2}},
@@ -3698,7 +3701,7 @@ void check_polygon(){
         }
         CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
         ranges::reverse(g);
-        CHECK(g.area2()==p.area2() && g.centroid()==p.centroid());
+        CHECK(g.area2()==p.area2() && g.centroid<F>()==p.centroid<F>());
         CHECK(g.boundary_count()==boundary && g.interior_count()==inside);
     }
 }
@@ -3871,7 +3874,7 @@ void check_angle_sort_api(){
     geometry::_polygon<F> c(corners);
     angle_api::sort(c,center);
     CHECK(c.ret()==vector<Q>({{11,-2},{10,-2},{10,-3},{11,-3}}));
-    CHECK(c.area()==1 && c.centroid()==center);
+    CHECK(c.area()==1 && c.centroid<F>()==center);
     ranges::sort(c,angle_api::cmp(center,true));
     CHECK(c.orientation()==-1 && c.area()==1);
     Q u(F(-1,3),F(1,7));
@@ -4241,21 +4244,22 @@ void check_polygon_area_translated(){
     using G=geometry::_polygon<>;
     using F=numeric_templates::_frac<>;
     geometry::_polygon<F> q;
-    CHECK(q.area_ld()==0);
-    q.add(0,0);q.add(F(1,2),0);CHECK(q.area_ld()==0);
-    q.add(0,F(1,3));CHECK(fabsl(q.area_ld()-1.L/12)<1e-18L);
+    CHECK(q.area()==0);
+    q.add(0,0);q.add(F(1,2),0);CHECK(q.area()==0);
+    q.add(0,F(1,3));CHECK(fabsl(q.area()-1.L/12)<1e-18L);
     F tiny(1,(__int128_t)1<<80);
     q.clear();q.add(0,0);q.add(tiny,0);q.add(0,tiny);
-    CHECK(q.area_ld()==ldexpl(1.L,-161));
+    CHECK(q.area()==ldexpl(1.L,-161));
+    CHECK(q.centroid()->get_x()==ldexpl(1.L,-80)/3);
     G concave;
     for(auto v:vector<G::point>{{0,0},{4,0},{4,4},{2,1},{0,4}})concave.add(v);
-    CHECK(concave.area_ld()==10);
+    CHECK(concave.area()==10);
     for(long long offset:{1000000000000LL,-1000000000000LL,0LL}){
         for(long long width:{1LL,2000000000LL}){
             vector<pair<long long,long long>> polygon{{offset,offset},{offset+width,offset},{offset+width,offset+1},{offset,offset+1}};
             for(int rotation=0;rotation<4;rotation++){
-                CHECK(G(polygon).area2()==2*width && G(polygon).area_ld()==width);
-                reverse(polygon.begin(),polygon.end());CHECK(G(polygon).area2()==2*width && G(polygon).area_ld()==width);
+                CHECK(G(polygon).area2()==2*width && G(polygon).area()==width);
+                reverse(polygon.begin(),polygon.end());CHECK(G(polygon).area2()==2*width && G(polygon).area()==width);
                 reverse(polygon.begin(),polygon.end());rotate(polygon.begin(),polygon.begin()+1,polygon.end());
             }
         }

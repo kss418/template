@@ -61,6 +61,6 @@
       "    ld dist() const{ return sqrtl((ld)mx); } // O(1)",
       "};"
     ],
-    "description": "Convex hull and diameter with original indices. it_pair visits candidate hull index pairs, possibly repeated. Use it_pair(f, true) to advance both contacts together for parallel edges. Requires >>frac, >>vec, >>polygon and >>ch."
+    "description": "Convex hull and diameter with original indices. it_pair visits candidate hull index pairs, possibly repeated. Use it_pair(f, true) to advance both contacts together for parallel edges. Requires >>vec, >>polygon and >>ch."
   }
 }
