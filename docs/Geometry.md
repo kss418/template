@@ -39,7 +39,7 @@ assert(_ccw::ret(0, 0, 4, 0, 8, 0) == 0); // 선분 밖의 점도 같은 직선 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `cmp(_vec<T> center = {}, bool is_clock = false)` | 기준점을 복사한 비교 함수를 반환한다. 기본 기준점은 원점이다. | 생성·비교 각각 `O(1)` |
-| `sort(R&& arr, ranges::range_value_t<R> center = {}, bool is_clock = false)` | `vector`, 배열, `span`, `_polygon` 등을 제자리에서 정렬한다. | `O(n log n)` |
+| `sort(R&& arr, P center = {}, bool is_clock = false, F f = {})` | `vector`, 배열, `span`, `_polygon` 등을 제자리에서 정렬한다. `f`는 원소에서 점 `P`를 꺼내며 기본값은 `identity`다. | `O(n log n)` |
 | `is_same(_vec<T> a, _vec<T> b, _vec<T> center = {})` | 기준점에서 본 두 점이 같은 방향이면 `true`다. 어느 한 점이 기준점과 같거나 서로 반대 방향이면 `false`다. | `O(1)` |
 
 ### 사용 예시
@@ -55,6 +55,19 @@ array<_vec<>, 4> shifted{{{1, 4}, {0, 3}, {2, 3}, {1, 2}}};
 auto cmp = _angle_sort::cmp({1, 3}, true);
 ranges::sort(shifted, cmp); // (1, 3) 기준으로 오른쪽, 아래쪽, 왼쪽, 위쪽
 assert((shifted == array<_vec<>, 4>{{{2, 3}, {1, 2}, {0, 3}, {1, 4}}}));
+```
+
+점과 함께 저장한 정보도 정렬하려면 네 번째 인자에 멤버 포인터나 람다를 넘긴다.
+
+```cpp
+struct node{ _vec<> p; int idx; };
+vector<node> v = {{{0, 1}, 0}, {{1, 0}, 1}, {{0, -1}, 2}};
+
+_angle_sort::sort(v, {}, false, &node::p);
+assert(v[0].idx == 1 && v[1].idx == 0 && v[2].idx == 2);
+
+_angle_sort::sort(v, {}, true, [](const node& a){ return a.p; });
+assert(v[0].idx == 1 && v[1].idx == 2 && v[2].idx == 0);
 ```
 
 볼록 다각형의 꼭짓점이 순서 없이 주어지면 내부의 점을 기준으로 정렬한다. 이 예시에서는 꼭짓점 좌표의 평균을 쓴다. 각도 정렬만으로 임의의 오목 다각형 경계를 복원할 수는 없다.
@@ -128,7 +141,7 @@ assert(_li::intersect(a, point).touches());
 
 ## Convex Hull
 
-`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L693) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L694) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -170,7 +183,7 @@ assert(id == 6 && hull.idx()[1] == id);
 
 ## Line
 
-`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L194) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](Number_Theory.md#frac) · [벡터](#vec)
+`_line<T = i128>`은 직선을 `y = ax + b` 또는 `x = c`로 나타낸다. 기울기, 절편, 함수값과 교점 좌표는 분수로 계산한다. 스니펫은 `>>frac`, `>>vec`, `>>line` 순서로 넣는다. [소스](../Geometry.cpp#L195) · [VS Code 스니펫 `>>line`](../snippets/line.code-snippets) · [분수](Number_Theory.md#frac) · [벡터](#vec)
 
 ### Line API
 
@@ -237,7 +250,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L756) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L757) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -339,7 +352,7 @@ assert((u - q).orthogonal(v));
 
 ## Circle
 
-`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L292) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
+`_circle<T = i128>`은 중심과 반지름을 저장한다. `point`는 `_vec<T>`, `real`은 `_vec<ld>`다. [소스](../Geometry.cpp#L293) · [VS Code 스니펫 `>>circle`](../snippets/circle.code-snippets)
 
 `>>vec` 다음에 `>>circle`을 추가한다. 반지름은 음이 아니어야 하며 거리 제곱 등 중간값은 `T` 범위에 들어야 한다. 기본 타입에서 모든 연산은 `O(1)`이다.
 
@@ -379,7 +392,7 @@ assert(touch.size() == 1 && touch[0] == _vec<ld>(5, 0));
 
 ## Segment
 
-`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L394) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
+`_segment<T = i128>`은 양 끝점을 포함하는 선분이다. `>>frac`, `>>vec`, `>>segment` 순서로 추가한다. [소스](../Geometry.cpp#L395) · [VS Code 스니펫 `>>segment`](../snippets/segment.code-snippets)
 
 `point`는 입력 좌표 `_vec<T>`, `exact`는 분수 좌표 `_vec<frac>`이다. 기본값 `_segment<>`는 `i128` 좌표를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, 분수 좌표 `_segment<_frac<>>`에서는 `point`와 `exact`가 같다.
 
@@ -435,7 +448,7 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 
 ## Polygon
 
-`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L502) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
+`_polygon<T = i128>`은 단순 다각형의 꼭짓점을 경계 순서로 저장한다. 첫 점이 끝에 반복된 입력은 `normalize()`로 정리할 수 있다. `>>frac`, `>>vec`, `>>polygon` 순서로 추가한다. [소스](../Geometry.cpp#L503) · [VS Code 스니펫 `>>polygon`](../snippets/polygon.code-snippets)
 
 `point`는 `_vec<T>`다. `_polygon<>`은 `i128` 좌표를 사용한다. 분수 좌표나 분수 위치 질의에는 `_polygon<_frac<>>`를 쓴다. `T`가 부호 있는 정수면 `frac`은 `_frac<T>`이고, `T`가 분수면 `frac`은 `T`다.
 

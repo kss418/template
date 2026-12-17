@@ -175,10 +175,11 @@ namespace _angle_sort{
         };
     }
 
-    template <ranges::random_access_range R>
-    requires requires(R& arr){ ranges::sort(arr, cmp(*ranges::begin(arr))); }
-    void sort(R&& arr, ranges::range_value_t<R> center = {}, bool is_clock = false){ // O(n log n)
-        ranges::sort(arr, cmp(center, is_clock));
+    template <ranges::random_access_range R, class F = identity,
+              class P = remove_cvref_t<invoke_result_t<F&, ranges::range_reference_t<R>>>>
+    requires requires(R& arr, P p, F f){ ranges::sort(arr, cmp(p), f); }
+    void sort(R&& arr, type_identity_t<P> center = {}, bool is_clock = false, F f = {}){ // O(n log n)
+        ranges::sort(arr, cmp(center, is_clock), f);
     }
 
     template <class T = i128>

@@ -3833,6 +3833,16 @@ void check_angle_sort_api(){
     static_assert(!angle_sort_input<vector<geometry::pll>> && !angle_same_input<geometry::pll>);
     const vector<point> input{{1,2},{1,0},{1,1},{0,1},{2,1}};
     const vector<point> ccw{{1,1},{2,1},{1,2},{0,1},{1,0}},cw{{1,1},{2,1},{1,0},{0,1},{1,2}};
+    struct node{ point p; int idx; };
+    vector<node> tagged;
+    for(int i=0;i<(int)input.size();i++)tagged.push_back({input[i],i});
+    angle_api::sort(tagged,{1,1},false,&node::p);
+    for(int i=0;i<5;i++)CHECK(tagged[i].p==ccw[i] && input[tagged[i].idx]==ccw[i]);
+    angle_api::sort(span{tagged},{},true,[offset=point{1,1}](const node& a){return a.p-offset;});
+    for(int i=0;i<5;i++)CHECK(tagged[i].p==cw[i] && input[tagged[i].idx]==cw[i]);
+    vector<pair<Q,int>> labeled{{center+u*2,2},{center+u,1},{center,0}};
+    angle_api::sort(labeled,center,false,&pair<Q,int>::first);
+    for(int i=0;i<3;i++)CHECK(labeled[i].second==i);
     auto v=input;angle_api::sort(v,{1,1});CHECK(v==ccw);
     array<point,5> a;copy(input.begin(),input.end(),a.begin());angle_api::sort(a,{1,1},true);CHECK(vector<point>(a.begin(),a.end())==cw);
     point raw[5];copy(input.begin(),input.end(),raw);angle_api::sort(raw,{1,1});CHECK(vector<point>(begin(raw),end(raw))==ccw);
