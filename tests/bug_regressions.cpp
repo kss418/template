@@ -3410,8 +3410,7 @@ void check_vec(){
         ostringstream out;
         out << as_const(v) << ' ' << w << ' ' << fixed << setprecision(1) << t;
         CHECK(out.str()=="12 -34 5 6 1.5 -2.0");
-        using I=numeric_limits<__int128_t>;
-        const V limits(I::min(),I::max());
+        const V limits(LLONG_MIN,LLONG_MAX);
         stringstream io;
         io << limits;
         CHECK((io >> v) && v==limits);
