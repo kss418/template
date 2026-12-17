@@ -776,7 +776,7 @@ public:
     }
 
     template <class F>
-    void it_pair(const F& f) const{ // O(h)
+    void it_pair(const F& f, bool strict = false) const{ // O(h)
         int n = v.size(), r = 1;
         if(!n) return;
         if(n <= 2){ f(0, n - 1); return; }
@@ -787,11 +787,11 @@ public:
             auto area = [&](int i){ return dir.cross(v[i] - v[l]); };
 
             while(area((r + 1) % n) > area(r)) r = (r + 1) % n;
-            f(l, r); f(nxt, r);
-            if(area((r + 1) % n) == area(r)){
-                f(l, (r + 1) % n);
-                f(nxt, (r + 1) % n);
-            }
+            int nr = (r + 1) % n;
+            f(l, r);
+            if(area(nr) != area(r)){ f(nxt, r); continue; }
+            if(!strict){ f(nxt, r); f(l, nr); }
+            f(nxt, nr);
         }
     }
 

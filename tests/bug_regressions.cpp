@@ -327,14 +327,37 @@ void check_rc_split(){
         const auto& v=d.hull();
         int n=v.size(),calls=0;
         set<ids> found,want;
+        vector<ids> full,strict;
+        if(n==1)full=strict={{0,0}};
+        if(n==2)full=strict={{0,1}};
+        for(int l=0;n>=3 && l<n;l++){
+            int r=(l+1)%n,first=r,last=r;
+            auto area=[&](int i){return v[l].cross(v[r],v[i]);};
+            for(int i=(r+1)%n;i!=l;i=(i+1)%n){
+                if(area(i)>area(first))first=i;
+                if(area(i)==area(first))last=i;
+            }
+            full.emplace_back(l,first);
+            if(first!=last){
+                full.emplace_back(r,first);
+                full.emplace_back(l,last);
+            }
+            full.emplace_back(r,last);
+            strict.emplace_back(l,first);
+            strict.emplace_back(r,last);
+        }
         d.it_pair([&](int a,int b){
-            CHECK(0<=a && a<n && 0<=b && b<n);
-            if(n<=2)CHECK(a==0 && b==n-1);
-            if(v[a].dist2(v[b])==mx)found.insert(minmax(a,b));
+            CHECK(calls<(int)full.size() && full[calls]==ids(a,b));
             calls++;
         });
-        if(n<=2)CHECK(calls==(n!=0));
-        else CHECK(2*n<=calls && calls<=4*n);
+        CHECK(calls==(int)full.size());
+        calls=0;
+        d.it_pair([&](int a,int b){
+            CHECK(calls<(int)strict.size() && strict[calls]==ids(a,b));
+            if(v[a].dist2(v[b])==mx)found.insert(minmax(a,b));
+            calls++;
+        },true);
+        CHECK(calls==(int)strict.size());
         for(int i=0;i<n;i++)for(int j=i;j<n;j++)if(v[i].dist2(v[j])==mx)want.emplace(i,j);
         CHECK(found==want && d.idx()==expected);
         for(int i=0;i<(int)v.size();i++){
