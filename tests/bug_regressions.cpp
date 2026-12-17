@@ -446,6 +446,7 @@ concept ch_public_storage=requires(T& v){v.arr;} || requires(T& v){v.st;} || req
 void check_ch_api(){
     using hull_type=geometry::_ch<>;using point=hull_type::point;using wide=__int128_t;
     static_assert(!ch_public_storage<hull_type>);
+    static_assert(same_as<decltype(&hull_type::build),void(hull_type::*)(bool)>);
     static_assert(same_as<decltype(declval<hull_type&>().add(point{})),int>);
     static_assert(same_as<decltype(declval<hull_type&>().add(0LL,0LL)),int>);
     static_assert(same_as<decltype(point{}.dist2(point{})),wide>);
@@ -469,7 +470,7 @@ void check_ch_api(){
     auto saved=h.ret();hull.build();verify(input);CHECK(h.ret()==saved);
     CHECK(hull.add(4,4)==5);input.push_back({4,4});hull.build();verify(input);
     CHECK(any_of(all(h.idx()),[&](const auto& v){return v==5;}));
-    saved=h.ret();hull.build(h.ret());verify(saved);CHECK(h.ret()==saved);
+    saved=h.ret();hull.make(h.ret());hull.build();verify(saved);CHECK(h.ret()==saved);
     vector<point> subset(h.ret().begin()+1,h.ret().begin()+3);
     hull.make(span<const point>(h.ret()).subspan(1,2));hull.build();verify(subset);CHECK(h.ret().size()==2);
     hull.clear();hull.build();CHECK(h.ret().empty() && h.idx().empty());
@@ -477,7 +478,7 @@ void check_ch_api(){
     hull.make(span<const point>{});hull.build();CHECK(h.ret().empty() && h.idx().empty());
     CHECK(hull.add(point{9,8})==0);hull.build();CHECK(h.ret()==vector<point>({{9,8}}) && h.idx()[0]==0);
     vector<point> box{{0,0},{0,2},{2,0},{4,0},{4,4},{0,4},{4,2},{2,4},{1,1},{2,0}};
-    hull.build(box,true);verify(box);
+    hull.make(box);hull.build(true);verify(box);
     CHECK(h.idx()==vector<int>({0,2,3,6,4,7,5,1}));
     CHECK(h.area()==16 && h.perimeter()==16);
     hull_type corners(box);corners.build();
@@ -488,7 +489,7 @@ void check_ch_api(){
     hull.build();CHECK(h.idx()==corners.idx());
     hull.build(true);CHECK(h.size()==8);
     point line[]={{2,2},{0,0},{1,1},{1,1},{3,3}};
-    hull.build(line);CHECK(h.idx()==vector<int>({1,4}));
+    hull.make(line);hull.build();CHECK(h.idx()==vector<int>({1,4}));
     hull.build(true);CHECK(h.idx()==vector<int>({1,2,0,4}));
     CHECK(!h.contains({1,1}) && h.area()==0);
     hull.clear();hull.build(true);CHECK(h.ret().empty() && !h.contains({0,0}));
@@ -500,8 +501,8 @@ void check_ch_api(){
     G fractional(points);fractional.build(true);
     CHECK(fractional.idx()==vector<int>({0,1,2,3}));
     CHECK(fractional.contains({F(3,4),0}));
-    fractional.build(span<const G::point>{});CHECK(fractional.ret().empty() && fractional.idx().empty());
-    fractional.build(points);
+    fractional.make(span<const G::point>{});fractional.build();CHECK(fractional.ret().empty() && fractional.idx().empty());
+    fractional.make(points);fractional.build();
     CHECK(fractional.idx()==vector<int>({0,2,3}));
     CHECK(fractional.ret()==vector<G::point>({points[0],points[2],points[3]}));
 }

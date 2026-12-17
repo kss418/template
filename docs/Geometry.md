@@ -159,8 +159,7 @@ assert(_li::intersect(a, point).touches());
 | `make(span<const point> v)` | 입력 전체를 복사해 교체하고 ID를 `v`의 0 기반 위치로 부여한다. 볼록 껍질을 얻으려면 이어서 `build()`를 호출한다. `ret()`의 전체나 일부도 입력으로 넘길 수 있다. | `O(n + m)` |
 | `add(const point& a)` | 점을 추가하고 그 점의 0 기반 ID를 `int`로 반환한다. 중복 좌표를 추가해도 새 ID를 부여한다. | `O(1)` amortized |
 | `add(const T& x, const T& y)` | 두 좌표를 따로 받아 같은 방식으로 점을 추가한다. | `O(1)` amortized |
-| `build(span<const point> v, bool keep = false)` | `make(v)` 후 `build(keep)`을 호출한다. ID는 새 입력 순서로 다시 부여한다. | `O(n + m log m)` |
-| `build()`, `build(bool keep)` | 기본은 변 위의 중간점을 제외한다. `keep = true`이면 경계의 중간점도 남긴다. 모두 일직선이면 기본은 양 끝점만, `true`이면 모든 서로 다른 점을 사전순으로 반환한다. | `O(n log n)` |
+| `build(bool keep = false)` | 점 입력은 생성자나 `make()`로 받는다. 기본은 변 위의 중간점을 제외한다. `keep = true`이면 경계의 중간점도 남긴다. 모두 일직선이면 기본은 양 끝점만, `true`이면 모든 서로 다른 점을 사전순으로 반환한다. | `O(n log n)` |
 | `locate(const point& p)` | 볼록 껍질에서 점의 위치를 판정한다. 점이 3개 미만이거나 모두 일직선이면 `location::outside`다. | `O(log h)` |
 | `contains(const point& p)` | 점이 내부 또는 경계에 있으면 `true`다. 점이 3개 미만이거나 모두 일직선이면 `false`다. | `O(log h)` |
 | `ret()` | 꼭짓점 좌표를 `const vector<point>&`로 반환한다. | `O(1)` |
@@ -170,8 +169,8 @@ assert(_li::intersect(a, point).touches());
 
 ```cpp
 vector<_vec<>> points{{2, 0}, {0, 0}, {4, 0}, {4, 3}, {0, 3}, {0, 0}};
-_ch<> hull;
-hull.build(points);
+_ch<> hull(points);
+hull.build();
 assert((hull.ret() == vector<_vec<>>{{0, 0}, {4, 0}, {4, 3}, {0, 3}}));
 assert(hull.area() == 12 && hull.contains({2, 1}));
 assert(hull.idx()[0] == 1); // (0, 0)의 최초 ID
@@ -255,7 +254,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L773) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L771) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
