@@ -248,6 +248,8 @@ auto x_line = Q::vertical(frac(3, 4));
 assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 ```
 
+<a name="rc"></a>
+
 ## Rotating Calipers
 
 `_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L757) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)

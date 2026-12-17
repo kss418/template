@@ -752,7 +752,7 @@ public:
 };
 
 //ROTATING CALIPERS
-// https://github.com/kss418/template/blob/master/docs/Geometry.md#rc
+// https://github.com/kss418/template/blob/master/docs/Geometry.md#rotating-calipers
 template <class T = i128>
 class _rc : public _ch<T>{
 public:
