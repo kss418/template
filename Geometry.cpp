@@ -697,8 +697,6 @@ public:
     using typename _polygon<T>::location;
 private:
     using _polygon<T>::normalize;
-    using _polygon<T>::locate_convex;
-    using _polygon<T>::contains_convex;
     vector <point> arr;
     int first = 1, last = 0;
 protected:
@@ -762,6 +760,8 @@ public:
         return _polygon<T>::locate_convex(p);
     }
     bool contains(const point& p) const{ return locate(p) != location::outside; } // O(log n)
+    location locate_convex(const point& p) const{ return locate(p); } // O(log n)
+    bool contains_convex(const point& p) const{ return contains(p); } // O(log n)
     const vector <int>& idx() const{ return st; } // O(1)
 };
 

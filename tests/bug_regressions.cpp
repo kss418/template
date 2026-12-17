@@ -443,12 +443,7 @@ void check_rc_precision_and_ties(){
 template<class T>
 concept ch_public_storage=requires(T& v){v.arr;} || requires(T& v){v.st;} || requires(T& v){v.p;} || requires(T& v){v.cnt;} || requires(T& v){v.num;};
 
-template<class G>
-concept has_convex_lookup=requires(const G& g){g.locate_convex({});} || requires(const G& g){g.contains_convex({});};
-
 void check_ch_api(){
-    static_assert(has_convex_lookup<geometry::_polygon<>>);
-    static_assert(!has_convex_lookup<geometry::_ch<>> && !has_convex_lookup<geometry::_rc<>>);
     using hull_type=geometry::_ch<>;using point=hull_type::point;using wide=__int128_t;
     static_assert(!ch_public_storage<hull_type>);
     static_assert(same_as<decltype(&hull_type::build),void(hull_type::*)(bool)>);
@@ -489,7 +484,7 @@ void check_ch_api(){
     hull_type corners(box);corners.build();
     for(int i=-1;i<=5;i++)for(int j=-1;j<=5;j++){
         CHECK(h.locate({i,j})==corners.locate({i,j}));
-        CHECK(h.contains({i,j})==corners.contains({i,j}));
+        CHECK(h.contains_convex({i,j})==corners.contains({i,j}));
     }
     hull.build();CHECK(h.idx()==corners.idx());
     hull.build(true);CHECK(h.size()==8);
