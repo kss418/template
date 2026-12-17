@@ -476,10 +476,30 @@ void check_ch_api(){
     hull.clear();CHECK(hull.add(-2,7)==0);hull.build();CHECK(h.ret()==vector<point>({{-2,7}}) && h.idx()[0]==0);
     hull.make(span<const point>{});hull.build();CHECK(h.ret().empty() && h.idx().empty());
     CHECK(hull.add(point{9,8})==0);hull.build();CHECK(h.ret()==vector<point>({{9,8}}) && h.idx()[0]==0);
+    vector<point> box{{0,0},{0,2},{2,0},{4,0},{4,4},{0,4},{4,2},{2,4},{1,1},{2,0}};
+    hull.build(box,true);verify(box);
+    CHECK(h.idx()==vector<int>({0,2,3,6,4,7,5,1}));
+    CHECK(h.area()==16 && h.perimeter()==16);
+    hull_type corners(box);corners.build();
+    for(int i=-1;i<=5;i++)for(int j=-1;j<=5;j++){
+        CHECK(h.locate({i,j})==corners.locate({i,j}));
+        CHECK(h.contains_convex({i,j})==corners.contains({i,j}));
+    }
+    hull.build();CHECK(h.idx()==corners.idx());
+    hull.build(true);CHECK(h.size()==8);
+    point line[]={{2,2},{0,0},{1,1},{1,1},{3,3}};
+    hull.build(line);CHECK(h.idx()==vector<int>({1,4}));
+    hull.build(true);CHECK(h.idx()==vector<int>({1,2,0,4}));
+    CHECK(!h.contains({1,1}) && h.area()==0);
+    hull.clear();hull.build(true);CHECK(h.ret().empty() && !h.contains({0,0}));
+    hull.add(0,0);hull.build(true);CHECK(h.size()==1);
+    hull.add(0,1);hull.build(true);CHECK(h.size()==2);
     using F=numeric_templates::_frac<>;
     using G=geometry::_ch<F>;
     vector<G::point> points{{0,0},{F(1,2),0},{1,0},{0,F(1,3)},{0,0}};
-    G fractional(points);fractional.build();
+    G fractional(points);fractional.build(true);
+    CHECK(fractional.idx()==vector<int>({0,1,2,3}));
+    CHECK(fractional.contains({F(3,4),0}));
     fractional.build(span<const G::point>{});CHECK(fractional.ret().empty() && fractional.idx().empty());
     fractional.build(points);
     CHECK(fractional.idx()==vector<int>({0,2,3}));

@@ -698,6 +698,7 @@ public:
 private:
     using _polygon<T>::normalize;
     vector <point> arr;
+    int first = 1, last = 0;
 protected:
     using _polygon<T>::v;
     vector <int> st;
@@ -717,19 +718,21 @@ public:
         return (int)arr.size() - 1;
     }
 
-    void build(span<const point> a){ make(a); build(); } // O(n log n)
-    void build(){ // O(n log n)
+    void build(span<const point> a, bool keep = false){ make(a); build(keep); } // O(n log n)
+    void build(){ build(false); } // O(n log n)
+    void build(same_as<bool> auto keep){ // O(n log n)
         st.clear(); v.clear();
         vector <int> ord(arr.size());
         iota(all(ord), 0);
         ranges::sort(ord, {}, [&](int i){ return pair<const point&, int>{arr[i], i}; });
-        auto last = ranges::unique(ord, {}, [&](int i) -> const point& { return arr[i]; });
-        ord.erase(last.begin(), ord.end());
+        auto tail = ranges::unique(ord, {}, [&](int i) -> const point& { return arr[i]; });
+        ord.erase(tail.begin(), ord.end());
 
         if(ord.empty()) return;
         auto push = [&](int cur, int base){
             while((int)st.size() > base){
-                if(arr[st[st.size() - 2]].cross(arr[st.back()], arr[cur]) > 0) break;
+                T turn = arr[st[st.size() - 2]].cross(arr[st.back()], arr[cur]);
+                if(turn > 0 || (keep && turn == 0)) break;
                 st.pop_back();
             }
             st.push_back(cur);
@@ -740,14 +743,27 @@ public:
         for(int i = (int)ord.size() - 2;i >= 0;i--) push(ord[i], sz);
         if(st.size() > 1) st.pop_back();
 
+        if(st.size() > ord.size()) st.resize(ord.size());
         for(int i : st) v.push_back(arr[i]);
+
+        first = 1; last = (int)v.size() - 1;
+        if(!keep) return;
+        while(first < last && v[0].cross(v[first], v[first + 1]) == 0) first++;
+        while(first < last && v[0].cross(v[last], v[last - 1]) == 0) last--;
     }
 
     auto begin() const{ return v.begin(); }
     auto end() const{ return v.end(); }
 
-    location locate(const point& p) const{ return this->locate_convex(p); } // O(log n)
-    bool contains(const point& p) const{ return this->contains_convex(p); } // O(log n)
+    location locate(const point& p) const{ // O(log n)
+        if(v.size() < 3 || first >= last) return location::outside;
+        if(first > 1 && v[0].cross(v[first], p) == 0 && p.in_box(v[0], v[first])) return location::boundary;
+        if(last + 1 < (int)v.size() && v[0].cross(v[last], p) == 0 && p.in_box(v[0], v[last])) return location::boundary;
+        return _polygon<T>::locate_convex(p);
+    }
+    bool contains(const point& p) const{ return locate(p) != location::outside; } // O(log n)
+    location locate_convex(const point& p) const{ return locate(p); } // O(log n)
+    bool contains_convex(const point& p) const{ return contains(p); } // O(log n)
     const vector <int>& idx() const{ return st; } // O(1)
 };
 
@@ -772,7 +788,7 @@ public:
     void build(){ // O(n log n)
         _ch<T>::build();
         lo = hi = 0; mx = 0;
-        it_pair([&](int a, int b){ update(a, b); });
+        it_pair([&](int a, int b){ update(a, b); }, true);
     }
 
     template <class F>

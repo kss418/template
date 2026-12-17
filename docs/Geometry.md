@@ -147,7 +147,7 @@ assert(_li::intersect(a, point).touches());
 
 `_ch<T>`는 [Polygon](#polygon)을 public 상속한다. `build()` 후 `size()`, `area()`, `area_ld()`, `perimeter()` 등은 볼록 껍질을 기준으로 계산한다. 꼭짓점 순회는 읽기 전용이다. `normalize()`는 비공개이며, 부모 타입을 통해 꼭짓점을 수정하면 원본 ID와의 대응이 깨질 수 있다.
 
-꼭짓점은 `(x, y)`의 사전순 최솟값부터 반시계 순서로 저장하며, 시작점을 끝에 반복하지 않는다. 변 위의 중간 점은 제외하고, 중복 좌표에는 가장 먼저 넣은 점의 ID를 남긴다. 빈 입력이면 결과도 비어 있고, 서로 다른 좌표가 하나면 그 점 하나, 서로 다른 좌표가 모두 일직선 위에 있으면 양 끝점만 남긴다.
+꼭짓점은 `(x, y)`의 사전순 최솟값부터 반시계 순서로 저장하며, 시작점을 끝에 반복하지 않는다. 중복 좌표에는 가장 먼저 넣은 점의 ID를 남긴다. 빈 입력이면 결과도 비어 있고, 서로 다른 좌표가 하나면 그 점만 남긴다.
 
 `point`는 `_vec<T>`다. 분수 좌표에는 `_ch<_frac<>>`를 사용한다. `ret()`과 `idx()`는 첫 조회 전과 입력이 바뀔 때마다 `build()`한 뒤에 호출한다. 좌표 차이와 외적의 중간값은 `T` 범위에 있어야 한다. 표에서 `n`은 보관 중인 점 개수, `m`은 새 입력의 점 개수, `h`는 볼록 껍질의 꼭짓점 개수다.
 
@@ -159,10 +159,10 @@ assert(_li::intersect(a, point).touches());
 | `make(span<const point> v)` | 입력 전체를 복사해 교체하고 ID를 `v`의 0 기반 위치로 부여한다. 볼록 껍질을 얻으려면 이어서 `build()`를 호출한다. `ret()`의 전체나 일부도 입력으로 넘길 수 있다. | `O(n + m)` |
 | `add(const point& a)` | 점을 추가하고 그 점의 0 기반 ID를 `int`로 반환한다. 중복 좌표를 추가해도 새 ID를 부여한다. | `O(1)` amortized |
 | `add(const T& x, const T& y)` | 두 좌표를 따로 받아 같은 방식으로 점을 추가한다. | `O(1)` amortized |
-| `build(span<const point> v)` | `make(v)` 후 바로 볼록 껍질을 계산한다. ID는 새 입력 순서로 다시 부여한다. | `O(n + m log m)` |
-| `build()` | 저장된 입력을 보존하고 볼록 껍질을 다시 계산한다. | `O(n log n)` |
-| `locate(const point& p)` | 볼록 껍질에서 점의 위치를 판정한다. 꼭짓점이 3개 미만이면 `location::outside`다. | `O(log h)` |
-| `contains(const point& p)` | 점이 내부 또는 경계에 있으면 `true`다. 꼭짓점이 3개 미만이면 `false`다. | `O(log h)` |
+| `build(span<const point> v, bool keep = false)` | `make(v)` 후 `build(keep)`을 호출한다. ID는 새 입력 순서로 다시 부여한다. | `O(n + m log m)` |
+| `build()`, `build(bool keep)` | 기본은 변 위의 중간점을 제외한다. `keep = true`이면 경계의 중간점도 남긴다. 모두 일직선이면 기본은 양 끝점만, `true`이면 모든 서로 다른 점을 사전순으로 반환한다. | `O(n log n)` |
+| `locate(const point& p)` | 볼록 껍질에서 점의 위치를 판정한다. 점이 3개 미만이거나 모두 일직선이면 `location::outside`다. | `O(log h)` |
+| `contains(const point& p)` | 점이 내부 또는 경계에 있으면 `true`다. 점이 3개 미만이거나 모두 일직선이면 `false`다. | `O(log h)` |
 | `ret()` | 꼭짓점 좌표를 `const vector<point>&`로 반환한다. | `O(1)` |
 | `idx()` | `ret()`과 같은 순서로 원본 입력 ID를 `const vector<int>&`로 반환한다. | `O(1)` |
 
@@ -175,6 +175,9 @@ hull.build(points);
 assert((hull.ret() == vector<_vec<>>{{0, 0}, {4, 0}, {4, 3}, {0, 3}}));
 assert(hull.area() == 12 && hull.contains({2, 1}));
 assert(hull.idx()[0] == 1); // (0, 0)의 최초 ID
+
+hull.build(true); // 아래쪽 변의 중간점 (2, 0)도 남긴다.
+assert((hull.idx() == vector<int>{1, 0, 2, 3, 4}));
 
 int id = hull.add(5, 0);
 hull.build(); // 추가한 점을 반영
@@ -252,7 +255,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L757) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>frac`, `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L773) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -261,7 +264,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `build(span<const point> a)` | 점 집합을 교체하고 볼록 껍질과 지름을 계산한다. | `O(n log n)` |
-| `build()` | 입력 점 `n`개의 볼록 껍질과 지름을 계산한다. 최대 거리가 같으면 원본 ID를 오름차순으로 정렬한 쌍 중 사전순 최소를 고른다. | `O(n log n)` |
+| `build()` | 변 위의 중간점을 제외하고 `it_pair(f, true)`로 지름을 계산한다. 최대 거리가 같으면 원본 ID를 오름차순으로 정렬한 쌍 중 사전순 최소를 고른다. | `O(n log n)` |
 | `it_pair(const F& f, bool strict = false)` | 캘리퍼스가 검사하는 후보마다 볼록 껍질 인덱스로 `f(int a, int b)`를 호출한다. 마주 보는 두 변이 평행하면 기본값은 양 끝점의 네 조합을 모두 방문하고, `strict = true`이면 회전 직전과 직후의 두 쌍만 방문한다. 같은 쌍을 여러 번 방문할 수 있다. 꼭짓점 수 `h`가 0이면 호출하지 않고, 1이면 `(0, 0)`, 2이면 `(0, 1)`을 한 번 방문한다. | `O(h)` + 콜백 비용 |
 | `hull()` | 볼록 껍질의 꼭짓점을 반시계 방향으로 담은 `const vector<point>&`를 반환한다. | `O(1)` |
 | `hull_idx()` | `hull()`과 같은 순서로 원본 ID를 `const vector<int>&`로 반환한다. | `O(1)` |

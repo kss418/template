@@ -22,7 +22,7 @@
       "    void build(){ // O(n log n)",
       "        _ch<T>::build();",
       "        lo = hi = 0; mx = 0;",
-      "        it_pair([&](int a, int b){ update(a, b); });",
+      "        it_pair([&](int a, int b){ update(a, b); }, true);",
       "    }",
       "",
       "    template <class F>",
