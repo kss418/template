@@ -262,6 +262,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 | --- | --- | --- |
 | `build(span<const point> a)` | 점 집합을 교체하고 볼록 껍질과 지름을 계산한다. | `O(n log n)` |
 | `build()` | 입력 점 `n`개의 볼록 껍질과 지름을 계산한다. 최대 거리가 같으면 원본 ID를 오름차순으로 정렬한 쌍 중 사전순 최소를 고른다. | `O(n log n)` |
+| `it_pair(const F& f)` | 캘리퍼스가 검사하는 후보마다 볼록 껍질 인덱스로 `f(int a, int b)`를 호출한다. 같은 쌍을 여러 번 방문할 수 있다. 꼭짓점 수 `h`가 0이면 호출하지 않고, 1이면 `(0, 0)`, 2이면 `(0, 1)`을 한 번 방문한다. | `O(h)` + 콜백 비용 |
 | `hull()` | 볼록 껍질의 꼭짓점을 반시계 방향으로 담은 `const vector<point>&`를 반환한다. | `O(1)` |
 | `hull_idx()` | `hull()`과 같은 순서로 원본 ID를 `const vector<int>&`로 반환한다. | `O(1)` |
 | `ret()` | 가장 먼 두 점을 ID 순서로 담은 `pair<point, point>`를 반환한다. 빈 입력이면 원점 두 개, 서로 다른 점이 하나면 그 점 두 개를 반환한다. | `O(1)` |
@@ -282,6 +283,14 @@ assert(rc.hull()[0] == points[3]);
 assert(rc.idx() == make_pair(0, 3)); // 두 대각선 중 ID 쌍이 작은 쪽
 assert(rc.ret() == make_pair(points[0], points[3]));
 assert(rc.dist2() == 25 && rc.dist() == 5);
+
+// 지름을 이루는 두 대각선을 원본 ID 쌍으로 모은다.
+set<pair<int, int>> pairs;
+rc.it_pair([&](int a, int b){
+    if(rc.hull()[a].dist2(rc.hull()[b]) != rc.dist2()) return;
+    pairs.insert(minmax(rc.hull_idx()[a], rc.hull_idx()[b]));
+});
+assert((pairs == set<pair<int, int>>{{0, 3}, {1, 2}}));
 ```
 
 ## Vec

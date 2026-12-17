@@ -325,6 +325,18 @@ void check_rc_split(){
         hull_type h(input);h.build();
         CHECK(d.hull()==h.ret() && d.hull_idx()==h.idx());
         const auto& v=d.hull();
+        int n=v.size(),calls=0;
+        set<ids> found,want;
+        d.it_pair([&](int a,int b){
+            CHECK(0<=a && a<n && 0<=b && b<n);
+            if(n<=2)CHECK(a==0 && b==n-1);
+            if(v[a].dist2(v[b])==mx)found.insert(minmax(a,b));
+            calls++;
+        });
+        if(n<=2)CHECK(calls==(n!=0));
+        else CHECK(2*n<=calls && calls<=4*n);
+        for(int i=0;i<n;i++)for(int j=i;j<n;j++)if(v[i].dist2(v[j])==mx)want.emplace(i,j);
+        CHECK(found==want && d.idx()==expected);
         for(int i=0;i<(int)v.size();i++){
             CHECK(d.hull_idx()[i]==find(all(input),v[i])-input.begin());
             if(v.size()<3)continue;

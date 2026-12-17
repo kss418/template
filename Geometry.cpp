@@ -771,10 +771,15 @@ public:
     void build(span<const point> a){ this->make(a); build(); } // O(n log n)
     void build(){ // O(n log n)
         _ch<T>::build();
-        int n = v.size(), r = 1;
         lo = hi = 0; mx = 0;
+        it_pair([&](int a, int b){ update(a, b); });
+    }
+
+    template <class F>
+    void it_pair(const F& f) const{ // O(h)
+        int n = v.size(), r = 1;
         if(!n) return;
-        if(n <= 2){ update(0, n - 1); return; }
+        if(n <= 2){ f(0, n - 1); return; }
 
         for(int l = 0;l < n;l++){
             int nxt = (l + 1) % n;
@@ -782,10 +787,10 @@ public:
             auto area = [&](int i){ return dir.cross(v[i] - v[l]); };
 
             while(area((r + 1) % n) > area(r)) r = (r + 1) % n;
-            update(l, r); update(nxt, r);
+            f(l, r); f(nxt, r);
             if(area((r + 1) % n) == area(r)){
-                update(l, (r + 1) % n);
-                update(nxt, (r + 1) % n);
+                f(l, (r + 1) % n);
+                f(nxt, (r + 1) % n);
             }
         }
     }
