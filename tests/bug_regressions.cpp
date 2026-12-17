@@ -3403,6 +3403,21 @@ void check_vec(){
     using R=geometry::_vec<long double>;
     using F=numeric_templates::_frac<>;
     using Q=geometry::_vec<F>;
+    {
+        V v;geometry::_vec<int> w;R t;
+        istringstream in("+12 -34 5 6 1.5 -2");
+        CHECK(in >> v >> w >> t);
+        ostringstream out;
+        out << as_const(v) << ' ' << w << ' ' << fixed << setprecision(1) << t;
+        CHECK(out.str()=="12 -34 5 6 1.5 -2.0");
+        using I=numeric_limits<__int128_t>;
+        const V limits(I::min(),I::max());
+        stringstream io;
+        io << limits;
+        CHECK((io >> v) && v==limits);
+        istringstream bad("1 abc");
+        CHECK(!(bad >> v));
+    }
     static_assert(three_way_comparable<V,strong_ordering> && three_way_comparable<Q,strong_ordering>);
     auto check_order=[]<class Point>(Point a,Point b,Point c){
         map<Point,int> mp;
