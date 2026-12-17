@@ -208,14 +208,11 @@ private:
 public:
     _line() = default;
     _line(const point& p1, const point& p2){
-        if(p1.get_x() == p2.get_x()){
-            vert = true;
-            x = p1.get_x();
-            return;
+        if(p1.get_x() == p2.get_x()) *this = vertical(p1.get_x());
+        else{
+            auto v = p2 - p1;
+            *this = from_slope(frac(v.get_y()) / v.get_x(), p1);
         }
-
-        auto v = p2 - p1;
-        *this = from_slope(frac(v.get_y()) / v.get_x(), p1);
     }
 
     static _line from_slope(const frac& slope, const point& p){
@@ -232,14 +229,12 @@ public:
     }
 
     _line parallel(const point& p) const{
-        if(vert) return vertical(p.get_x());
-        return from_slope(a, p);
+        return vert ? vertical(p.get_x()) : from_slope(a, p);
     }
 
     _line perpendicular(const point& p) const{
         if(vert) return from_slope(0, p);
-        if(a == 0) return vertical(p.get_x());
-        return from_slope(-a.inv(), p);
+        return a == 0 ? vertical(p.get_x()) : from_slope(-a.inv(), p);
     }
 
     bool is_vertical() const{ return vert; }
@@ -283,9 +278,7 @@ public:
         return exact(px, f(px));
     }
 
-    bool same(const _line& ot) const{
-        return relation(ot) == relation_type::coincident;
-    }
+    bool same(const _line& ot) const{ return relation(ot) == relation_type::coincident; }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Geometry.md#circle
@@ -297,9 +290,11 @@ public:
     enum class relation_type{ separate, external_touch, intersect, internal_touch, contain, coincident };
 private:
     point c; T r;
+    static ld half_chord(ld r, ld d){ return sqrtl(max(0.0L, (r - d) * (r + d))); }
+
     static ld segment_area(ld r, ld d){
         ld rad = acosl(clamp(d / r, -1.0L, 1.0L));
-        return r * r * rad - d * sqrtl(max(0.0L, (r - d) * (r + d)));
+        return r * r * rad - d * half_chord(r, d);
     }
 
     static ld chord_offset(ld a, ld b, ld d){
@@ -326,10 +321,10 @@ public:
     relation_type relation(const _circle& ot) const{
         if(c == ot.c && r == ot.r) return relation_type::coincident;
         T d2 = c.dist2(ot.c), sum = r + ot.r, diff = r - ot.r;
-        if(d2 > sum * sum) return relation_type::separate;
-        if(d2 == sum * sum) return relation_type::external_touch;
-        if(d2 < diff * diff) return relation_type::contain;
-        if(d2 == diff * diff) return relation_type::internal_touch;
+        T outer = sum * sum;
+        if(d2 >= outer) return d2 == outer ? relation_type::external_touch : relation_type::separate;
+        T inner = diff * diff;
+        if(d2 <= inner) return d2 == inner ? relation_type::internal_touch : relation_type::contain;
         return relation_type::intersect;
     }
 
@@ -346,8 +341,7 @@ public:
         auto p = real(c) + dir * l;
         if(type != relation_type::intersect) return {p};
 
-        ld h = sqrtl(max(0.0L, (a - l) * (a + l)));
-        auto offset = dir.perp() * h;
+        auto offset = dir.perp() * half_chord(a, l);
         return {p + offset, p - offset};
     }
 
@@ -428,10 +422,8 @@ private:
         }
 
         if(!a1 || !a2 || !b1 || !b2){
-            if(out){
-                const auto& p = !a1 ? ot.a : !a2 ? ot.b : !b1 ? a : b;
-                out->l = out->r = exact(p);
-            }
+            const auto& p = !a1 ? ot.a : !a2 ? ot.b : !b1 ? a : b;
+            if(out) out->l = out->r = exact(p);
             return kind::touch;
         }
 
@@ -460,10 +452,9 @@ public:
 
     exact project(const point& p) const{
         auto v = direction();
-        T d2 = v.norm2();
-        if(d2 == 0) return exact(a);
         T t = (p - a).dot(v);
         if(t <= 0) return exact(a);
+        T d2 = v.norm2();
         if(t >= d2) return exact(b);
         return exact(a) + exact(v) * (frac(t) / d2);
     }
@@ -506,6 +497,24 @@ public:
     enum class location{ outside, boundary, inside };
 protected:
     vector<point> v;
+    location locate_fan(const point& p, int lo, int hi) const{ // O(log n)
+        if(lo >= hi) return location::outside;
+        const auto& a = v[0];
+        T l = a.cross(v[lo], p), r = a.cross(v[hi], p);
+        if(l < 0 || r > 0) return location::outside;
+        if(l == 0) return p.in_box(a, v[lo]) ? location::boundary : location::outside;
+        if(r == 0) return p.in_box(a, v[hi]) ? location::boundary : location::outside;
+
+        while(lo + 1 < hi){
+            int mid = midpoint(lo, hi);
+            if(a.cross(v[mid], p) >= 0) lo = mid;
+            else hi = mid;
+        }
+
+        T c = v[lo].cross(v[hi], p);
+        if(c == 0) return location::boundary;
+        return c > 0 ? location::inside : location::outside;
+    }
 private:
     template <class R>
     R accumulate_area2(_vec<R>* moment = nullptr) const{ // O(n)
@@ -555,9 +564,7 @@ public:
 
     T signed_area2() const{ // O(n)
         T ret = 0;
-        it_edge([&](const point& a, const point& b){
-            ret += a.cross(b);
-        });
+        it_edge([&](const point& a, const point& b){ ret += a.cross(b); });
         return ret;
     }
 
@@ -574,9 +581,7 @@ public:
 
     ld perimeter() const{ // O(n)
         ld ret = 0;
-        it_edge([&](const point& a, const point& b){
-            ret += a.dist(b);
-        });
+        it_edge([&](const point& a, const point& b){ ret += a.dist(b); });
         return ret;
     }
 
@@ -605,14 +610,9 @@ public:
         if(n < 3) return false;
         for(int i = 0;i < n;i++){
             T c = v[i].cross(v[(i + 1) % n], v[(i + 2) % n]);
-            if(c == 0){
-                if(strict) return false;
-                continue;
-            }
-
-            int cur = c > 0 ? 1 : -1;
-            if(dir && dir != cur) return false;
-            dir = cur;
+            int cur = (c > 0) - (c < 0);
+            if((strict && !cur) || dir * cur < 0) return false;
+            if(cur) dir = cur;
         }
         return dir != 0;
     }
@@ -631,51 +631,19 @@ public:
         bool inside = false;
 
         for(int i = 0;i < n;i++){
-            const auto& a = v[i];
-            const auto& b = v[(i + 1) % n];
+            const auto& a = v[i], &b = v[(i + 1) % n];
             T c = a.cross(b, p);
-
-            if(c == 0 && p.in_box(a, b)){
-                return location::boundary;
-            }
-
-            if((a.get_y() > p.get_y()) != (b.get_y() > p.get_y()) &&
-               (c > 0) == (b.get_y() > a.get_y())){
-                inside = !inside;
-            }
+            if(c == 0 && p.in_box(a, b)) return location::boundary;
+            bool above = b.get_y() > p.get_y();
+            if(above != (a.get_y() > p.get_y()) && (c > 0) == above) inside = !inside;
         }
         return inside ? location::inside : location::outside;
     }
 
     // 반시계 방향의 엄격한 볼록 다각형
-    location locate_convex(const point& p) const{ // O(log n)
-        int n = size();
-        if(n < 3) return location::outside;
-        T l = v[0].cross(v[1], p), r = v[0].cross(v[n - 1], p);
-        if(l < 0 || r > 0) return location::outside;
-
-        if(l == 0) return p.in_box(v[0], v[1]) ? location::boundary : location::outside;
-        if(r == 0) return p.in_box(v[0], v[n - 1]) ? location::boundary : location::outside;
-
-        int lo = 1, hi = n - 2;
-        while(lo < hi){
-            int mid = midpoint(hi, lo);
-            if(v[0].cross(v[mid], p) >= 0) lo = mid;
-            else hi = mid - 1;
-        }
-
-        T c = v[lo].cross(v[lo + 1], p);
-        if(c > 0) return location::inside;
-        return c < 0 ? location::outside : location::boundary;
-    }
-
-    bool contains(const point& p) const{ // O(n)
-        return locate(p) != location::outside;
-    }
-
-    bool contains_convex(const point& p) const{ // O(log n)
-        return locate_convex(p) != location::outside;
-    }
+    location locate_convex(const point& p) const{ return locate_fan(p, 1, size() - 1); } // O(log n)
+    bool contains(const point& p) const{ return locate(p) != location::outside; } // O(n)
+    bool contains_convex(const point& p) const{ return locate_convex(p) != location::outside; } // O(log n)
 
     T boundary_count() const requires signed_integral<T>{ // O(n log M)
         T ret = 0;
@@ -727,9 +695,8 @@ public:
         iota(all(ord), 0);
         ranges::sort(ord, {}, [&](int i){ return pair<const point&, int>{arr[i], i}; });
         auto tail = ranges::unique(ord, {}, [&](int i) -> const point& { return arr[i]; });
-        ord.erase(tail.begin(), ord.end());
+        ord.erase(all(tail));
 
-        if(ord.empty()) return;
         auto push = [&](int cur, int base){
             while((int)st.size() > base){
                 T turn = arr[st[st.size() - 2]].cross(arr[st.back()], arr[cur]);
@@ -756,12 +723,7 @@ public:
     auto begin() const{ return v.begin(); }
     auto end() const{ return v.end(); }
 
-    location locate(const point& p) const{ // O(log n)
-        if(v.size() < 3 || first >= last) return location::outside;
-        if(first > 1 && v[0].cross(v[first], p) == 0 && p.in_box(v[0], v[first])) return location::boundary;
-        if(last + 1 < (int)v.size() && v[0].cross(v[last], p) == 0 && p.in_box(v[0], v[last])) return location::boundary;
-        return _polygon<T>::locate_convex(p);
-    }
+    location locate(const point& p) const{ return this->locate_fan(p, first, last); } // O(log n)
     bool contains(const point& p) const{ return locate(p) != location::outside; } // O(log n)
     location locate_convex(const point& p) const{ return locate(p); } // O(log n)
     bool contains_convex(const point& p) const{ return contains(p); } // O(log n)
