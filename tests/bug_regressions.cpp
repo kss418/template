@@ -3623,7 +3623,7 @@ void check_polygon_normalize(){
             g.make(input);auto area=g.signed_area2();
             g.normalize();
             CHECK(g.size()==6 && g.orientation()==dir && g.signed_area2()==area);
-            CHECK(!g.is_convex() && !g.contains({1,2}) && g.contains({3,2}));
+            CHECK(!g.contains({1,2}) && g.contains({3,2}));
             int idx=0;
             for(const auto& pt:as_const(g))CHECK(&pt==&g[idx++]);
             CHECK(idx==g.size());
@@ -3648,13 +3648,13 @@ void check_polygon(){
     static_assert(same_as<decltype(G().centroid<F>()),optional<R>> && same_as<decltype(Q().centroid<F>()),optional<R>>);
     static_assert(polygon_boundary<G> && polygon_interior<G> && !polygon_boundary<Q> && !polygon_interior<Q>);
     G p;
-    CHECK(p.size()==0 && p.area()==0 && !p.centroid() && !p.is_convex());
+    CHECK(p.size()==0 && p.area()==0 && !p.centroid());
     CHECK(p.add({0,0})==0 && p.add(2,0)==1);
     CHECK(!p.contains({1,0}) && !p.contains_convex({1,0}));
     p.add(4,0);
-    CHECK(!p.is_convex() && !p.centroid() && p.orientation()==0);
+    CHECK(!p.centroid() && p.orientation()==0);
     p.add(4,2);p.add(0,2);
-    CHECK(p.is_convex() && !p.is_convex(true) && p.perimeter()==12);
+    CHECK(p.perimeter()==12);
     int edges=0;
     p.it_edge([&](const P& a,const P& b){
         CHECK(a==p[edges] && b==p.ret()[(edges+1)%p.size()]);edges++;
@@ -3669,7 +3669,7 @@ void check_polygon(){
     Q box;
     box.add(F(1,2),0);box.add(0,0);box.add(0,1);box.add(1,1);box.add(1,0);
     box.normalize();ranges::reverse(box);
-    CHECK(box.size()==4 && box.is_convex(true) && box.contains_convex({F(1,2),F(1,2)}));
+    CHECK(box.size()==4 && box.contains_convex({F(1,2),F(1,2)}));
     vector<R> tri{{0,0},{F(3,2),0},{0,F(1,2)}};
     Q q(tri),r;r.make(tri);
     CHECK(r.ret()==q.ret() && r.area<F>()==F(3,8) && r.centroid<F>()==R(F(1,2),F(1,6)));
@@ -3685,7 +3685,7 @@ void check_polygon(){
     for(int k=0;k<3;k++){
         auto& v=shapes[k];G g(v);p.make(v);Q exact(v);
         CHECK(g.area()==exact.area() && g.centroid()==exact.centroid());
-        CHECK(p.ret()==g.ret() && g.orientation()==1 && g.is_convex(true)==(k!=2));
+        CHECK(p.ret()==g.ret() && g.orientation()==1);
         int boundary=0,inside=0;
         for(int i=-6;i<=6;i++)for(int j=-6;j<=6;j++){
             auto ref=polygon_location_oracle(v,{i,j});

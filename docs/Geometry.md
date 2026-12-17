@@ -141,7 +141,7 @@ assert(_li::intersect(a, point).touches());
 
 ## Convex Hull
 
-`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L665) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
+`_ch<T = i128>`는 점 집합의 볼록 껍질을 구한다. 스니펫은 `>>vec`, `>>polygon`, `>>ch` 순서로 넣는다. [소스](../Geometry.cpp#L653) · [VS Code 스니펫 `>>ch`](../snippets/ch.code-snippets)
 
 ### Convex Hull API
 
@@ -254,7 +254,7 @@ assert(rising.intersect(x_line) == Q::exact(frac(3, 4), frac(3, 4)));
 
 ## Rotating Calipers
 
-`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L736) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
+`_rc<T = i128>`는 [볼록 껍질](#convex-hull)을 구한 뒤 회전 캘리퍼스로 가장 먼 두 점을 찾는다. 스니펫은 `>>vec`, `>>polygon`, `>>ch`, `>>rc` 순서로 넣는다. [소스](../Geometry.cpp#L724) · [VS Code 스니펫 `>>rc`](../snippets/rc.code-snippets)
 
 ### Rotating Calipers API
 
@@ -488,7 +488,6 @@ assert(part.overlaps() && part.l == a.midpoint() && part.r == a.end());
 | `perimeter()` | 둘레를 `ld`로 반환한다. | `O(n)` |
 | `orientation()` | 반시계 방향은 `1`, 시계 방향은 `-1`, 부호 있는 넓이가 0이면 `0`이다. | `O(n)` |
 | `normalize()` | 연속 중복점과 끝에 반복된 첫 점을 제거하고, 이웃한 두 점을 잇는 선분 위의 중간점을 없앤다. 방향은 유지하며 임시 공간 `O(n)`을 쓴다. | `O(n)` |
-| `is_convex(bool strict = false)` | 볼록성을 판정한다. `strict = true`이면 연속한 세 점이 일직선인 경우도 제외한다. 모두 일직선이면 항상 `false`다. | `O(n)` |
 | `centroid<R = ld>()` | 면적 기준 무게중심을 `optional<_vec<R>>`로 반환한다. 넓이가 0이면 `nullopt`다. | `O(n)` |
 | `locate(const point& p)` | `location`으로 외부 `outside`, 경계 `boundary`, 내부 `inside`를 구분한다. 꼭짓점이 3개 미만이면 `outside`다. | `O(n)` |
 | `contains(const point& p)` | 경계 또는 내부이면 `true`다. | `O(n)` |
@@ -515,7 +514,6 @@ assert(p.centroid() == _vec<ld>(2, 1.5L));
 assert(p.boundary_count() == 14 && p.interior_count() == 6);
 
 if(p.orientation() < 0) ranges::reverse(p); // 볼록 다각형 위치 판정 준비
-assert(p.is_convex(true));
 assert(p.locate_convex({4, 1}) == G::location::boundary);
 assert(p.contains_convex({4, 1})); // 경계 포함
 ```
