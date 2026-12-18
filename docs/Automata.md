@@ -91,6 +91,7 @@ static_assert(dna_alphabet::decode(2) == 'G');
 | --- | --- | --- |
 | `id()` | 상태 번호를 반환한다. 경로가 없으면 `-1`이다. | `O(1)` |
 | `valid()` | 경로가 있으면 `true`다. 마지막 문자열을 지워도 경로는 남는다. | `O(1)` |
+| `restore()` | 루트부터 현재 상태까지의 라벨을 `vector<int>`로 반환한다. 루트와 유효하지 않은 상태에서는 빈 벡터를 반환한다. | `O(L)` |
 | `count()` | 이 경로와 정확히 같은 문자열의 개수를 반환한다. 무효 상태에서는 `0`이다. | `O(1)` |
 | `end()` | 이 경로에서 끝나는 문자열이 있으면 `true`다. | `O(1)` |
 | `prefix_count()` | 이 경로를 접두사로 갖는 문자열의 개수를 반환한다. 무효 상태에서는 `0`이다. | `O(1)` |
@@ -132,11 +133,12 @@ trie.insert("ab");
 trie.erase("ab");
 auto ab = trie.get_state("ab");
 assert(ab.valid() && !ab.end()); // 경로는 남고 문자열은 지워졌다
+assert((ab.restore() == std::vector<int>{0, 1})); // "ab"의 라벨
 ```
 
 ## Sparse Trie
 
-`_sparse_trie<T>`는 `T` 타입의 라벨 수열을 중복 허용으로 저장한다. 기본 `T`는 `ll`이고, 라벨은 복사하고 `std::less<T>`로 비교할 수 있어야 한다. [소스](../Automata.cpp#L198) · [VS Code 스니펫 `>>sparse_trie`](../snippets/sparse_trie.code-snippets)
+`_sparse_trie<T>`는 `T` 타입의 라벨 수열을 중복 허용으로 저장한다. 기본 `T`는 `ll`이고, 라벨은 복사하고 `std::less<T>`로 비교할 수 있어야 한다. [소스](../Automata.cpp#L212) · [VS Code 스니펫 `>>sparse_trie`](../snippets/sparse_trie.code-snippets)
 
 ### Sparse Trie API
 
@@ -163,6 +165,7 @@ assert(ab.valid() && !ab.end()); // 경로는 남고 문자열은 지워졌다
 | --- | --- | --- |
 | `id()` | 상태 번호를 반환한다. 경로가 없으면 `-1`이다. | `O(1)` |
 | `valid()` | 경로가 있으면 `true`다. 마지막 수열을 지워도 경로는 남는다. | `O(1)` |
+| `restore()` | 루트부터 현재 상태까지의 라벨을 `vector<T>`로 반환한다. 루트와 유효하지 않은 상태에서는 빈 벡터를 반환한다. | `O(L)` |
 | `count()` | 이 경로와 정확히 같은 수열의 개수를 반환한다. 무효 상태에서는 `0`이다. | `O(1)` |
 | `end()` | 이 경로에서 끝나는 수열이 있으면 `true`다. | `O(1)` |
 | `prefix_count()` | 이 경로를 접두사로 갖는 수열의 개수를 반환한다. 무효 상태에서는 `0`이다. | `O(1)` |
@@ -184,6 +187,7 @@ trie.insert("A");  // 바이트 라벨 {65}
 auto root = trie.root();
 auto prefix = root.go(-5);
 assert(prefix.prefix_count() == 1);
+assert(prefix.restore() == std::vector<ll>{-5});
 assert(root.go(65).end()); // "A"가 저장된 상태
 
 prefix.it_child([](const ll& label, auto child){
@@ -209,7 +213,7 @@ assert(trie.root().go("tmp").end());
 
 ## XOR Trie
 
-`_xor_trie`는 `u64` 값을 중복 허용으로 저장하고, `x ^ y`의 최솟값·최댓값·순위·개수를 조회한다. `y`는 현재 저장된 값이다. [소스](../Automata.cpp#L325) · [VS Code 스니펫 `>>xor_trie`](../snippets/xor_trie.code-snippets)
+`_xor_trie`는 `u64` 값을 중복 허용으로 저장하고, `x ^ y`의 최솟값·최댓값·순위·개수를 조회한다. `y`는 현재 저장된 값이다. [소스](../Automata.cpp#L351) · [VS Code 스니펫 `>>xor_trie`](../snippets/xor_trie.code-snippets)
 
 ### XOR Trie API
 
@@ -277,7 +281,7 @@ assert(five.count() == 1);
 
 ## Aho-Corasick
 
-`_ac<Alphabet>`은 텍스트에서 여러 패턴의 출현을 찾는다. `_ac<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L480) · [VS Code 스니펫 `>>ac`](../snippets/ac.code-snippets)
+`_ac<Alphabet>`은 텍스트에서 여러 패턴의 출현을 찾는다. `_ac<>`의 기본 정책은 `alphabet::lowercase`다. 스니펫을 쓸 때는 `>>alphabet`을 먼저 넣는다. [소스](../Automata.cpp#L506) · [VS Code 스니펫 `>>ac`](../snippets/ac.code-snippets)
 
 `insert()`로 패턴을 등록한 뒤 `build()`를 호출하고 매칭을 조회한다. 패턴을 더 등록하면 다시 `build()`를 호출한다.
 
@@ -378,7 +382,7 @@ assert((ranges == std::vector<std::pair<int, int>>{{1, 3}, {2, 3}})); // "she", 
 
 ## Sparse Aho-Corasick
 
-`_sparse_ac<T>`는 `T` 타입의 라벨 수열에서 여러 패턴의 출현을 찾는다. 기본 `T`는 `ll`이다. `T`는 기본 생성, 복사, `==` 비교가 가능해야 한다. [소스](../Automata.cpp#L638) · [VS Code 스니펫 `>>sparse_ac`](../snippets/sparse_ac.code-snippets)
+`_sparse_ac<T>`는 `T` 타입의 라벨 수열에서 여러 패턴의 출현을 찾는다. 기본 `T`는 `ll`이다. `T`는 기본 생성, 복사, `==` 비교가 가능해야 한다. [소스](../Automata.cpp#L664) · [VS Code 스니펫 `>>sparse_ac`](../snippets/sparse_ac.code-snippets)
 
 패턴 등록이나 추가 후에는 `build()`를 호출한다. 중복 등록과 매칭 구간 순회는 [Aho-Corasick 예시](#위치별-매칭)를 참고한다.
 

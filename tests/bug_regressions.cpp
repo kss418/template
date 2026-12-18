@@ -2720,6 +2720,7 @@ void check_alphabet_trie(){
         for(const auto& word:expected){CHECK(tree.kth(k)==word);k++;}
         vector<vector<int>> listed;vector<int> path;
         auto visit=[&](auto&& self,auto state)->void{
+            CHECK(state.restore()==path);
             for(int i=0;i<state.count();i++)listed.push_back(path);
             state.it_child([&](int label,auto child){
                 path.push_back(label);self(self,child);path.pop_back();
@@ -2753,6 +2754,7 @@ void check_alphabet_trie(){
     }
     verify();
     string missing(8,char(A::decode(0)));CHECK(!tree.erase(missing));
+    CHECK(tree.get_state(missing).restore().empty());
     auto raw=encoded<A>(missing);
     CHECK(tree.get_state(missing).id()==-1);CHECK(tree.get_state(span<const int>(raw)).id()==-1);
     auto state=tree.insert(span<const int>(raw));CHECK(state.count()==1);
@@ -2762,6 +2764,7 @@ void check_alphabet_trie(){
     CHECK(prefix_state.count()==0);CHECK(prefix_state.prefix_count()==1);
     CHECK(tree.erase(span<const int>(raw)));CHECK(tree.get_state(missing).count()==0);
     CHECK(tree.get_state(missing).id()==state.id());CHECK(state.count()==0);CHECK(state.prefix_count()==0);
+    CHECK(state.restore()==raw);
     CHECK(tree.insert(missing).id()==state.id());CHECK(tree.erase(missing));
     tree.insert(string(2048,char(A::decode(0))));
     CHECK(tree.get_state(missing).id()==state.id());CHECK(tree.get_state(prefix).id()==prefix_state.id());
@@ -3058,6 +3061,7 @@ void check_sparse_trie(){
         set<word> queries=probes;queries.insert(live_prefixes.begin(),live_prefixes.end());
         for(const auto& value:queries){
             auto state=current.get_state(span<const long long>(value));
+            CHECK(state.restore()==(state.valid()?value:word{}));
             int prefix_count=0;set<long long> children;
             for(const auto& candidate:values)if(candidate.size()>=value.size()&&equal(value.begin(),value.end(),candidate.begin())){
                 prefix_count++;if(candidate.size()>value.size())children.insert(candidate[value.size()]);
@@ -3108,6 +3112,7 @@ void check_sparse_trie(){
     automata::_sparse_trie<pair<long long,long long>> pairs;
     vector<pair<long long,long long>> first{{low,high},{0,-1}},second{{high,low}};
     auto terminal=pairs.insert(span<const pair<long long,long long>>(first));pairs.insert(span<const pair<long long,long long>>(second));
+    CHECK(terminal.restore()==first);
     CHECK(terminal.count()==1);CHECK(pairs.kth(1)==first);CHECK(pairs.kth(2)==second);
     CHECK(pairs.rank(span<const pair<long long,long long>>(second))==1);
     CHECK(pairs.erase(span<const pair<long long,long long>>(first)));CHECK(terminal.valid());CHECK(!terminal.end());

@@ -82,6 +82,7 @@ class _trie{ // 0-based index
 private:
     vector <array<int, Alphabet::size>> adj;
     vector <int> cnt, pass;
+    vector <pair<int, int>> parent;
     int new_node(){
         adj.push_back(array<int, Alphabet::size>{}); cnt.push_back(0); pass.push_back(0);
         return (int)adj.size() - 1;
@@ -100,6 +101,16 @@ public:
         bool end() const{ return count() > 0; } // O(1)
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
+
+        vector <int> restore() const{ // O(L)
+            vector <int> ret;
+            for(int i = idx;i > 0;){
+                const auto& [pre, c] = owner->parent[i - 1];
+                ret.push_back(c); i = pre;
+            }
+            reverse(all(ret));
+            return ret;
+        }
 
         state go(unsigned char c) const{ // O(1)
             if(idx < 0 || idx >= (int)owner->adj.size()) return {owner, -1};
@@ -125,7 +136,7 @@ public:
     };
 
     _trie(){ clear(); } // O(Alphabet::size)
-    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(Alphabet::size)
+    void clear(){ adj.clear(); cnt.clear(); pass.clear(); parent.clear(); new_node(); } // O(Alphabet::size)
     state root() const{ return {this, 0}; } // O(1)
 
     state get_state(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return get_state(v); } // O(|s|)
@@ -143,7 +154,10 @@ public:
     state insert(span<const int> v){ // O(|v| * Alphabet::size) amortized
         int cur = 0; pass[cur]++;
         for(auto &c : v){
-            if(!adj[cur][c]) adj[cur][c] = new_node();
+            if(!adj[cur][c]){
+                adj[cur][c] = new_node();
+                parent.emplace_back(cur, c);
+            }
             cur = adj[cur][c]; pass[cur]++;
         }
         cnt[cur]++; return {this, cur};
@@ -199,6 +213,7 @@ class _sparse_trie{
 private:
     vector <map<T, int>> adj;
     vector <int> cnt, pass;
+    vector <pair<int, T>> parent;
 
     int new_node(){
         adj.emplace_back(); cnt.push_back(0); pass.push_back(0);
@@ -230,6 +245,16 @@ public:
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
 
+        vector <T> restore() const{ // O(L)
+            vector <T> ret;
+            for(int i = idx;i > 0;){
+                const auto& [pre, c] = owner->parent[i - 1];
+                ret.push_back(c); i = pre;
+            }
+            reverse(all(ret));
+            return ret;
+        }
+
         state go(const T& c) const{ // O(log degree)
             if(idx < 0 || idx >= (int)owner->adj.size()) return {owner, -1};
             int nxt = owner->child(idx, c);
@@ -253,7 +278,7 @@ public:
     };
 
     _sparse_trie(){ clear(); } // O(1)
-    void clear(){ adj.clear(); cnt.clear(); pass.clear(); new_node(); } // O(N)
+    void clear(){ adj.clear(); cnt.clear(); pass.clear(); parent.clear(); new_node(); } // O(N)
     state root() const{ return {this, 0}; } // O(1)
 
     state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * log D)
@@ -275,6 +300,7 @@ public:
             int nxt = child(cur, c);
             if(!nxt){
                 nxt = new_node(); adj[cur].emplace(c, nxt);
+                parent.emplace_back(cur, c);
             }
             cur = nxt; pass[cur]++;
         }
