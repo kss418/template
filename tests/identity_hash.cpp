@@ -641,12 +641,19 @@ void check_hld_edges(bool base){
     }
     edge.build();CHECK(edge.query(base+3,base+6).forward=="u3u1d2d5d6");
 }
+template<class H>
+concept has_point_update=requires(H& h){ h.update(1,{3}); };
+static_assert(!has_point_update<_hld_path<_seg<>>>);
+static_assert(same_as<_prop<>::update_type,action::lazy>);
+static_assert(same_as<_fw<>::update_type,group::node>);
+
 void check_hld_lazy(bool base){
     _hld_path<_prop<>> tree(base+2,0,base);
     tree.add(base,base+1);tree.add(base+1,base+2);tree.build();
     tree.update(base,base+2,{4});tree.set(base+1,{7});
     CHECK(tree.query(base,base+2).v==15);
-    tree.build();CHECK(tree.query(base+1).v==7);
+    tree.update(base+1,{3});CHECK(tree.query(base,base+2).v==18);
+    tree.build();CHECK(tree.query(base+1).v==10);
     using P=bidirectional_action<text_action>;const int count=7,n=base+count-1;auto adj=sample_tree();
     _hld_path<_prop<P>> h(n,0,base);add_edges(h,adj,base);h.build();vector<char> values(count,'x');mt19937 rng(927);
     for(int round=0;round<30;++round){

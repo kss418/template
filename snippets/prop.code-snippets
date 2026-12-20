@@ -33,6 +33,7 @@
     "    using policy = Policy;",
     "    using node = typename policy::node;",
     "    using lazy = typename policy::lazy;",
+    "    using update_type = lazy;",
     "private:",
     "    bool base;",
     "    vector <node> seg; vector <lazy> lz; int sz, h, n;",

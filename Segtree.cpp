@@ -148,6 +148,7 @@ public:
     using policy = Policy;
     using node = typename policy::node;
     using lazy = typename policy::lazy;
+    using update_type = lazy;
 private:
     bool base;
     vector <node> seg; vector <lazy> lz; int sz, h, n;
@@ -451,9 +452,8 @@ public:
         requires requires(backend s, int i, const node& nv){ s.set(i, nv); }
     { seg.set(in[x], v); }
 
-    void update(int x, const node& v)
-        requires requires(backend s, int i, const node& nv){ s.update(i, nv); }
-    { seg.update(in[x], v); }
+    template <class P = backend>
+    void update(int x, const typename P::update_type& v){ seg.update(in[x], v); }
 
     template<is_action P = backend>
     void update(int st, int en, const typename P::lazy& lz)
@@ -614,25 +614,27 @@ private:
         return policy::op(ln, rn);
     }
 
-    template<class F>
-    ll bisect(int idx, ll s, ll e, ll p, bool right, const F& f, node& v) const{
-        if(right && e < p) return p - 1;
-        if(!right && p < s) return p + 1;
-        if(!idx) return right ? e : s;
-        if((right && p <= s) || (!right && e <= p)){
-            node nxt = right ? policy::op(v, seg[idx].v) : policy::op(seg[idx].v, v);
-            if(f(nxt)){ v = nxt; return right ? e : s; }
-            if(s == e) return right ? s - 1 : s + 1;
+    template <bool Right, class F>
+    ll bisect(int idx, ll s, ll e, ll p, const F& f, node& v) const{
+        if(Right && e < p) return p - 1;
+        if(!Right && p < s) return p + 1;
+        if(!idx) return Right ? e : s;
+        if(Right ? p <= s : e <= p){
+            node nxt = Right ? policy::op(v, seg[idx].v) : policy::op(seg[idx].v, v);
+            if(f(nxt)){ v = nxt; return Right ? e : s; }
+            if(s == e) return Right ? s - 1 : s + 1;
         }
         ll m = midpoint(s, e);
-        if(right){
-            ll ret = bisect(seg[idx].l, s, m, p, right, f, v);
+        if constexpr(Right){
+            ll ret = bisect<Right>(seg[idx].l, s, m, p, f, v);
             if(ret < m) return ret;
-            return bisect(seg[idx].r, m + 1, e, p, right, f, v);
+            return bisect<Right>(seg[idx].r, m + 1, e, p, f, v);
         }
-        ll ret = bisect(seg[idx].r, m + 1, e, p, right, f, v);
-        if(ret > m + 1) return ret;
-        return bisect(seg[idx].l, s, m, p, right, f, v);
+        else{
+            ll ret = bisect<Right>(seg[idx].r, m + 1, e, p, f, v);
+            if(ret > m + 1) return ret;
+            return bisect<Right>(seg[idx].l, s, m, p, f, v);
+        }
     }
 public:
     _pst(ll n = 0, bool base = 1){ clear(n, base); }
@@ -666,7 +668,7 @@ public:
         assert(base <= l && l <= n + 1); assert(f(policy::id()));
         if(l > n) return n;
         node v = policy::id();
-        return bisect(rt, base, n, l, 1, f, v);
+        return bisect<true>(rt, base, n, l, f, v);
     }
 
     template<class F>
@@ -674,7 +676,7 @@ public:
         assert(base - 1 <= r && r <= n); assert(f(policy::id()));
         if(r < base) return base;
         node v = policy::id();
-        return bisect(rt, base, n, r, 0, f, v);
+        return bisect<false>(rt, base, n, r, f, v);
     }
 };
 
@@ -694,26 +696,28 @@ private:
         return policy::op(seg[idx2].v, policy::inv(seg[idx1].v));
     }
 
-    template<class F>
-    ll bisect_diff(int idx1, int idx2, ll s, ll e, ll p, bool right, const F& f, node& v) const{
-        if(right && e < p) return p - 1;
-        if(!right && p < s) return p + 1;
-        if(!idx1 && !idx2) return right ? e : s;
-        if((right && p <= s) || (!right && e <= p)){
+    template <bool Right, class F>
+    ll bisect_diff(int idx1, int idx2, ll s, ll e, ll p, const F& f, node& v) const{
+        if(Right && e < p) return p - 1;
+        if(!Right && p < s) return p + 1;
+        if(!idx1 && !idx2) return Right ? e : s;
+        if(Right ? p <= s : e <= p){
             node diff = diff_seg(idx1, idx2);
-            node nxt = right ? policy::op(v, diff) : policy::op(diff, v);
-            if(f(nxt)){ v = nxt; return right ? e : s; }
-            if(s == e) return right ? s - 1 : s + 1;
+            node nxt = Right ? policy::op(v, diff) : policy::op(diff, v);
+            if(f(nxt)){ v = nxt; return Right ? e : s; }
+            if(s == e) return Right ? s - 1 : s + 1;
         }
         ll m = midpoint(s, e);
-        if(right){
-            ll ret = bisect_diff(seg[idx1].l, seg[idx2].l, s, m, p, right, f, v);
+        if constexpr(Right){
+            ll ret = bisect_diff<Right>(seg[idx1].l, seg[idx2].l, s, m, p, f, v);
             if(ret < m) return ret;
-            return bisect_diff(seg[idx1].r, seg[idx2].r, m + 1, e, p, right, f, v);
+            return bisect_diff<Right>(seg[idx1].r, seg[idx2].r, m + 1, e, p, f, v);
         }
-        ll ret = bisect_diff(seg[idx1].r, seg[idx2].r, m + 1, e, p, right, f, v);
-        if(ret > m + 1) return ret;
-        return bisect_diff(seg[idx1].l, seg[idx2].l, s, m, p, right, f, v);
+        else{
+            ll ret = bisect_diff<Right>(seg[idx1].r, seg[idx2].r, m + 1, e, p, f, v);
+            if(ret > m + 1) return ret;
+            return bisect_diff<Right>(seg[idx1].l, seg[idx2].l, s, m, p, f, v);
+        }
     }
 public:
     _pst_diff(ll n = 0, bool base = 1) : tree(n, base){}
@@ -733,7 +737,7 @@ public:
         assert(base <= l && l <= n + 1); assert(f(policy::id()));
         if(l > n) return n;
         node v = policy::id();
-        return bisect_diff(rt1, rt2, base, n, l, 1, f, v);
+        return bisect_diff<true>(rt1, rt2, base, n, l, f, v);
     }
 
     template<class F>
@@ -741,7 +745,7 @@ public:
         assert(base - 1 <= r && r <= n); assert(f(policy::id()));
         if(r < base) return base;
         node v = policy::id();
-        return bisect_diff(rt1, rt2, base, n, r, 0, f, v);
+        return bisect_diff<false>(rt1, rt2, base, n, r, f, v);
     }
 };
 
@@ -752,6 +756,7 @@ class _fw{
 public:
     using policy = Policy;
     using node = typename policy::node;
+    using update_type = node;
 private:
     vector <node> bit; int n;
 public:

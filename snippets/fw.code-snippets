@@ -30,6 +30,7 @@
     "public:",
     "    using policy = Policy;",
     "    using node = typename policy::node;",
+    "    using update_type = node;",
     "private:",
     "    vector <node> bit; int n;",
     "public:",
