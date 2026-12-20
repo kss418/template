@@ -490,11 +490,11 @@ protected:
     vector<int> comp; int cc;
 private:
     vector<vector<int>> rev;
-    vector<int> ord; vector<bool> v; int n; bool base;
+    vector<int> ord; int n; bool base;
 
     void dfs1(int cur){
-        v[cur] = 1;
-        for(auto& nxt : adj[cur]) if(!v[nxt]) dfs1(nxt);
+        comp[cur] = 0;
+        for(auto& nxt : adj[cur]) if(comp[nxt] == -1) dfs1(nxt);
         ord.push_back(cur);
     }
 
@@ -508,13 +508,14 @@ public:
         this->n = max_index; this->base = base;
         cc = 0; adj.assign(n + 1, {}); rev.assign(n + 1, {});
         comp.assign(n + 1, -1); group.clear(); ord.clear();
-        v.assign(n + 1, false); ord.reserve(n + 1);
+        ord.reserve(n + 1);
     }
 
     void addsol(int s, int e){ adj[s].push_back(e); rev[e].push_back(s); } // O(1)
     void build(){ // O(n + m)
-        cc = 0; ord.clear(); group.clear(); fill(all(v), false); fill(all(comp), -1);
-        for(int i = base;i <= n;i++) if(!v[i]) dfs1(i);
+        cc = 0; ord.clear(); group.clear(); fill(all(comp), -1);
+        for(int i = base;i <= n;i++) if(comp[i] == -1) dfs1(i);
+        fill(all(comp), -1);
         for(int i = (int)ord.size() - 1;i >= 0;i--){
             int cur = ord[i]; if(comp[cur] != -1) continue;
             group.push_back({});
@@ -721,6 +722,12 @@ public:
     void it_matched(const F& f) const{
         for(int i = base;i <= as;i++) if(av[i] != -1) f(i, av[i]);
     }
+
+    template <class F, class G>
+    void it_cover(const F& left, const G& right) const{ // O(n)
+        for(int i = base;i <= as;i++) if(dist[i] == INF) left(i);
+        for(int i = base;i <= bs;i++) if(bv[i] != -1 && dist[bv[i]] != INF) right(i);
+    }
 };
 
 //BCC
@@ -825,29 +832,34 @@ class _3cycle{
 private:
     bool base;
     vector <vector<int>> tmp, adj;
+    vector<ll> participation;
     int n; ll result = 0;
+    bool higher(int a, int b) const{
+        if(tmp[a].size() != tmp[b].size()) return tmp[a].size() > tmp[b].size();
+        return a > b;
+    }
 public:
     _3cycle(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     void clear(int n, bool base = 1){ // O(n)
         this->n = n; this->base = base; adj.assign(n + 1, {}); result = 0;
-        tmp.assign(n + 1, {});
+        participation.assign(n + 1, 0); tmp.assign(n + 1, {});
     }
 
     void add(int st, int en){ tmp[st].push_back(en); tmp[en].push_back(st); } // O(1)
 
     void build(ll mod = 0){ // O(n + m sqrt m)
-        adj.assign(n + 1, {}); result = 0;
+        adj.assign(n + 1, {}); participation.assign(n + 1, 0); result = 0;
         for(int i = base;i <= n;i++){
-            for(auto& j : tmp[i]){
-                if(tmp[i].size() < tmp[j].size()) continue;
-                if(tmp[i].size() == tmp[j].size() && i <= j) continue;
-                adj[i].push_back(j);
-            }
+            for(int j : tmp[i]) if(higher(i, j)) adj[i].push_back(j);
         }
 
-        it_triangle([&](int, int, int){ result++; if(mod) result %= mod; });
+        auto inc = [&](ll& v){ if(++v == mod) v = 0; };
+        it_triangle([&](int a, int b, int c){
+            inc(result); inc(participation[a]); inc(participation[b]); inc(participation[c]);
+        });
     }
     ll ret() const{ return result; } // O(1)
+    ll count(int v) const{ return participation[v]; } // O(1)
 
     template <class F>
     void it_triangle(const F& f) const{ // O(n + m sqrt m)
@@ -868,15 +880,15 @@ private:
     vector <vector<int>> tmp, adj;
     vector<ll> participation;
     int n; ll result = 0;
-    bool less(int a, int b) const{
-        if(tmp[a].size() < tmp[b].size()) return 1;
-        return tmp[a].size() == tmp[b].size() && a <= b;
+    bool higher(int a, int b) const{
+        if(tmp[a].size() != tmp[b].size()) return tmp[a].size() > tmp[b].size();
+        return a > b;
     }
 
     template <class F>
     void it_path(int cur, const F& f) const{
         for(auto& j : adj[cur]){
-            for(auto& k : tmp[j]) if(!less(cur, k)) f(j, k);
+            for(auto& k : tmp[j]) if(higher(cur, k)) f(j, k);
         }
     }
 public:
@@ -891,7 +903,7 @@ public:
     void build(ll mod = 0){ // O(n + m sqrt m)
         adj.assign(n + 1, {}); participation.assign(n + 1, 0); result = 0;
         for(int i = base;i <= n;i++){
-            for(auto& j : tmp[i]) if(!less(i, j)) adj[i].push_back(j);
+            for(int j : tmp[i]) if(higher(i, j)) adj[i].push_back(j);
         }
 
         vector<int> cnt(n + 1, 0), use;
@@ -996,46 +1008,6 @@ private:
     vector <vector <C>> cost;
     vector <C> row, col;
     vector <int> match, pre, inv; int sz;
-    void loop(int i){
-        match[0] = i;
-        int j0 = 0;
-        vector <C> mn(sz + 1, CINF);
-        vector <bool> use(sz + 1, 0);
-
-        while(1){
-            use[j0] = 1;
-            int i0 = match[j0], j1 = 0;
-            C delta = CINF;
-            for(int j = 1;j <= sz;j++){
-                if(use[j]) continue;
-                C cur = cost[i0][j] - row[i0] - col[j];
-                if(cur < mn[j]){
-                    mn[j] = cur;
-                    pre[j] = j0;
-                }
-
-                if(mn[j] < delta){
-                    delta = mn[j];
-                    j1 = j;
-                }
-            }
-
-            for(int j = 0;j <= sz;j++){
-                if(use[j]){ row[match[j]] += delta; col[j] -= delta; }
-                else mn[j] -= delta;
-            }
-
-            j0 = j1;
-            if(!match[j0]) break;
-        }
-
-        while(1){
-            int j1 = pre[j0];
-            match[j0] = match[j1];
-            j0 = j1;
-            if(!j0) break;
-        }
-    }
 public:
     _hungarian(int n = 0, bool base = 1){ clear(n, base); }
     void clear(int n, bool base = 1){
@@ -1050,7 +1022,46 @@ public:
 
     void build(){ // O(n^3)
         fill(all(row), 0); fill(all(col), 0); fill(all(match), 0); fill(all(pre), 0);
-        for(int i = 1;i <= sz;i++) loop(i);
+        vector <C> mn(sz + 1);
+        vector <bool> use(sz + 1);
+        for(int i = 1;i <= sz;i++){
+            fill(all(mn), CINF); fill(all(use), false);
+            match[0] = i;
+            int j0 = 0;
+            while(1){
+                use[j0] = 1;
+                int i0 = match[j0], j1 = 0;
+                C delta = CINF;
+                for(int j = 1;j <= sz;j++){
+                    if(use[j]) continue;
+                    C cur = cost[i0][j] - row[i0] - col[j];
+                    if(cur < mn[j]){
+                        mn[j] = cur;
+                        pre[j] = j0;
+                    }
+
+                    if(mn[j] < delta){
+                        delta = mn[j];
+                        j1 = j;
+                    }
+                }
+
+                for(int j = 0;j <= sz;j++){
+                    if(use[j]){ row[match[j]] += delta; col[j] -= delta; }
+                    else mn[j] -= delta;
+                }
+
+                j0 = j1;
+                if(!match[j0]) break;
+            }
+
+            while(1){
+                int j1 = pre[j0];
+                match[j0] = match[j1];
+                j0 = j1;
+                if(!j0) break;
+            }
+        }
         inv.resize(sz + 1);
         for(int j = 1;j <= sz;j++) inv[match[j]] = j;
     }

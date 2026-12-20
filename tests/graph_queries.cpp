@@ -1183,6 +1183,11 @@ int bm_oracle(const vector<vector<bool>>& edges,int right){
 void verify_bm(const graphs::_bm& m,const vector<vector<bool>>& edges,int right,int base){
     int left=edges.size(),count=0,next=base;
     CHECK(m.ret()==bm_oracle(edges,right));
+    vector<bool> l(left),r(right);
+    m.it_cover([&](int i){CHECK(!l[i-base]);l[i-base]=true;},
+               [&](int i){CHECK(!r[i-base]);r[i-base]=true;});
+    CHECK(std::count(all(l),true)+std::count(all(r),true)==m.ret());
+    for(int i=0;i<left;i++)for(int j=0;j<right;j++)if(edges[i][j])CHECK(l[i]||r[j]);
     vector<pair<int,int>> expected,actual;
     m.it_all([&](int a,int b){
         CHECK(a==next++); CHECK(m.match_left(a)==b);
@@ -1379,6 +1384,7 @@ void verify_triangles(graphs::_3cycle& g,const vector<vector<bool>>& edges,int b
     for(long long mod:{0LL,1LL,2LL,7LL,LLONG_MAX}){
         g.build(mod); const auto& read=as_const(g);
         long long want=mod ? expected.size()%mod : expected.size(); CHECK(read.ret()==want);
+        for(int i=0;i<n;i++)CHECK(read.count(base+i)==(mod ? expected_counts[i]%mod : expected_counts[i]));
         for(int repeat=0;repeat<2;repeat++){
             set<array<int,3>> actual; vector<int> counts(n);
             read.it_triangle([&](int a,int b,int c){

@@ -74,6 +74,12 @@
     "    void it_matched(const F& f) const{",
     "        for(int i = base;i <= as;i++) if(av[i] != -1) f(i, av[i]);",
     "    }",
+    "",
+    "    template <class F, class G>",
+    "    void it_cover(const F& left, const G& right) const{ // O(n)",
+    "        for(int i = base;i <= as;i++) if(dist[i] == INF) left(i);",
+    "        for(int i = base;i <= bs;i++) if(bv[i] != -1 && dist[bv[i]] != INF) right(i);",
+    "    }",
     "};"
   ],
   "description": "bm"
