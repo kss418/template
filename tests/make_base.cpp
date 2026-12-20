@@ -15,25 +15,27 @@ void check_sum(bool base){
 }
 class mt_no_default{
 public:
-    class node{
-    public:
-        long long v;
-        node(long long v):v(v){}
-        bool operator<(const node& other) const{return v<other.v;}
-    };
+    long long v;
+    mt_no_default(long long v):v(v){}
+    bool operator<(const mt_no_default& other) const{return v<other.v;}
 };
-static_assert(!is_default_constructible_v<mt_no_default::node>);
-template<class Policy=mt_policy>
+static_assert(!is_default_constructible_v<mt_no_default>);
+static_assert(!equality_comparable<mt_no_default>);
+template<class T>
+concept mt_element=requires{typename _mt<T>;};
+static_assert(mt_element<mt_no_default> && mt_element<ll>);
+static_assert(!mt_element<unique_ptr<int>> && !mt_element<complex<double>>);
+template<class value=ll>
 void check_sorted(bool base){
-    using value=typename _mt<Policy>::node;vector<value> a{{7},{10},{20}};
-    _mt<Policy> tree(2,base);tree.make(a);CHECK(tree.geq(0,2,{0})==(base?2:3));CHECK(tree.eq(0,2,{7})==(!base));
+    vector<value> a{{7},{10},{20}};
+    _mt<value> tree(2,base);tree.make(a);CHECK(tree.geq(0,2,{0})==(base?2:3));CHECK(tree.eq(0,2,{7})==(!base));
     tree.make(vector<value>{});CHECK(tree.geq(0,2,{0})==0);
     tree.make(vector<value>{{9}});CHECK(tree.eq(0,0,{9})==(!base));
     tree.clear(0,!base);tree.make(a);CHECK(tree.geq(0,2,{0})==(!base?2:3));
-    _mt<Policy> constructed(span<const value>(a),base);CHECK(constructed.geq(0,2,{0})==(base?2:3));
+    _mt<value> constructed(span<const value>(a),base);CHECK(constructed.geq(0,2,{0})==(base?2:3));
 }
 void check_sorted_nodes(bool base){
-    using value=mt_no_default::node;
+    using value=mt_no_default;
     int n=base+5;_mt<mt_no_default> tree(n,base);
     vector<optional<long long>> values(n+1);
     mt19937 rng(519+base);

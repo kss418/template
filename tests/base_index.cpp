@@ -243,12 +243,12 @@ void check_ranges(bool base){
     vector<range_templates::monoid::node> a(n+1,range_templates::monoid::leaf());
     vector<range_templates::action::node> lazy_a(n+1,range_templates::action::leaf());
     vector<range_templates::group::node> group_a(n+1,range_templates::group::leaf());
-    vector<range_templates::mt_policy::node> sorted_a(n+1,{0});
+    vector<long long> sorted_a(n+1);
     for(int i=0;i<=n;++i){a[i]={i+1};lazy_a[i]={i+1,1};group_a[i]={i+1};sorted_a[i]={i+1};if(i>=first)total+=i+1;}
     range_templates::_seg<> seg(span<const range_templates::monoid::node>(a),base);
     range_templates::_prop<> prop(span<const range_templates::action::node>(lazy_a),base);
     range_templates::_fw<> fw(span<const range_templates::group::node>(group_a),base);
-    range_templates::_mt<> mt(span<const range_templates::mt_policy::node>(sorted_a),base);
+    range_templates::_mt<> mt(sorted_a,base);
     CHECK(seg.query(-5,n+5).v==total);CHECK(prop.query(-5,n+5).v==total);CHECK(fw.query(-5,n+5).v==total);
     CHECK(mt.geq(-5,n+5,{0})==count);CHECK(fw.pre(first-1).v==0);
     auto zero=[](const auto&v){return v.v<=0;};

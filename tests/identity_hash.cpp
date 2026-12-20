@@ -93,6 +93,7 @@ void check_default_lazy(){
         range_templates::_prop<> tree(n,base);
         CHECK(tree.query(base,n).v == 0); CHECK(tree.query(base,n).sz == count);
         tree.update(base,n,{5});
+        CHECK(as_const(tree).query().v==5*count && tree.query().sz==count);
         CHECK(tree.query(base,n).v == 5*count); CHECK(tree.query(base,n).sz == count);
         CHECK(tree.query(n+1,n).sz == 0);
         tree.set(base-1,{99});tree.set(n+1,{99});
@@ -100,7 +101,7 @@ void check_default_lazy(){
         if(count){
             int mid=base+count/2;
             tree.set(mid,{2});CHECK(tree.query(mid).v==2);
-            CHECK(tree.query(base,n).v==5*count-3);
+            CHECK(tree.query().v==5*count-3);
             tree.update(base,n,{3});CHECK(tree.query(mid).v==5);
             CHECK(tree.query(base,n).v==8*count-3);
         }
@@ -752,7 +753,7 @@ void check_const_queries(){
             long long expected=0;for(int i=max(l,int(base));i<=min(r,n);i++)expected+=values[i-base];
             CHECK(s.query(l,r).v==expected);CHECK(f.query(l,r).v==expected);CHECK(g.query(l,l,r,r).v==expected);
         }
-        CHECK(s.query(base+1).v==3);CHECK(f.query(base+1).v==3);CHECK(g.query(base+1,base+1).v==3);
+        CHECK(s.query().v==10);CHECK(s.query(base+1).v==3);CHECK(f.query(base+1).v==3);CHECK(g.query(base+1,base+1).v==3);
         CHECK(f.pre(n+1).v==10);CHECK(f.pre(base-1).v==0);
         CHECK(g.pre(n+1,n+1).v==10);CHECK(g.pre(base-1,n).v==0);
         auto within=[](const auto& v){return v.v<=5;};
@@ -761,7 +762,7 @@ void check_const_queries(){
         seg.set(base,{7});fw.update(base,{5});grid.update(base,base,{5});
         CHECK(s.query(base).v==7);CHECK(s.query(base,n).v==15);CHECK(f.pre(n).v==15);CHECK(g.pre(n,n).v==15);
         seg.clear(0,1);fw.clear(0,1);grid.clear(0,0,1);
-        CHECK(s.query(1,0).v==0);CHECK(f.query(1,0).v==0);CHECK(g.query(1,1,0,0).v==0);
+        CHECK(s.query().v==0);CHECK(s.query(1,0).v==0);CHECK(f.query(1,0).v==0);CHECK(g.query(1,1,0,0).v==0);
         _hld_path<mutable_query_backend> h(n,0,base);
         h.add(base,base+1);h.add(base+1,n);h.build();h.set(base,{2});h.set(n,{5});
         CHECK(h.query(base,n).v==7);CHECK(h.query_sub(base).v==7);
@@ -834,8 +835,21 @@ void check_hld_parts(bool base,int mode,unsigned seed){
     CHECK(plain.vertex(plain.index(!base))==!base);
 }
 
+class point_counter : public _seg<>{
+public:
+    using _seg<>::query;
+    mutable int calls=0;
+    node query(int i) const{ ++calls;return _seg<>::query(i); }
+};
 void check_hld_fallback(bool base){
-    _hld_path<point_backend> h(base+3,0,base);
+    _hld_path<point_counter> fast(base+3,0,base);
+    fast.build();fast.set(base,{9});
+    CHECK(as_const(fast).query(base).v==9 && fast.seg.calls==1);
+    fast.build();CHECK(fast.seg.calls==5 && fast.seg.query().v==9);
+    _hld_path<_prop<>> lazy(base+3,0,base);
+    lazy.build();CHECK(lazy.seg.query().sz==4);
+    lazy.build();CHECK(lazy.seg.query().sz==4);
+    _hld_path<point_backend> h(base+3,0,base);CHECK(h.seg.values.size()==4);
     h.add(base,base+1);h.add(base+2,base+3);h.build();
     for(int i=0;i<4;i++)h.set(base+i,{i+1});
     h.add(base+1,base+3);h.build();CHECK(h.query(base,base+2).v==10);

@@ -38,7 +38,7 @@ private:
     }
 
     void reset_storage(int n){
-        this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
+        this->n = n; sz = bit_ceil((unsigned)(n + 1));
         seg.assign(2 * sz, policy::id());
     }
 
@@ -86,6 +86,7 @@ public:
         for(int i = sz - 1;i >= 1;i--) pull(i);
     }
 
+    node query() const{ return seg[1]; } // O(1)
     node query(int idx) const{ // O(1)
         assert(base <= idx && idx <= n);
         return seg[idx + sz];
@@ -158,8 +159,8 @@ private:
     }
 
     void reset_storage(int n){
-        this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
-        h = __lg(sz);
+        this->n = n; sz = bit_ceil((unsigned)(n + 1));
+        h = countr_zero((unsigned)sz);
         seg.assign(2 * sz, policy::id());
         lz.assign(sz, policy::lz_id());
     }
@@ -233,6 +234,7 @@ public:
         for(int i = sz - 1;i >= 1;i--) pull(i);
     }
 
+    node query() const{ return seg[1]; } // O(1)
     node query(int idx){ // O(log n)
         assert(base <= idx && idx <= n); idx += sz;
         propagate(idx);
@@ -350,15 +352,13 @@ public:
         vector<pair<int,int>> tail;
         while(top[st] != top[en]){
             if(d[top[st]] >= d[top[en]]){
-                int cur = top[st], l = in[cur], r = in[st];
-                if(m == 1 && p[cur] == -1) l++;
-                if(l <= r) f(l, r, 1);
+                int cur = top[st];
+                f(in[cur], in[st], 1);
                 st = p[cur];
             }
             else{
-                int cur = top[en], l = in[cur], r = in[en];
-                if(m == 1 && p[cur] == -1) l++;
-                if(l <= r) tail.push_back({l, r});
+                int cur = top[en];
+                tail.push_back({in[cur], in[en]});
                 en = p[cur];
             }
         }
@@ -387,8 +387,15 @@ private:
     };
     bool built = 0;
     void reset_seg(){
-        if constexpr (requires(backend& s){ s.clear(n, 0); }) seg.clear(n, 0);
-        else seg.clear(n);
+        int last = n - base;
+        if constexpr(requires{ seg.clear(last, 0); }) seg.clear(last, 0);
+        else seg.clear(last);
+    }
+
+    template<class S>
+    static node query_point(S& s, int i){
+        if constexpr(requires{ { s.query(i) } -> convertible_to<node>; }) return s.query(i);
+        else return s.query(i, i);
     }
 
     template<class S>
@@ -413,7 +420,7 @@ public:
         vector<node> values;
         if(built){
             values.assign(n + 1, policy::id());
-            for(int v = base; v <= n; ++v) values[v] = seg.query(in[v], in[v]);
+            for(int v = base; v <= n; ++v) values[v] = query(v);
         }
         _hld::build();
         if(built) make(values);
@@ -421,7 +428,7 @@ public:
     }
 
     void make(span<const node> values){
-        vector<node> ordered(n + 1, policy::id());
+        vector<node> ordered(n + 1 - base, policy::id());
         for(int v = base; v <= n && v < (int)values.size(); ++v) ordered[in[v]] = values[v];
         if constexpr (requires(backend& s, span<const node> a){ s.make(a); }) seg.make(ordered);
         else {
@@ -431,11 +438,11 @@ public:
     }
 
     node query(int x){
-        return seg.query(in[x], in[x]);
+        return query_point(seg, in[x]);
     }
 
     node query(int x) const requires can_const_query{
-        return seg.query(in[x], in[x]);
+        return query_point(seg, in[x]);
     }
 
     node query(int st, int en){ // O(log^2 n)
@@ -466,24 +473,15 @@ public:
     { auto [l, r] = subtree(x); seg.update(l, r, lz); }
 };
 
-class mt_policy{
-public:
-    class node{
-    public:
-        ll v;
-        node(ll v) : v(v){}
-        bool operator < (const node& ot) const{ return v < ot.v; }
-    };
-};
-
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#merge-sort-tree
-template <class policy = mt_policy>
+template <class T = ll>
+requires is_copy_constructible_v<T> && is_copy_assignable_v<T> && requires(const T& a, const T& b){
+    { a < b } -> convertible_to<bool>;
+}
 class _mt{
-    bool base;
-public:
-    using node = typename policy::node;
 private:
-    vector <vector <node>> seg;
+    bool base;
+    vector <vector <T>> seg;
     int n, sz = 1;
     void pull(int i){
         auto &l = seg[i << 1], &r = seg[i << 1 | 1], &cur = seg[i];
@@ -505,42 +503,42 @@ private:
     }
 public:
     _mt(int n = 0, bool base = 1){ clear(n, base); } // O(n)
-    _mt(span<const node> arr, bool base = 1) : base(base){ make(arr); } // O(n log n)
+    _mt(span<const T> arr, bool base = 1) : base(base){ make(arr); } // O(n log n)
     void clear(int n, bool base = 1){ // O(n)
-        this->n = n; this->base = base; sz = 1; while(sz < n + 1) sz <<= 1;
+        this->n = n; this->base = base; sz = bit_ceil((unsigned)(n + 1));
         seg.assign(2 * sz, {});
     }
 
-    void make(span<const node> arr){ // O(n log n)
+    void make(span<const T> arr){ // O(n log n)
         if(arr.empty()){ clear(base - 1, base); return; }
         clear((int)arr.size() - 1, base);
         for(int i = base; i <= n; i++) seg[sz + i].assign(1, arr[i]);
         for(int i = sz - 1; i >= 1; i--) pull(i);
     }
 
-    void set(int idx, const node& v){ // O(n)
+    void set(int idx, const T& v){ // O(n)
         if(idx < base || idx > n) return;
         int p = sz + idx; seg[p].assign(1, v); 
         for(int i = p >> 1;i >= 1;i >>= 1) pull(i);
     }
 
-    int greater(int st, int en, const node& v) const{ // O(log^2 n)
+    int greater(int st, int en, const T& v) const{ // O(log^2 n)
         return query(st, en, [&](const auto& cur){ return cur.end() - upper_bound(all(cur), v); });
     }
 
-    int less(int st, int en, const node& v) const{ // O(log^2 n)
+    int less(int st, int en, const T& v) const{ // O(log^2 n)
         return query(st, en, [&](const auto& cur){ return lower_bound(all(cur), v) - cur.begin(); });
     }
 
-    int geq(int st, int en, const node& v) const{ // O(log^2 n)
+    int geq(int st, int en, const T& v) const{ // O(log^2 n)
         return query(st, en, [&](const auto& cur){ return cur.end() - lower_bound(all(cur), v); });
     }
 
-    int leq(int st, int en, const node& v) const{ // O(log^2 n)
+    int leq(int st, int en, const T& v) const{ // O(log^2 n)
         return query(st, en, [&](const auto& cur){ return upper_bound(all(cur), v) - cur.begin(); });
     }
 
-    int count(int st, int en, const node& lo, const node& hi) const{ // O(log^2 n)
+    int count(int st, int en, const T& lo, const T& hi) const{ // O(log^2 n)
         if(hi < lo) return 0;
         return query(st, en, [&](const auto& cur){
             auto l = lower_bound(all(cur), lo);
@@ -548,7 +546,7 @@ public:
         });
     }
 
-    int eq(int st, int en, const node& v) const{ return count(st, en, v, v); } // O(log^2 n)
+    int eq(int st, int en, const T& v) const{ return count(st, en, v, v); } // O(log^2 n)
 };
 
 template <class policy>
