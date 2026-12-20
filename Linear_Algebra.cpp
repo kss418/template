@@ -22,6 +22,8 @@ public:
 
     int rows() const{ return n; }
     int cols() const{ return m; }
+    span<T> operator[](int i){ return span<T>(arr).subspan((size_t)i * m, m); } // O(1)
+    span<const T> operator[](int i) const{ return span<const T>(arr).subspan((size_t)i * m, m); } // O(1)
     T& at(int i, int j){ return arr[(size_t)i * m + j]; }
     const T& at(int i, int j) const{ return arr[(size_t)i * m + j]; }
     void set(int i, int j, const T& v){ at(i, j) = v; }
@@ -34,16 +36,12 @@ public:
     }
 
     _matrix& operator+=(const _matrix& ot){ // O(nm)
-        for(int i = 0;i < n;i++){
-            for(int j = 0;j < m;j++) at(i, j) += ot.at(i, j);
-        }
+        for(size_t i = 0;i < arr.size();i++) arr[i] += ot.arr[i];
         return *this;
     }
 
     _matrix& operator-=(const _matrix& ot){ // O(nm)
-        for(int i = 0;i < n;i++){
-            for(int j = 0;j < m;j++) at(i, j) -= ot.at(i, j);
-        }
+        for(size_t i = 0;i < arr.size();i++) arr[i] -= ot.arr[i];
         return *this;
     }
 
@@ -60,6 +58,14 @@ public:
                 if(v == T{}) continue;
                 for(int j = 0;j < b.m;j++) ret.at(i, j) += v * b.at(k, j);
             }
+        }
+        return ret;
+    }
+
+    vector<T> operator*(span<const T> v) const{ // O(nm)
+        vector<T> ret(n);
+        for(int i = 0;i < n;i++){
+            for(int j = 0;j < m;j++) ret[i] += at(i, j) * v[j];
         }
         return ret;
     }
@@ -84,7 +90,8 @@ public:
             sum += base * sum;
             base *= base;
         }
-        return ret + id(n);
+        for(int i = 0;i < n;i++) ret.at(i, i) += T(1);
+        return ret;
     }
 
     _matrix transpose() const{ // O(nm)
@@ -135,6 +142,7 @@ private:
         else return v == F{};
     }
 
+    template <bool full>
     static int reduce(vector<vector<F>>& a, int cols, ld eps, vector<int>* pos = nullptr, F* det = nullptr){
         int n = a.size(), rk = 0;
         for(int j = 0;j < cols && rk < n;j++){
@@ -154,7 +162,7 @@ private:
             int width = a[rk].size();
             a[rk][j] = 1;
             for(int k = j + 1;k < width;k++) a[rk][k] /= pivot;
-            for(int i = 0;i < n;i++){
+            for(int i = full ? 0 : rk + 1;i < n;i++){
                 if(i == rk || a[i][j] == F{}) continue;
                 F v = a[i][j]; a[i][j] = 0;
                 for(int k = j + 1;k < width;k++) a[i][k] -= v * a[rk][k];
@@ -183,13 +191,13 @@ public:
 
     int rank(ld eps = 1e-12L) const{ // O(nm min(n, m))
         auto a = copy();
-        return reduce(a, this->cols(), eps);
+        return reduce<false>(a, this->cols(), eps);
     }
 
     F det(ld eps = 1e-12L) const{ // O(n^3)
         auto a = copy();
         F ret = 1;
-        if(reduce(a, this->cols(), eps, nullptr, &ret) != this->rows()) return F{};
+        if(reduce<false>(a, this->cols(), eps, nullptr, &ret) != this->rows()) return F{};
         return ret;
     }
 
@@ -197,7 +205,7 @@ public:
         int n = this->rows();
         auto a = copy(n);
         for(int i = 0;i < n;i++) a[i][n + i] = 1;
-        if(reduce(a, n, eps) != n) return nullopt;
+        if(reduce<true>(a, n, eps) != n) return nullopt;
         _matrix<F> ret(n, n);
         for(int i = 0;i < n;i++){
             for(int j = 0;j < n;j++) ret.at(i, j) = a[i][n + j];
@@ -235,7 +243,7 @@ public:
         auto tmp = copy(1);
         for(int i = 0;i < n;i++) tmp[i][m] = b[i];
         vector <int> pos(m, -1);
-        int cy = reduce(tmp, m, eps, &pos);
+        int cy = reduce<true>(tmp, m, eps, &pos);
 
         ans = {}; ans.rk = cy; ans.value.resize(m);
         ans.status = cy == m ? state::unique : state::multiple;
@@ -329,9 +337,8 @@ public:
         ans.basis.reserve(ans.free_count());
         for(int j = 0;j < m;j++){
             if(pos[j] != -1) continue;
-            bitset <m> v; v[j] = 1;
+            auto& v = ans.basis.emplace_back(); v[j] = 1;
             for(int i = 0;i < m;i++) if(pos[i] != -1) v[i] = arr[pos[i]][j];
-            ans.basis.push_back(v);
         }
     }
 

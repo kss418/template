@@ -3304,9 +3304,20 @@ void check_matrix(){
     CHECK(fraction.pow_sum(4).at(0,0)==F(15,8));
     _matrix<> a(2,3),b(3,2);
     CHECK(&a.at(0,0)+3==&a.at(1,0));
+    static_assert(same_as<decltype(a[0]),span<long long>>);
+    static_assert(same_as<decltype(as_const(a)[0]),span<const long long>>);
+    CHECK(a[1].size()==3 && as_const(a)[1].data()==&a.at(1,0));
+    _matrix<> no_cols(2,0),no_rows(0,3);
+    CHECK(no_cols[1].empty() && no_cols*span<const long long>{}==vector<long long>(2));
+    CHECK((no_rows*array{1LL,2LL,3LL}).empty());
     ostringstream output;output<<a;CHECK(output.str()=="0 0 0 \n0 0 0 \n");
     a.set(0,1,2);a.add(0,1,3);a.at(1,0)=-1;
     b.set(1,0,2);b.set(0,1,4);
+    vector<long long> input{2,-3,4};
+    CHECK(as_const(a)*input==vector<long long>({-15,-2}));
+    a[1][2]=7;CHECK(a.at(1,2)==7);
+    ranges::reverse(a[1]);CHECK(a[1][0]==7 && a[1][2]==-1);
+    ranges::reverse(a[1]);a[1][2]=0;
     CHECK(_gauss(a).rank()==2 && a.transpose().transpose()==a);
     CHECK((a*b).at(0,0)==10 && (a*b).at(1,1)==-4);
     CHECK(a+a-a==a);a*=b;CHECK(a.rows()==2 && a.cols()==2 && _gauss(a).det()==-40);
@@ -3325,6 +3336,7 @@ void check_matrix(){
     CHECK(_matrix<>(0,3).transpose().rows()==3 && _gauss(_matrix<>(3,0)).rank()==0);
     _matrix<M> mod(2,2);
     mod.set(0,1,2);mod.set(1,0,3);mod.set(1,1,1);
+    CHECK(mod*vector<M>({2,3})==vector<M>({6,2}));
     const _gauss field(mod);
     CHECK(field.det()==1 && field.rank()==2 && mod*field.inverse().value()==_matrix<M>::id(2));
     _matrix<long double> real(2,2);
@@ -3388,6 +3400,7 @@ void check_gauss(){
     static_assert(derived_from<solver,algebra::_matrix<F>>);
     g.make(rows);
     CHECK(g.rows()==1 && g.cols()==1 && g.rank()==1 && g.det()==2);
+    CHECK((g[0].size()==1 && g[0][0]==2 && g*array<F,1>{F(1,2)}==vector<F>{1}));
     CHECK(g.inverse()->at(0,0)==F(1,2) && g.pow(2).at(0,0)==4);
     CHECK(g.get_row(0)==vector<F>({2,4}));
     g.build();

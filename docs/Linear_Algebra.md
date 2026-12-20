@@ -10,11 +10,13 @@
 | --- | --- | --- |
 | `_matrix(int n = 0, int m = 0)`, `clear(int n, int m)` | 모든 원소를 0으로 초기화한다. | `O(nm)` |
 | `rows()`, `cols()` | 행 수와 열 수를 각각 반환한다. | `O(1)` |
+| `operator[](int i)` | `i`번째 행을 복사 없이 `span<T>`로 반환한다. 상수 행렬에서는 `span<const T>`를 반환한다. | `O(1)` |
 | `at(int i, int j)` | 원소의 참조를 반환한다. | `O(1)` |
 | `set(int i, int j, const T& v)`, `add(int i, int j, const T& v)` | 원소를 `v`로 바꾸거나 `v`를 더한다. | `O(1)` |
 | `id(int n)` | `n`차 단위행렬을 반환한다. | `O(n²)` |
 | `+`, `-`, `+=`, `-=`, `==` | 같은 크기의 행렬을 더하거나 빼거나 비교한다. | `O(nm)` |
 | `*`, `*=` | 오른쪽의 `m × k` 행렬을 곱한다. | `O(nmk)` |
+| `operator*(span<const T> v)` | 길이 `m`인 열벡터를 곱해 길이 `n`인 `vector<T>`를 반환한다. | `O(nm)` |
 | `pow(u64 k)` | 정사각 행렬의 `k`제곱을 반환한다. 0제곱은 단위행렬이다. | `O(n³ log k)` |
 | `pow_sum(u64 k)` | 정사각 행렬 `A`의 `I + A + … + A^(k-1)`을 반환한다. `k == 0`이면 영행렬이다. | `O(n³ log k)` |
 | `out << a` | `T`가 스트림 출력을 지원해야 한다. 원소마다 공백 한 칸, 행마다 줄바꿈을 덧붙인다. | `O(nm)` |
@@ -24,9 +26,10 @@
 
 ```cpp
 _matrix<> a(2, 2);
-a.set(0, 0, 1); a.set(0, 1, 1);
-a.set(1, 0, 1);
-assert(a.pow(10).at(0, 1) == 55); // 피보나치 수
+a[0][0] = a[0][1] = a[1][0] = 1;
+vector<ll> v{1, 0};
+auto result = a.pow(10) * v; // {F(11), F(10)}
+assert(result[0] == 89 && result[1] == 55);
 ```
 
 모듈러 행렬은 [`>>mint`](Number_Theory.md#modint)를 함께 사용한다. 거듭제곱과 거듭제곱 합은 합성수 모듈러에서도 계산할 수 있다.
@@ -42,7 +45,7 @@ cout << a; // 첫 행은 6 996, 둘째 행은 1 0
 
 ## Gauss-Jordan Elimination
 
-`_gauss<T = i128>`는 [`_matrix<F>`](#matrix)를 공개 상속한다. 행렬은 `Ax = b`의 계수 `A`를 저장하고 우변 `b`는 별도로 관리한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Linear_Algebra.cpp#L109) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
+`_gauss<T = i128>`는 [`_matrix<F>`](#matrix)를 공개 상속한다. 행렬은 `Ax = b`의 계수 `A`를 저장하고 우변 `b`는 별도로 관리한다. 스니펫은 `>>frac`, `>>matrix`, `>>gauss` 순서로 넣는다. [소스](../Linear_Algebra.cpp#L116) · [분수 연산](Number_Theory.md#frac) · [VS Code 스니펫 `>>gauss`](../snippets/gauss.code-snippets)
 
 계수와 우변에는 [`F = _frac_t<T>`](Number_Theory.md#frac)를 쓴다. 부호 있는 정수는 분수로 바꾸고, 분수·실수·`_mint<소수>`는 그대로 계산한다. 분수의 중간값까지 기반 정수 범위에 들어야 한다. 실수는 열에서 절댓값이 가장 큰 피벗을 고르고 절댓값이 `eps` 이하면 0으로 본다.
 
@@ -72,7 +75,7 @@ assert(inv && inv->at(0, 1) == _frac<ll>(-1, 6));
 
 ### 연립방정식 API
 
-`n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 행 수를 변경할 때는 `_gauss`의 `clear(n, m)` 또는 `make()`를 사용한다. 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
+`n`은 방정식 수, `m`은 미지수 수다. 행과 열은 0부터 센다. 행 수를 변경할 때는 `_gauss`의 `clear(n, m)` 또는 `make()`를 사용한다. `g[i]`는 계수만 담은 행이다. `get_row(i)`로 받는 확대행렬의 각 행에는 계수 `m`개와 맨 끝에 우변 하나가 들어간다.
 
 | 함수 | 동작 |
 | --- | --- |
@@ -133,7 +136,7 @@ assert(g.ret().get_value()[0] == 4); // 2 × 4 ≡ 1 (mod 7)
 
 ## GF2
 
-`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자, `clear(n)` 또는 `make(v)`로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Linear_Algebra.cpp#L264) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
+`_gf2<m>`은 원소가 0 또는 1인 GF(2)에서 연립방정식 `A v = b`를 가우스-조르당 소거법으로 푼다. 변수 개수 `m`은 컴파일 시 정하고, 방정식 개수 `n`은 생성자, `clear(n)` 또는 `make(v)`로 정한다. 행과 변수의 인덱스는 0부터 시작한다. [소스](../Linear_Algebra.cpp#L272) · [VS Code 스니펫 `>>gf2`](../snippets/gf2.code-snippets)
 
 ### GF2 API
 
@@ -193,7 +196,7 @@ assert(system.ret().inconsistent() && system.ret().get_basis().size() == 2);
 
 ## XOR Basis
 
-`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Linear_Algebra.cpp#L343) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
+`_xor_basis<N = 64>`는 삽입한 `u64` 값의 부분집합으로 만들 수 있는 XOR 값들을 선형 기저로 관리한다. 빈 부분집합의 XOR은 0이며, 랭크가 `r`이면 서로 다른 값이 `2^r`개다. [소스](../Linear_Algebra.cpp#L350) · [VS Code 스니펫 `>>xor_basis`](../snippets/xor_basis.code-snippets)
 
 ### XOR Basis API
 
