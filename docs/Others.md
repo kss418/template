@@ -106,19 +106,22 @@ assert(fabsl(_fts::argmax(-5, 5, score) + 0.75L) < 1e-7L);
 
 ### Longest Common Subsequence API
 
-`n`과 `m`은 각 문자열의 길이다. 공간은 `O((n + 1)(m + 1))`이다.
+`n`과 `m`은 각 문자열의 길이다. `build()`는 임시 공간 `O(nm)`을 쓰고 복원한 문자열만 보관한다.
 
 | 함수 | 동작 | 시간 |
 | --- | --- | --- |
 | `_lcs()` | 두 빈 문자열로 초기화한다. | `O(1)` |
-| `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O(nm + n + m)` |
-| `build(const string& a, const string& b)` | 두 입력과 DP 테이블을 교체한다. | `O(nm + n + m)` |
+| `_lcs(const string& a, const string& b)` | `build(a, b)`로 두 문자열을 전처리한다. | `O(nm)` |
+| `build(const string& a, const string& b)` | 최장 공통 부분 수열 하나를 복원해 기존 결과를 교체한다. | `O(nm)` |
 | `ret()` | 최장 공통 부분 수열의 길이를 `int`로 반환한다. | `O(1)` |
-| `track()` | 최장 공통 부분 수열 하나를 문자열로 반환한다. | `O(n + m)` |
+| `track()` | 복원한 문자열을 `const string&`로 반환한다. 다음 `build()`에서 내용이 바뀐다. | `O(1)` |
+| `static length(string_view a, string_view b)` | 보조 공간 `O(min(n, m))`으로 길이만 구한다. | `O(nm)` |
 
 ### 사용 예시
 
 ```cpp
+assert(_lcs::length("abcde", "ace") == 3); // 길이만 필요한 경우
+
 _lcs lcs("abcde", "ace");
 assert(lcs.ret() == 3 && lcs.track() == "ace"); // 중간 문자를 건너뛸 수 있다
 
@@ -128,7 +131,7 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 
 ## Mo's Algorithm
 
-`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L196) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
+`_mos`는 정적 배열의 구간 쿼리를 모아서 처리한다. 쿼리 사이에서 현재 구간의 왼쪽과 오른쪽 끝을 이동하며 집계값을 갱신한다. [소스](../Others.cpp#L204) · [VS Code 스니펫 `>>mos`](../snippets/mos.code-snippets)
 
 ### Mo's Algorithm API
 
@@ -139,15 +142,16 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 | `_mos(int n = 0, int b = 0, bool base = 1)` | 각 칸을 `policy::leaf()` 값으로 초기화한다. | `O(n)` |
 | `clear(int n, int b = 0, bool base = 1)` | 배열을 초기화하고 등록된 쿼리와 결과를 지운다. | `O(n + q)` |
 | `set(int idx, const node& v)` | 배열의 `idx` 값을 바꾼다. 범위를 벗어난 인덱스는 건너뛴다. | `O(1)` |
-| `add(int l, int r)` | 구간 쿼리를 등록한다. | `O(1)` amortized |
+| `add(int l, int r)` | 구간 쿼리를 등록하고 0부터 시작하는 ID를 반환한다. | `O(1)` amortized |
 | `build()` | 현재 배열과 등록된 쿼리로 결과를 다시 계산한다. 마지막 구간의 원소를 제거한 뒤 종료한다. | 아래 참고 |
+| `get_result(int id)` | 등록 ID에 해당하는 집계값을 반환한다. | `O(1)` |
 | `get_result()` | 등록 순서대로 저장한 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
 
 `q`는 쿼리 수, `B`는 실제 블록 크기, `N = n + 1`이다. 정책 연산이 `O(1)`이면 `build()`는 `O(q log q + qB + N·ceil(N/B))`, 공간은 `O(N + q)`이다.
 
 ### 정책
 
-빈도 배열처럼 정책이 `cur` 밖에 상태를 저장하면 최초 호출 전에 빈 구간 상태로 초기화한다.
+기본 정책은 구간 합을 `ret::v`에 저장한다. 빈도 배열처럼 정책이 `cur` 밖에 상태를 저장하면 최초 호출 전에 빈 구간 상태로 초기화한다.
 
 | 항목 | 동작 |
 | --- | --- |
@@ -161,28 +165,17 @@ assert(lcs.ret() == 0 && lcs.track().empty());
 ### 사용 예시
 
 ```cpp
-class range_sum_mo{
-public:
-    using node = ll;
-    using ret = ll;
-    static node leaf(){ return 0; }
-    static ret id(){ return 0; }
-    static void push_front(int, const node& v, ret& cur){ cur += v; }
-    static void push_back(int, const node& v, ret& cur){ cur += v; }
-    static void pop_front(int, const node& v, ret& cur){ cur -= v; }
-    static void pop_back(int, const node& v, ret& cur){ cur -= v; }
-};
-
-_mos<range_sum_mo> mo(3);
+_mos<> mo(3);
 mo.set(1, 2); mo.set(2, 4); mo.set(3, 8);
-mo.add(2, 3); mo.add(1, 2);
+int a = mo.add(2, 3), b = mo.add(1, 2);
 mo.build();
-assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
+assert(mo.get_result(a).v == 12); // 4 + 8
+assert(mo.get_result(b).v == 6);  // 2 + 4
 ```
 
 ## Convex Hull Trick
 
-`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L247) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L260) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
 
 ### Convex Hull Trick API
 
@@ -221,7 +214,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L340) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L353) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 
@@ -233,6 +226,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 | `clear(ll lo = 0, ll hi = -1)` | 탐색 범위를 교체하고 쿼리와 결과를 지운다. | `O(q)` |
 | `add(query a)` | 쿼리를 등록하고 0부터 시작하는 등록 ID를 반환한다. | `O(1)` amortized |
 | `build(bool first = 1)` | `first = 1`은 거짓에서 참으로 바뀌는 쿼리의 첫 참 시각을 찾고, 없으면 `hi + 1`을 저장한다. `first = 0`은 참에서 거짓으로 바뀌는 쿼리의 마지막 참 시각을 찾고, 없으면 `lo - 1`을 저장한다. | 아래 참고 |
+| `get_result(int id)` | 등록 ID에 해당하는 탐색 결과를 `ll`로 반환한다. | `O(1)` |
 | `get_result()` | 쿼리 ID 순서로 정리된 결과 벡터의 `const` 참조를 반환한다. | `O(1)` |
 
 쿼리가 `q`개일 때 정책 연산이 `O(1)`이면 탐색 시간은 `O((W + q) log W)`, 공간은 `O(W + q)`이다. 폭이 0 또는 1이면 `O(q)`가 든다.
@@ -243,7 +237,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 | --- | --- |
 | `query` | 각 쿼리의 판정에 필요한 값을 저장한다. |
 | `reset()` | 한 라운드의 시작 상태를 복원한다. |
-| `apply(ll t)` | 시각 `t`의 변화를 반영한다. 각 라운드에서 `lo`부터 `hi`까지 순서대로 호출된다. |
+| `apply(ll t)` | 시각 `t`의 변화를 반영한다. 각 라운드에서 `lo`부터 미해결 쿼리의 가장 큰 중간값까지만 순서대로 호출된다. |
 | `check(const query& q)` | 현재 상태에서 쿼리 조건이 참인지 반환한다. `apply(t)`가 끝난 상태를 조회한다. |
 
 ### 사용 예시
@@ -261,6 +255,6 @@ public:
 _pbs<prefix_sum_pbs> pbs(1, 4);
 int a = pbs.add(6), b = pbs.add(11);
 pbs.build();
-assert(pbs.get_result()[a] == 3); // 1 + 2 + 3에서 처음 도달
-assert(pbs.get_result()[b] == 5); // 미도달이면 hi + 1
+assert(pbs.get_result(a) == 3); // 1 + 2 + 3에서 처음 도달
+assert(pbs.get_result(b) == 5); // 미도달이면 hi + 1
 ```

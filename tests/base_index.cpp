@@ -131,6 +131,15 @@ void check_mos_factories(bool base){
     mo.clear(0,0,1);mo.build();mo.build();CHECK(mo.get_result().empty());
     mo.clear(0,0,0);mo.add(0,0);mo.build();CHECK(mo.get_result()[0].v==2);CHECK(mo.get_result()[0].size==1);
     offline::_mos<> defaults;defaults.build();CHECK(defaults.get_result().empty());
+    defaults.clear(n,2,base);
+    for(int i=base;i<=n;i++)defaults.set(i,{i-base-2});
+    CHECK(defaults.add(n,n)==0);CHECK(defaults.add(base,n)==1);
+    defaults.build();
+    CHECK(defaults.get_result(0).v==6 && defaults.get_result(1).v==18);
+    defaults.set(base,{8});CHECK(defaults.add(base,base+1)==2);
+    defaults.build();
+    CHECK(defaults.get_result(1).v==28 && defaults.get_result(2).v==7);
+    CHECK(&defaults.get_result(0)==&defaults.get_result()[0]);
 }
 class pbs_sum_policy{
 public:
@@ -171,7 +180,7 @@ void check_pbs_range(bool first,long long lo,int width,unsigned seed){
                 bool ok=first?sum>=limits[i]:sum<=limits[i];
                 if(ok){expected=lo+offset;if(first)break;}
             }
-            CHECK(result[i]==expected);
+            CHECK(result[i]==expected && tree.get_result(i)==expected);
         }
     };
     verify();verify();
@@ -231,6 +240,10 @@ void check_pbs(){
     }
     check_pbs_range(true,LLONG_MIN,5,31);check_pbs_range(false,LLONG_MAX-4,5,41);
     for(bool base:{false,true})for(unsigned seed=1;seed<=8;++seed)check_pbs_connect(base,seed);
+    pbs_sum_policy::lower=0;pbs_sum_policy::values.assign(8,1);
+    offline::_pbs<pbs_sum_policy> early(0,7);
+    int id=early.add({1,false});early.build();
+    CHECK(early.get_result(id)==0 && pbs_sum_policy::position==1);
     offline::_pbs<> empty;empty.build();CHECK(empty.get_result().empty());
     CHECK(empty.add({0})==0);empty.build();CHECK(empty.get_result()==vector<long long>{0});
     empty.clear(2,2);CHECK(empty.add({0})==0);empty.build();CHECK(empty.get_result()==vector<long long>{3});

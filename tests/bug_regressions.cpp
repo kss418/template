@@ -4398,6 +4398,24 @@ void check_lcs_build_api(){
     string a("a\0b",3),b("\0b",2);lcs.build(a,b);CHECK(lcs.ret()==2);CHECK(lcs.track()==b);
     lcs.build("","");CHECK(lcs.ret()==0);CHECK(lcs.track().empty());
     CHECK(read.ret()==0);CHECK(read.track().empty());
+    static_assert(same_as<decltype(read.track()),const string&>);
+    CHECK(offline::_lcs::length(a,b)==2 && offline::_lcs::length(b,a)==2);
+    CHECK(offline::_lcs::length("",a)==0);
+    lcs.build("ab","ba");CHECK(read.track()=="b");
+    lcs.build(read.track(),"abc");CHECK(read.track()=="b");
+    mt19937 rng(215);
+    for(int i=0;i<200;i++){
+        string s(rng()%30,'a'),t(rng()%30,'a');
+        for(auto& c:s)c+=rng()%4;
+        for(auto& c:t)c+=rng()%4;
+        lcs.build(s,t);
+        CHECK(offline::_lcs::length(s,t)==lcs.ret());
+        for(auto& text:{s,t}){
+            size_t j=0;
+            for(char c:text)if(j<read.track().size() && c==read.track()[j])j++;
+            CHECK(j==read.track().size());
+        }
+    }
     offline::_lcs seeded("banana","ana");CHECK(seeded.ret()==3);CHECK(seeded.track()=="ana");
     seeded.build("ab","ab");CHECK(seeded.ret()==2);CHECK(seeded.track()=="ab");
 }

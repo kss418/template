@@ -130,42 +130,50 @@ public:
 // https://github.com/kss418/template/blob/master/docs/Others.md#longest-common-subsequence
 class _lcs{
 private:
-    string a, b;
-    vector <vector<int>> dp;
-    int n, m;
+    string result;
 public:
-    _lcs() : _lcs("", ""){}
+    _lcs() = default;
     _lcs(const string& a, const string& b){ build(a, b); }
 
-    void build(const string& s, const string& t){
-        a = s; b = t;
-        n = a.size(); m = b.size(); dp.assign(n + 1, vector<int>(m + 1, 0));
+    static int length(string_view a, string_view b){ // O(nm)
+        if(a.size() < b.size()) swap(a, b);
+        if(b.empty()) return 0;
+        vector<int> dp(b.size() + 1);
+        for(char c : a){
+            int pre = 0;
+            for(int j = 1;j <= (int)b.size();j++){
+                int tmp = dp[j];
+                dp[j] = c == b[j - 1] ? pre + 1 : max(dp[j], dp[j - 1]);
+                pre = tmp;
+            }
+        }
+        return dp.back();
+    }
+
+    void build(const string& a, const string& b){ // O(nm)
+        int n = a.size(), m = b.size();
+        if(!n || !m){ string().swap(result); return; }
+        vector<vector<int>> dp(n + 1, vector<int>(m + 1));
         for(int i = 0;i < n;i++){
             for(int j = 0;j < m;j++){
-                if(a[i] == b[j]){
-                    dp[i + 1][j + 1] = dp[i][j] + 1;
-                }
-                else{
-                    dp[i + 1][j + 1] = max(dp[i][j + 1], dp[i + 1][j]);
-                }
+                dp[i + 1][j + 1] = a[i] == b[j] ? dp[i][j] + 1 : max(dp[i][j + 1], dp[i + 1][j]);
             }
         }
-    }
 
-    int ret() const{ return dp[n][m]; } // lcs 길이 반환
-
-    string track() const{ // lcs string 반환
-        string ret; int cy = n, cx = m;
-        while(cy && cx){
-            if(a[cy - 1] == b[cx - 1]){
-                ret.push_back(a[cy - 1]); cy--; cx--;
+        string ret(dp[n][m], ' ');
+        int k = ret.size();
+        while(k){
+            if(a[n - 1] == b[m - 1]){
+                ret[--k] = a[n - 1]; n--; m--;
             }
-            else if(dp[cy - 1][cx] > dp[cy][cx - 1]) cy--;
-            else cx--;
+            else if(dp[n - 1][m] > dp[n][m - 1]) n--;
+            else m--;
         }
-        reverse(ret.begin(), ret.end());
-        return ret;
+        result.swap(ret);
     }
+
+    int ret() const{ return (int)result.size(); } // O(1)
+    const string& track() const{ return result; } // O(1)
 };
 
 //MO's
@@ -181,11 +189,11 @@ public:
     };
     static node leaf(){ return {0}; }
     static ret id(){ return {0}; }
-    static void push_front(int idx, const node& v, ret& cur){}
+    static void push_front(int idx, const node& v, ret& cur){ cur.v += v.v; }
     static void push_back(int idx, const node& v, ret& cur){
         push_front(idx, v, cur);
     }
-    static void pop_front(int idx, const node& v, ret& cur){}
+    static void pop_front(int idx, const node& v, ret& cur){ cur.v -= v.v; }
     static void pop_back(int idx, const node& v, ret& cur){
         pop_front(idx, v, cur);
     }
@@ -203,38 +211,43 @@ private:
         int l, r, idx;
     };
     bool base;
-    int n, b, cl, cr;
-    ret cur = policy::id();
+    int n, b;
     vector <ret> result;
     vector <node> arr;
     vector <query> vq;
-
-    void apply(int nl, int nr){
-        while(cl > nl){ --cl; policy::push_front(cl, arr[cl], cur); }
-        while(cr < nr){ ++cr; policy::push_back(cr, arr[cr], cur); }
-        while(cl < nl){ policy::pop_front(cl, arr[cl], cur); ++cl; }
-        while(cr > nr){ policy::pop_back(cr, arr[cr], cur); --cr; }
-    }
 public:
     _mos(int n = 0, int b = 0, bool base = 1){ clear(n, b, base); } // O(n)
     void clear(int n, int b = 0, bool base = 1){ // O(n)
         this->n = n; this->base = base; this->b = b ? b : (int)sqrt(n + 1);
         vq.clear(); result.clear(); arr.assign(n + 1, policy::leaf());
-        cl = base; cr = base - 1; cur = policy::id();
     }
 
     const vector<ret>& get_result() const{ return result; } // O(1)
-    void add(int l, int r){ vq.push_back({l, r, (int)vq.size()}); } // O(1)
+    decltype(auto) get_result(int id) const{ return result[id]; } // O(1)
+    int add(int l, int r){ // O(1) amortized
+        int id = vq.size();
+        vq.push_back({l, r, id});
+        return id;
+    }
+
     void set(int idx, const node& v){ if(idx >= base && idx <= n) arr[idx] = v; } // O(1)
     void build(){ // O(q log q + (n^2 / b + qb) * update)
-        cl = base; cr = base - 1; cur = policy::id();
+        int cl = base, cr = base - 1;
+        ret cur = policy::id();
+        auto apply = [&](int nl, int nr){
+            while(cl > nl){ --cl; policy::push_front(cl, arr[cl], cur); }
+            while(cr < nr){ ++cr; policy::push_back(cr, arr[cr], cur); }
+            while(cl < nl){ policy::pop_front(cl, arr[cl], cur); ++cl; }
+            while(cr > nr){ policy::pop_back(cr, arr[cr], cur); --cr; }
+        };
+
         sort(all(vq), [this](const query& a, const query& c){
             int l = a.l / b, r = c.l / b;
             if(l != r) return l < r;
             return l & 1 ? a.r > c.r : a.r < c.r;
         });
 
-        result.assign(vq.size(), policy::id());
+        result.assign(vq.size(), cur);
         for(const auto& cq : vq){
             apply(cq.l, cq.r);
             result[cq.idx] = cur;
@@ -357,6 +370,7 @@ public:
     }
 
     const vector<ll>& get_result() const{ return result; } // O(1)
+    ll get_result(int id) const{ return result[id]; } // O(1)
     void build(bool first = 1){ // O(log(w + 1) * (reset + w * apply + q * check + w + q))
         result.assign(q.size(), first ? hi + 1 : lo - 1);
         if(q.empty() || lo > hi) return;
@@ -365,15 +379,15 @@ public:
         vector<int> head(w), nxt(q.size());
         while(1){
             fill(all(head), -1);
-            bool pending = 0;
+            ll last = -1;
             for(int i = (int)q.size() - 1;i >= 0;i--){
                 if(l[i] > r[i]) continue;
                 ll mid = midpoint(l[i], r[i]);
-                nxt[i] = head[mid]; head[mid] = i; pending = 1;
+                nxt[i] = head[mid]; head[mid] = i; last = max(last, mid);
             }
-            if(!pending) break;
+            if(last == -1) break;
             policy::reset();
-            for(ll mid = 0; mid < w; mid++){
+            for(ll mid = 0;mid <= last;mid++){
                 ll t = lo + mid; policy::apply(t);
                 for(int id = head[mid];id != -1;id = nxt[id]){
                     bool ok = policy::check(q[id]);
