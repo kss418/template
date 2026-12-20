@@ -186,7 +186,9 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 
 ### Convex Hull Trick API
 
-`H`는 현재 보관된 직선 수다. 직선을 비교할 때 사용하는 교차곱은 `i128` 범위에 들어야 하며, `line::f()`의 결과는 `ll` 범위에 들어야 한다.
+`H`는 현재 보관된 직선 수다. 직선 계수는 `ll`이고, 쿼리마다 `x`의 타입을 선택할 수 있다. `line::f()`, `value()`, `value_monotone()`은 정수 입력에 `ll`, 실수 입력에 `ld`, `_frac<>` 입력에 `_frac<>`를 반환한다.
+
+정수·분수의 중간 계산과 직선 추가 시 교차곱은 `i128`, 결과는 반환 타입 범위에 들어야 한다. 분수는 양의 공통 분모를 생략하고 비교한다. 실수는 교점 근처에서 반올림 오차가 생길 수 있다.
 
 `query_monotone()`과 `value_monotone()`을 섞어 호출할 때도 `x`는 함께 비감소 순서여야 한다. `clear()` 후에는 새 순서로 조회할 수 있다. 빈 상태에서 조회하면 최소 모드는 `line(0, INF)`, 최대 모드는 `line(0, MINF)`를 선택한다.
 
@@ -195,12 +197,12 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 | `_cht(bool is_min = 1)` | 최소 모드로 생성한다. `is_min = 0`이면 최대 모드다. | `O(1)` |
 | `clear(bool is_min = 1)` | 직선을 모두 지우고 모드와 조회 위치를 초기화한다. | `O(H)` |
 | `add(line cur)` | 직선을 등록한다. 기울기는 최소 모드에서 비증가, 최대 모드에서 비감소 순서여야 한다. 기울기가 같으면 현재 모드에 유리한 절편을 남긴다. | `O(1)` amortized |
-| `query(ll x) const` | 임의의 `x`에서 최적 직선을 반환한다. | `O(log H)` |
-| `query_monotone(ll x)` | 비감소 순서로 `x`를 받아 최적 직선을 반환한다. | `O(1)` amortized |
-| `value(ll x) const` | 임의의 `x`에서 최적 함숫값을 `ll`로 반환한다. | `O(log H)` |
-| `value_monotone(ll x)` | 비감소 순서로 `x`를 받아 최적 함숫값을 `ll`로 반환한다. | `O(1)` amortized |
+| `query(const T& x) const` | 임의의 `x`에서 최적 직선을 반환한다. | `O(log H)` |
+| `query_monotone(const T& x)` | 비감소 순서로 `x`를 받아 최적 직선을 반환한다. | `O(1)` amortized |
+| `value(const T& x) const` | 임의의 `x`에서 최적 함숫값을 반환한다. | `O(log H)` |
+| `value_monotone(const T& x)` | 비감소 순서로 `x`를 받아 최적 함숫값을 반환한다. | `O(1)` amortized |
 | `line(ll a, ll b)` | 기울기 `a`와 절편 `b`인 직선을 생성한다. | `O(1)` |
-| `line::f(ll x)` | `a * x + b`를 계산한다. | `O(1)` |
+| `line::f(const T& x)` | `a * x + b`를 계산한다. | `O(1)` |
 
 ### 사용 예시
 
@@ -210,12 +212,14 @@ cht.add({2, 0});
 cht.add({1, 3});
 assert(cht.query_monotone(1).f(1) == 2); // 2x 선택
 assert(cht.value_monotone(5) == 8); // x + 3의 함숫값
+assert(cht.value(3.5L) == 6.5L);
+assert(cht.value(_frac<>(5, 4)) == _frac<>(5, 2)); // 분수 조회 시 >>frac 추가
 assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 ```
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L332) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L352) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 

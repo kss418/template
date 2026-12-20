@@ -2040,6 +2040,27 @@ concept cht_public_internal=requires(T& t){t.v;} || requires(T& t){t.is_min;} ||
 void check_cht(){
     using line=offline::_cht::line;
     static_assert(!cht_public_internal<offline::_cht>);
+    using F=numeric_templates::_frac<>;
+    static_assert(same_as<decltype(line{}.f(1)),long long>);
+    static_assert(same_as<decltype(line{}.f(1.0)),long double>);
+    static_assert(same_as<decltype(line{}.f(F{})),F>);
+    for(bool is_min:{true,false}){
+        offline::_cht cht(is_min);
+        CHECK(cht.value(F(1,2))==F(is_min?offline::INF:offline::MINF));
+        line a(3,1),b(1,4);
+        if(!is_min)swap(a,b);
+        cht.add(a);cht.add(b);
+        CHECK(cht.query(1.25).a==a.a && cht.query(1.75L).a==b.a);
+        CHECK(cht.value(F(-1,2))==(is_min?F(-1,2):F(7,2)));
+        CHECK(cht.value_monotone(1)==a.f(1));
+        CHECK(cht.query_monotone(1.25).a==a.a);
+        __int128_t d=__int128_t(1)<<80;
+        CHECK(cht.query_monotone(F(3*d-1,2*d)).a==a.a);
+        CHECK(cht.query(F(3*d+1,2*d)).a==b.a);
+        CHECK(cht.query_monotone(F(3,2)).a==b.a);
+        CHECK(cht.value_monotone(F(7,4))==(is_min?F(23,4):F(25,4)));
+        CHECK(cht.value_monotone(1.75L)==(is_min?5.75L:6.25L));
+    }
     auto best=[](const vector<line>& lines,long long x,bool is_min){
         line answer=lines.front();
         __int128_t value=(__int128_t)answer.a*x+answer.b;
