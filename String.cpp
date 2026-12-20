@@ -28,12 +28,22 @@ class _kmp{ // 0-based index
 private:
     int m;
     vector <T> pat; vector <int> arr; policy cmp;
+    template <class F>
+    int advance(int state, const F& check) const{
+        while(!check(state)){
+            if(!state) return 0;
+            state = arr[state - 1];
+        }
+        return state + 1;
+    }
+
     void build(){
         m = (int)pat.size(); cmp.build(span<const T>(pat));
-        int nxt = 0; arr.assign(m, 0);
+        arr.assign(m, 0);
         for(int cur = 1;cur < m;cur++){
-            while(nxt && !as_const(cmp).build_chk(span<const T>(pat), cur, nxt)) nxt = arr[nxt - 1];
-            if(as_const(cmp).build_chk(span<const T>(pat), cur, nxt)) arr[cur] = ++nxt;
+            arr[cur] = advance(arr[cur - 1], [&](int state){
+                return as_const(cmp).build_chk(span<const T>(pat), cur, state);
+            });
         }
     }
 
@@ -79,9 +89,9 @@ public:
     int go(int state, span<const T> v, int idx) const{ // O(m) checks, amortized O(1) checks
         if(!m) return 0;
         if(state == m) state = arr[m - 1];
-        while(state && !cmp.match_chk(span<const T>(pat), v, idx, state)) state = arr[state - 1];
-        if(cmp.match_chk(span<const T>(pat), v, idx, state)) state++;
-        return state;
+        return advance(state, [&](int cur){
+            return cmp.match_chk(span<const T>(pat), v, idx, cur);
+        });
     }
 
     template <class F>
@@ -96,27 +106,28 @@ public:
 template <class T = ll>
 class _sa{
 private:
-    vector <T> arr; vector <int> sa, pos, lcp, cnt, tmp_sa; int n, d, start, len; ll distinct;
-    void build(){ if(!n) return; build_sa(); build_lcp(); }
-    template <class F>
-    void counting_sort(int sz, const F& f){
-        cnt.assign(sz, 0);
-        for(int i = 0;i < n;i++) cnt[f(sa[i])]++;
-        for(int i = 1;i < sz;i++) cnt[i] += cnt[i - 1];
-        for(int i = n - 1;i >= 0;i--) tmp_sa[--cnt[f(sa[i])]] = sa[i];
-        sa.swap(tmp_sa);
-    }
+    vector <int> sa, pos, lcp;
+    int start = 0, len = 0; ll distinct = 0;
+    void build_sa(const auto& arr){
+        int n = arr.size();
+        vector <int> tmp(n), cnt, tmp_sa(n);
+        auto counting_sort = [&](int sz, const auto& f){
+            cnt.assign(sz, 0);
+            for(int i : sa) cnt[f(i)]++;
+            for(int i = 1;i < sz;i++) cnt[i] += cnt[i - 1];
+            for(int i = n - 1;i >= 0;i--) tmp_sa[--cnt[f(sa[i])]] = sa[i];
+            sa.swap(tmp_sa);
+        };
 
-    void build_sa(){
-        vector <int> tmp(n); vector <pair<T, int>> num; 
-        for(int i = 0;i < n;i++) num.push_back({arr[i], i});
-        sort(all(num)); pos[num[0].y] = 0;
-        tmp_sa.resize(n); int r = 0;
-        for(int i = 1; i < n; i++){
-            if(num[i].x != num[i - 1].x) r++;
-            pos[num[i].y] = r;
+        sa.resize(n); pos.resize(n);
+        iota(all(sa), 0);
+        sort(all(sa), [&](int a, int b){ return arr[a] < arr[b]; });
+        int r = 0; pos[sa[0]] = 0;
+        for(int i = 1;i < n;i++){
+            if(arr[sa[i]] != arr[sa[i - 1]]) r++;
+            pos[sa[i]] = r;
         }
-        for(d = 1; ;d <<= 1){
+        for(int d = 1; ;d <<= 1){
             int sz = r + 1;
             counting_sort(sz + 1, [&](int i){ return i + d < n ? pos[i + d] + 1 : 0; });
             counting_sort(sz + 1, [&](int i){ return pos[i] + 1; });
@@ -128,12 +139,17 @@ private:
                 int c2 = cur + d < n ? pos[cur + d] : -1;
                 if(p1 != c1 || p2 != c2) nr++; tmp[cur] = nr;
             }
-            for(int i = 0;i < n;i++) pos[i] = tmp[i]; r = nr;
+            pos.swap(tmp); r = nr;
             if(r == n - 1) break;
         }
     }
 
-    void build_lcp(){
+    void build_internal(const auto& arr){
+        clear();
+        int n = arr.size();
+        if(!n) return;
+        build_sa(arr);
+        lcp.assign(n, 0);
         distinct = (ll)n * (n + 1) / 2;
         int k = 0;
         for(int cur = 0;cur < n;cur++){
@@ -147,17 +163,18 @@ private:
         }
     }
 public:
-    _sa(){ clear(0); } // O(1)
+    _sa() = default;
     _sa(const string& s){ build(s); } // O(n log n)
-    _sa(span<const T> v) { build(v); } // O(n log n)
-    void build(const string& s){ clear(s.size()); for(unsigned char i : s) arr.push_back((T)i); build(); } // O(n log n)
-    void build(span<const T> v){ clear(v.size()); this->arr.assign(all(v)); build(); } // O(n log n)
-
-    void clear(int n){ // O(n)
+    _sa(span<const T> v){ build(v); } // O(n log n)
+    void clear(){
+        sa.clear(); pos.clear(); lcp.clear();
         start = len = 0; distinct = 0;
-        this->n = n; d = 1; sa.assign(n, 0); arr.clear(); arr.reserve(n);
-        iota(all(sa), 0); lcp.assign(n, 0); pos.assign(n, 0);
     }
+
+    void build(const string& s){ // O(n log n)
+        build_internal(s | views::transform([](unsigned char c){ return T(c); }));
+    }
+    void build(span<const T> v){ build_internal(v); } // O(n log n)
 
     ll distinct_count() const{ return distinct; } // O(1)
     int max_len() const{ return len; } // O(1)
@@ -172,10 +189,10 @@ public:
 template <class T = ll>
 class _mnc{ // 0-based index
 private:
-    vector <T> arr; vector <int> rad;
-    int n = 0, m = 0, start = 0; ll even = 0, odd = 0;
-    void cal(){ // O(n)
-        n = arr.size(); rad.assign(2 * n + 1, 0);
+    vector <int> rad;
+    int m = 0, start = 0; ll even = 0, odd = 0;
+    void build_internal(const auto& arr){ // O(n)
+        int n = arr.size(); rad.assign(2 * n + 1, 0);
         even = odd = m = start = 0;
         int l = 0, r = -1;
         for(int i = 0;i < n;i++){
@@ -200,17 +217,11 @@ public:
     _mnc(){} // O(1)
     _mnc(const string& s){ build(s); } // O(n)
     _mnc(span<const T> v){ build(v); } // O(n)
+    void clear(){ rad.clear(); even = odd = m = start = 0; }
     void build(const string& s){ // O(n)
-        arr.clear(); arr.reserve(s.size());
-        for(unsigned char c : s) arr.push_back(c);
-        cal();
+        build_internal(s | views::transform([](unsigned char c){ return T(c); }));
     }
-
-    void build(span<const T> v){ // O(n)
-        arr.clear(); arr.reserve(v.size());
-        for(const auto& i : v) arr.push_back(i);
-        cal();
-    }
+    void build(span<const T> v){ build_internal(v); } // O(n)
 
     const vector<int>& get_rad() const{ return rad; } // O(1)
     ll cnt() const{ return odd + even; } // O(1)
@@ -237,11 +248,11 @@ public:
 //z
 // https://github.com/kss418/template/blob/master/docs/String.md#z-algorithm
 template <class T = ll>
-class _z { // 0-based index
+class _z{ // 0-based index
 private:
-    vector<T> arr; vector<int> z; int n = 0;
-    void build(){
-        n = (int)arr.size(); z.assign(n, 0);
+    vector<int> z;
+    void build_internal(const auto& arr){
+        int n = (int)arr.size(); z.assign(n, 0);
         if(!n) return;
         z[0] = n; int l = 0, r = 0;
         for(int i = 1; i < n; i++){
@@ -250,18 +261,14 @@ private:
             if(i + z[i] - 1 > r){ l = i; r = i + z[i] - 1; }
         }
     }
-
-    static vector<T> tf(const string& s){
-        vector<T> ret; ret.reserve(s.size());
-        for(unsigned char c : s) ret.push_back((T)c);
-        return ret;
-    }
 public:
-    _z(){}
-    _z(const string& s){ build(s); } // O(|s|)
-    _z(span<const T> v){ build(v); } // O(|v|)
-    void clear(){ arr.clear(); z.clear(); n = 0; } // O(1)
-    void build(const string& s){ arr = tf(s); build(); } // O(|s|)
-    void build(span<const T> v){ arr.assign(all(v)); build(); } // O(|v|)
+    _z() = default;
+    _z(const string& s){ build(s); } // O(n)
+    _z(span<const T> v){ build(v); } // O(n)
+    void clear(){ z.clear(); }
+    void build(const string& s){ // O(n)
+        build_internal(s | views::transform([](unsigned char c){ return T(c); }));
+    }
+    void build(span<const T> v){ build_internal(v); } // O(n)
     const vector<int>& result() const{ return z; } // O(1)
 };

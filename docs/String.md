@@ -1,6 +1,6 @@
 # String.cpp
 
-인덱스는 모두 0부터 시작한다. `string` 입력은 바이트 단위로 읽어 각 `unsigned char` 값을 `T`로 저장한다. `span<const T>`에는 같은 타입의 수열을 넘긴다. `T`의 기본값은 `ll`이다.
+인덱스는 모두 0부터 시작한다. `string` 입력은 바이트 단위로 읽어 각 `unsigned char` 값을 `T`로 변환한다. `span<const T>`에는 같은 타입의 수열을 넘긴다. `_sa`, `_mnc`, `_z`는 전처리 중에만 입력을 읽으므로 같은 객체의 결과 배열을 다시 입력할 때는 먼저 복사한다. `T`의 기본값은 `ll`이다.
 
 ## KMP
 
@@ -68,7 +68,7 @@ assert((ends == vector<int>{2, 4}));
 
 ## Suffix Array
 
-`_sa<T>`는 각 인덱스에서 시작하는 접미사를 사전순으로 정렬하고, 이웃한 접미사끼리의 공통 접두사 길이(LCP)를 구한다. [소스](../String.cpp#L97) · [VS Code 스니펫 `>>sa`](../snippets/sa.code-snippets)
+`_sa<T>`는 각 인덱스에서 시작하는 접미사를 사전순으로 정렬하고, 이웃한 접미사끼리의 공통 접두사 길이(LCP)를 구한다. [소스](../String.cpp#L107) · [VS Code 스니펫 `>>sa`](../snippets/sa.code-snippets)
 
 ### Suffix Array API
 
@@ -81,7 +81,7 @@ assert((ends == vector<int>{2, 4}));
 | `_sa(span<const T> v)` | 수열의 접미사 배열과 LCP를 구한다. | `O(n log n)` |
 | `build(const string& s)` | 기존 입력을 문자열 `s`로 교체해 전처리한다. | `O(n log n)` |
 | `build(span<const T> v)` | 기존 입력을 수열 `v`로 교체해 전처리한다. | `O(n log n)` |
-| `clear(int n)` | 입력을 비우고 길이 `n`의 결과 배열을 초기화한다. 접미사를 계산하려면 입력을 `build()`에 넘긴다. | `O(n)` |
+| `clear()` | 접미사 배열, 순위 배열, LCP 배열을 비우고 반복 구간과 개수를 초기화한다. | `O(n)` |
 | `distinct_count()` | 서로 다른 비어 있지 않은 부분 문자열 수를 `ll`로 반환한다. | `O(1)` |
 | `max_len()` | 두 번 이상 나타나는 가장 긴 부분 문자열의 길이를 반환한다. 겹쳐도 되며 반복이 없으면 `0`이다. | `O(1)` |
 | `longest()` | 가장 긴 반복 부분 문자열의 양 끝 인덱스를 `pair<int, int>`로 반환한다. 동률이면 가장 왼쪽 구간, 반복이 없으면 `{0, -1}`이다. | `O(1)` |
@@ -102,7 +102,7 @@ assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
 
 ## Manacher
 
-`_mnc<T>`는 각 중심에서 가장 긴 팰린드롬 구간과 전체 팰린드롬 부분 구간의 개수를 계산한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L173) · [VS Code 스니펫 `>>mnc`](../snippets/mnc.code-snippets)
+`_mnc<T>`는 각 중심에서 가장 긴 팰린드롬 구간과 전체 팰린드롬 부분 구간의 개수를 계산한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L190) · [VS Code 스니펫 `>>mnc`](../snippets/mnc.code-snippets)
 
 ### Manacher API
 
@@ -115,6 +115,7 @@ assert(sa.get_lcp()[1] == 3); // "ana"와 "anana"의 공통 접두사는 "ana"
 | `_mnc(span<const T> v)` | 수열의 팰린드롬 정보를 구한다. | `O(n)` |
 | `build(const string& s)` | 기존 입력을 문자열 `s`로 교체해 전처리한다. | `O(n)` |
 | `build(span<const T> v)` | 기존 입력을 수열 `v`로 교체해 전처리한다. | `O(n)` |
+| `clear()` | 중심별 길이 배열을 비우고 팰린드롬 개수와 최대 길이를 0으로 초기화한다. | `O(n)` |
 | `get_rad()` | 중심별 최대 길이를 저장한 벡터의 `const` 참조를 반환한다. `build()` 후 크기는 `2n + 1`이다. `rad[2i + 1]`은 `i` 중심의 홀수 길이, `rad[2i]`는 `i - 1`과 `i` 사이 중심의 짝수 길이다. | `O(1)` |
 | `cnt()` | 비어 있지 않은 팰린드롬 부분 구간의 전체 개수를 `ll`로 반환한다. | `O(1)` |
 | `cnt_odd()` | 홀수 길이 팰린드롬 부분 구간의 개수를 `ll`로 반환한다. | `O(1)` |
@@ -138,7 +139,7 @@ assert(mnc.cnt_odd() == 4 && mnc.cnt_even() == 2); // 짝수 길이는 "bb", "ab
 
 ## Z Algorithm
 
-`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L240) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
+`_z<T>`는 각 인덱스에서 시작하는 접미사와 전체 입력의 공통 접두사 길이를 구한다. 원소가 같은지는 `==`로 비교한다. [소스](../String.cpp#L251) · [VS Code 스니펫 `>>z`](../snippets/z.code-snippets)
 
 ### Z Algorithm API
 
@@ -151,7 +152,7 @@ assert(mnc.cnt_odd() == 4 && mnc.cnt_even() == 2); // 짝수 길이는 "bb", "ab
 | `_z(span<const T> v)` | 수열의 Z 배열을 계산한다. | `O(n)` |
 | `build(const string& s)` | 기존 입력을 문자열 `s`로 교체해 계산한다. | `O(n)` |
 | `build(span<const T> v)` | 기존 입력을 수열 `v`로 교체해 계산한다. | `O(n)` |
-| `clear()` | 입력과 Z 배열을 비운다. | `O(n)` |
+| `clear()` | Z 배열을 비운다. | `O(n)` |
 | `result()` | Z 배열의 `const` 참조를 반환한다. `z[i]`는 입력과 `i`에서 시작하는 접미사의 공통 접두사 길이다. 입력이 비어 있으면 빈 벡터, 원소가 있으면 `z[0] == n`이다. | `O(1)` |
 
 ### 사용 예시

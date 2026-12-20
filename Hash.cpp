@@ -105,26 +105,26 @@ private:
         vector <int> bit, arr, pw, ipw;
         mint key, inv; int n, s, sz;
         _core() : n(0), s(0), sz(0){}
-        _core(int n, int key) : key(key){
+        _core(int n, int key) : key(key), n(0){
             assert(mod > 1); assert(key > 0);
             inv = this->key.inv();
-            n = 2 * n + 5; s = sz = 0; this->n = n;
+            init(n, 0);
+        }
+
+        void init(int capacity, int size){
+            n = max(n, 2 * capacity + 5); s = 0; sz = size;
             bit.assign(n, 0); arr.assign(n, 0);
-            pw.assign(n, 1); ipw.assign(n, 1);
-            for(int i = 1;i < n;i++){
-                pw[i] = (mint(pw[i - 1]) * this->key).get_value();
+            int start = max(1, (int)pw.size());
+            pw.resize(n, 1); ipw.resize(n, 1);
+            for(int i = start;i < n;i++){
+                pw[i] = (mint(pw[i - 1]) * key).get_value();
                 ipw[i] = (mint(ipw[i - 1]) * inv).get_value();
             }
         }
 
         template <class F>
         void build(int size, const F& value){ // O(n)
-            n = max(n, 2 * size + 5); s = 0; sz = size;
-            while((int)pw.size() < n){
-                pw.push_back((mint(pw.back()) * key).get_value());
-                ipw.push_back((mint(ipw.back()) * inv).get_value());
-            }
-            bit.assign(n, 0); arr.assign(n, 0);
+            init(size, size);
             for(int i = 0;i < size;i++){
                 mint now = value(i); arr[i] = now.get_value(); bit[i] = (now * pw[i]).get_value();
             }
@@ -137,11 +137,6 @@ private:
         void set(int idx, ll v){ // O(log n)
             mint now = v, diff = now - arr[idx];
             arr[idx] = now.get_value(); add(idx, diff * pw[idx]);
-        }
-
-        void clear(int idx){ // O(log n)
-            mint diff = -mint(arr[idx]);
-            arr[idx] = 0; add(idx, diff * pw[idx]);
         }
 
         void add(int idx, mint v){ // O(log n)
@@ -165,8 +160,8 @@ private:
         int size() const{ return sz; } // O(1)
         void push_back(int v){ set((s + sz) % n, v); sz++; } // O(log n)
         void push_front(int v){ s = (s + n - 1) % n; set(s, v); sz++; } // O(log n)
-        void pop_back(){ clear((s + sz - 1) % n); sz--; } // O(log n)
-        void pop_front(){ clear(s); s = (s + 1) % n; sz--; } // O(log n)
+        void pop_back(){ set((s + sz - 1) % n, 0); sz--; } // O(log n)
+        void pop_front(){ set(s, 0); s = (s + 1) % n; sz--; } // O(log n)
 
         int ret(int l, int r) const{ // O(log n)
             l = (s + l) % n; r = (s + r) % n;

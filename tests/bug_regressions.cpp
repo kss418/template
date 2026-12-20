@@ -4356,6 +4356,12 @@ void check_string_build_api(){
     };
     kmp.build(s);sa.build(s);mnc.build(s);z.build(s);verify();
     kmp.build(span<const long long>(v));sa.build(span<const long long>(v));mnc.build(span<const long long>(v));z.build(span<const long long>(v));verify();
+    kmp.clear();sa.clear();mnc.clear();z.clear();
+    CHECK(kmp.fail().empty() && z.result().empty());
+    CHECK(sa.get_sa().empty() && sa.get_pos().empty() && sa.get_lcp().empty());
+    CHECK(sa.distinct_count()==0 && sa.longest()==make_pair(0,-1));
+    CHECK(mnc.get_rad().empty() && mnc.cnt()==0 && mnc.longest()==make_pair(0,-1));
+    kmp.build(s);sa.build(s);mnc.build(s);z.build(s);verify();
     string empty;
     kmp.build(empty);sa.build(empty);mnc.build(empty);z.build(empty);
     CHECK(kmp.fail().empty());CHECK(sa.get_sa().empty());CHECK(mnc.cnt()==0);CHECK(z.result().empty());
@@ -4404,7 +4410,7 @@ void check_suffix_array_bytes(){
         CHECK(reusable.distinct_count()==(long long)unique.size());
         CHECK(reusable.max_len()==len && reusable.longest()==make_pair(start,start+len-1));
     }
-    reusable.clear(0);CHECK(reusable.distinct_count()==0 && reusable.longest()==make_pair(0,-1));
+    reusable.clear();CHECK(reusable.distinct_count()==0 && reusable.longest()==make_pair(0,-1));
     for(const auto& s:inputs){
         verify(s,strings::_sa<>(s));verify(s,strings::_sa<unsigned char>(s));
         reusable.build(s);verify(s,reusable);reusable.build(s);verify(s,reusable);
