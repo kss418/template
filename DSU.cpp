@@ -77,16 +77,15 @@ class _uf_value : public _uf{
 private:
     using node = typename policy::node;
     vector<node> arr;
-    node leaf() const{ return policy::leaf(); }
 public:
-    _uf_value(int n = 0, bool base = 1) : _uf(n, base), arr(n + 1, leaf()){} // O(n)
+    _uf_value(int n = 0, bool base = 1) : _uf(n, base), arr(n + 1, policy::leaf()){} // O(n)
     void clear(int n, bool base = 1){ // O(n)
         _uf::clear(n, base);
-        arr.assign(n + 1, leaf());
+        arr.assign(n + 1, policy::leaf());
     }
 
     void make(span<const node> v, bool base = 1){ // O(n)
-        vector<node> tmp(v.size(), leaf());
+        vector<node> tmp(v.size(), policy::leaf());
         for(int i = base;i < (int)v.size();i++) tmp[i] = v[i];
         _uf::clear(v.empty() ? base - 1 : (int)v.size() - 1, base);
         arr.swap(tmp);
@@ -142,16 +141,18 @@ public:
         return {p[num], d[num]};
     }
 
-    void merge(int a, int b, T c){ // O(alpha(n)) amortized
+    bool merge(int a, int b, T c){ // O(alpha(n)) amortized
         auto [pa, da] = find(a);
         auto [pb, db] = find(b);
-        if(pa == pb){ dis[pb] |= (wide(db) - da != c); return; }
+        if(pa == pb){ dis[pb] |= (wide(db) - da != c); return false; }
         wide delta = wide(db) - da - c;
         if(p[pa] < p[pb]){ swap(pa, pb); delta = -delta; }
         p[pb] += p[pa]; p[pa] = pb; d[pa] = T(delta);
         dis[pb] |= dis[pa]; cc--;
+        return true;
     }
 
+    bool inconsistent(int x){ return dis[find(x).x]; } // O(alpha(n)) amortized
     result diff(int a, int b){ // O(alpha(n)) amortized
         auto [pa, da] = find(a);
         auto [pb, db] = find(b);
@@ -192,28 +193,24 @@ public:
 class _ufset{
 private:
     bool base;
-    vector <int> p, l, r; int n, cc;
+    vector <int> p, l; int n, cc;
     int find_internal(int num){ // O(alpha(n)) amortized
         if(p[num] < 0) return num;
         return p[num] = find_internal(p[num]);
     }
 
-    bool merge(int a, int b){ // O(alpha(n)) amortized
-        a = find_internal(a + 1); b = find_internal(b + 1);
-        if (a == b) return false;
-        if (p[a] > p[b]) swap(a, b);
+    int right_internal(int a) const{ return l[a] - p[a] - 1; } // O(1)
+    void merge_root(int a, int b){ // O(1)
+        if(p[a] > p[b]) swap(a, b);
         p[a] += p[b]; p[b] = a; cc--;
         l[a] = min(l[a], l[b]);
-        r[a] = max(r[a], r[b]);
-        return true;
     }
 public:
     _ufset(int n = 0, bool base = 1){ clear(n, base); } // O(n)
     void clear(int n, bool base = 1){ // O(n)
         this->n = n; this->base = base; cc = n - base + 1;
         p.assign(n + 3, -1);
-        l.resize(n + 3); r.resize(n + 3);
-        iota(all(l), 0); iota(all(r), 0);
+        l.resize(n + 3); iota(all(l), 0);
     }
 
     int find(int num){ // O(alpha(n)) amortized
@@ -221,15 +218,17 @@ public:
     }
 
     bool merge_prv(int x){ // O(alpha(n)) amortized
-        int v = prv(x);
-        if(v < base) return false;
-        return merge(x, v);
+        int a = find_internal(x + 1), b = l[a] - 1;
+        if(b <= base) return false;
+        merge_root(a, find_internal(b));
+        return true;
     }
 
     bool merge_nxt(int x){ // O(alpha(n)) amortized
-        int v = nxt(x);
-        if(v > n) return false;
-        return merge(x, v);
+        int a = find_internal(x + 1), b = right_internal(a) + 1;
+        if(b > n + 1) return false;
+        merge_root(a, find_internal(b));
+        return true;
     }
 
     int count() const{ return cc; } // O(1)
@@ -237,7 +236,7 @@ public:
     bool root(int x) const{ return p[x + 1] < 0; } // O(1)
     bool same(int a, int b) { return find(a) == find(b); } // O(alpha(n)) amortized
     int left(int x){ return l[find_internal(x + 1)] - 1; } // O(alpha(n)) amortized
-    int right(int x){ return r[find_internal(x + 1)] - 1; } // O(alpha(n)) amortized
+    int right(int x){ return right_internal(find_internal(x + 1)) - 1; } // O(alpha(n)) amortized
     int prv(int x){ return find(left(x) - 1); } // O(alpha(n)) amortized
     int nxt(int x){ return find(right(x) + 1); } // O(alpha(n)) amortized
 

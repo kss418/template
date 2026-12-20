@@ -120,7 +120,7 @@ uf.it_component([&](int r, minmax_policy::node& value){
 
 ## Weighted UF
 
-`_wuf<T = ll>`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L112) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
+`_wuf<T = ll>`는 두 원소의 값 차이 조건을 추가하고, 그 조건들로 계산한 차이를 조회한다. `merge(a, b, c)`와 `diff(a, b)`의 방향은 모두 `val[b] - val[a]`다. [소스](../DSU.cpp#L111) · [VS Code 스니펫 `>>wuf`](../snippets/weight%20uf.code-snippets)
 
 `T`는 기본값이 0이고 덧셈, 뺄셈, 부호 반전과 정확한 동등 비교를 지원해야 한다. 분수에는 [`>>frac`](Number_Theory.md#frac)을 사용한다.
 
@@ -133,7 +133,8 @@ uf.it_component([&](int r, minmax_policy::node& value){
 | `_wuf(int n = 0, bool base = 1)` | 각 원소를 별도 집합으로 초기화한다. | `O(n + 1)` |
 | `clear(int n, bool base = 1)` | 기존 차이 조건과 모순 상태를 지우고 새 범위로 초기화한다. | `O(n + 1)` |
 | `find(int num)` | `{대표 번호, 대표와의 차이}`를 `pair<int, T>`로 반환한다. 대표 번호는 항상 유효하고, 두 번째 값은 모순이 없는 집합에서만 `val[num] - val[대표]`를 나타낸다. | `O(α(n))` amortized |
-| `merge(int a, int b, T c)` | `val[b] - val[a] = c` 조건을 추가한다. 두 원소가 다른 집합이면 합친다. 같은 집합에서 차이가 충돌하면 집합 전체를 모순으로 표시한다. 모순 상태는 합친 집합에도 이어진다. | `O(α(n))` amortized |
+| `merge(int a, int b, T c)` | `val[b] - val[a] = c` 조건을 추가한다. 두 집합을 합치면 `true`, 이미 같은 집합이면 `false`를 반환한다. 같은 집합에서 차이가 충돌하면 모순으로 표시한다. | `O(α(n))` amortized |
+| `inconsistent(int x)` | `x`가 속한 집합에 모순이 있으면 `true`를 반환한다. 모순 상태는 병합 후에도 유지된다. | `O(α(n))` amortized |
 | `diff(int a, int b)` | 두 원소가 다른 집합이면 `disconnected`, 같은 집합에 모순이 있으면 `inconsistent`, 그 외에는 `known`과 `val[b] - val[a]`를 담아 반환한다. | `O(α(n))` amortized |
 | `same(int a, int b)` | 같은 집합이면 모순 상태여도 `true`를 반환한다. | `O(α(n))` amortized |
 | `size(int x)` | `x`가 속한 집합의 원소 수를 반환한다. | `O(α(n))` amortized |
@@ -164,7 +165,8 @@ assert(res.get_value() == 3);
 assert(uf.diff(3, 1).get_value() == -3); // 순서를 뒤집으면 부호도 바뀐다.
 assert(uf.diff(1, 4).disconnected());
 
-uf.merge(1, 3, 4); // 이미 계산된 차이 3과 충돌
+bool joined = uf.merge(1, 3, 4); // 이미 계산된 차이 3과 충돌
+assert(!joined && uf.inconsistent(2));
 assert(uf.diff(2, 3).inconsistent());
 
 vector<int> members;
@@ -172,7 +174,7 @@ uf.it_group(2, [&](int v){ members.push_back(v); });
 assert((members == vector<int>{1, 2, 3})); // 모순이 있어도 순회할 수 있다.
 
 uf.merge(3, 4, 1); // 4번이 모순 상태인 집합에 합쳐진다.
-assert(uf.same(1, 4) && uf.diff(1, 4).inconsistent());
+assert(uf.same(1, 4) && uf.inconsistent(4));
 ```
 
 ```cpp
@@ -187,7 +189,7 @@ assert(w.diff(1, 3).get_value() == F(5, 6));
 
 ## UF Set
 
-`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L192) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
+`_ufset`은 정수 범위를 연속된 구간들로 관리한다. 처음에는 원소 하나가 구간 하나이며, `merge_prv()`와 `merge_nxt()`로 바로 이웃한 구간을 합친다. [소스](../DSU.cpp#L193) · [VS Code 스니펫 `>>ufset`](../snippets/ufset.code-snippets)
 
 ### UF Set API
 

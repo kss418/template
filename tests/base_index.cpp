@@ -497,18 +497,23 @@ void check_uf_value_api(bool base){
 void check_weighted_uf(bool base){
     using F=numbers_life::_frac<>;
     sets::_wuf<F> rational(base+3,base);
-    rational.merge(base,base+1,F(1,2));
+    CHECK(rational.merge(base,base+1,F(1,2)));
     rational.merge(base+1,base+2,F(1,3));
     CHECK(rational.diff(base,base+2).get_value()==F(5,6));
     CHECK(rational.diff(base+2,base).get_value()==F(-5,6));
     CHECK(rational.diff(base,base+3).disconnected());
-    rational.merge(base,base+2,F(5,6));CHECK(!rational.diff(base,base+2).inconsistent());
-    rational.merge(base,base+2,F(4,5));CHECK(rational.diff(base,base+1).inconsistent());
+    CHECK(!rational.merge(base,base+2,F(5,6)));CHECK(!rational.diff(base,base+2).inconsistent());
+    CHECK(!rational.merge(base,base+2,F(4,5)));CHECK(rational.diff(base,base+1).inconsistent());
+    CHECK(rational.inconsistent(base+1) && !rational.inconsistent(base+3));
     rational.clear(base+3,base);CHECK(rational.diff(base,base+1).disconnected());
     const int first=base,n=base+7;
     sets::_wuf w(n,base);
     vector<vector<pair<int,long long>>> edges(n+1);
-    auto add=[&](int a,int b,long long c){w.merge(a,b,c);edges[a].push_back({b,c});edges[b].push_back({a,-c});};
+    auto add=[&](int a,int b,long long c){
+        bool separate=!w.same(a,b);
+        CHECK(w.merge(a,b,c)==separate);
+        edges[a].push_back({b,c});edges[b].push_back({a,-c});
+    };
     auto verify=[&](){
         vector<int> component(n+1,-1);vector<long long> potential(n+1);vector<bool> bad(n+1);
         for(int root=first;root<=n;++root)if(component[root]==-1){
@@ -537,6 +542,7 @@ void check_weighted_uf(bool base){
         }
         for(int i=first;i<=n;i++){
             int size=0;for(int j=first;j<=n;j++)size+=component[i]==component[j];
+            CHECK(w.inconsistent(i)==bad[component[i]]);
             CHECK(seen[i]==1);CHECK(w.size(i)==size);CHECK(as_const(w).root(i)==(w.find(i).first==i));
         }
         for(int a=first;a<=n;++a)for(int b=first;b<=n;++b){

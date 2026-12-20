@@ -37,16 +37,18 @@
     "        return {p[num], d[num]};",
     "    }",
     "",
-    "    void merge(int a, int b, T c){ // O(alpha(n)) amortized",
+    "    bool merge(int a, int b, T c){ // O(alpha(n)) amortized",
     "        auto [pa, da] = find(a);",
     "        auto [pb, db] = find(b);",
-    "        if(pa == pb){ dis[pb] |= (wide(db) - da != c); return; }",
+    "        if(pa == pb){ dis[pb] |= (wide(db) - da != c); return false; }",
     "        wide delta = wide(db) - da - c;",
     "        if(p[pa] < p[pb]){ swap(pa, pb); delta = -delta; }",
     "        p[pb] += p[pa]; p[pa] = pb; d[pa] = T(delta);",
     "        dis[pb] |= dis[pa]; cc--;",
+    "        return true;",
     "    }",
     "",
+    "    bool inconsistent(int x){ return dis[find(x).x]; } // O(alpha(n)) amortized",
     "    result diff(int a, int b){ // O(alpha(n)) amortized",
     "        auto [pa, da] = find(a);",
     "        auto [pb, db] = find(b);",
@@ -83,6 +85,6 @@
     "    }",
     "};"
   ],
-  "description": "Weighted union find over T (default ll). merge(a,b,c) imposes value[b] - value[a] = c. Use >>frac for rational weights."
+  "description": "Weighted union find over T (default ll). merge(a,b,c) imposes value[b] - value[a] = c and returns whether two components joined. inconsistent(x) checks the component for contradictions. Use >>frac for rational weights."
 }
 }
