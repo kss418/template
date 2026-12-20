@@ -1,6 +1,6 @@
 # Shortest_Path.cpp
 
-세 템플릿에서 `n`은 최대 정점 번호이며 유효 정점은 `[base, n]`이다. 기본은 `base = 1`이다. `build()`는 저장된 간선으로 결과를 다시 계산한다. 첫 조회 전과 간선 추가 후에는 `build()`를 호출한다. 스니펫은 [`>>sp_policy`](#sp-policy)를 먼저 넣는다.
+세 템플릿에서 `n`은 최대 정점 번호이며 유효 정점은 `[base, n]`이다. 기본은 `base = 1`이다. `build()`는 저장된 간선으로 결과를 다시 계산한다. 첫 결과 조회 전과 간선 추가 후에는 `build()`를 호출한다. 스니펫은 [`>>sp_policy`](#sp-policy)를 먼저 넣는다.
 
 ## Dijkstra
 
@@ -24,9 +24,12 @@
 | `parent_edge(int x)` | 선택된 최단경로에서 `x`로 들어오는 간선 ID를 반환한다. 시작점이거나 도달 불가능하면 `-1`이다. | `O(1)` |
 | `used(int id)` | 마지막 `build()`에서 해당 간선이 부모 간선으로 선택됐으면 `true`다. | `O(1)` |
 | `source(int x)` | 선택된 최단경로의 시작점을 반환한다. 도달 불가능하면 `-1`이다. | `O(1)` |
-| `it_path(int x, const F& f)` | 시작점부터 `x`까지 `f(v)`를 호출한다. 도달 불가능하면 호출하지 않는다. | `O(경로 정점 수)` |
-| `it_used_edge(const F& f)` | 선택된 간선마다 경로 방향으로 `f(from, to, cost)`를 호출한다. 도착 정점 번호 오름차순이다. | `O(N)` |
-| `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 `f(from, to, cost)`를 호출한다. 양방향 간선은 어느 쪽도 선택되지 않았을 때 작은 정점 번호를 앞에 두고 한 번 호출한다. | `O(N + M)` |
+| `it_path(int x, const F& f, bool rev = false)` | 시작점부터 `x`까지 `f(v)`를 호출한다. `rev = true`면 역순으로 순회하며 추가 공간은 `O(1)`이다. 도달 불가능하면 호출하지 않는다. | `O(경로 정점 수)` |
+| `it_adj(int cur, const F& f)` | `cur`에서 나가는 간선마다 `f(cur, e)`를 호출한다. `build()` 전에도 사용할 수 있다. | `O(deg(cur))` |
+| `it_used_edge(const F& f)` | 선택된 간선마다 경로 방향으로 `f(cur, e)`를 호출한다. 도착 정점 번호 오름차순이다. | `O(N)` |
+| `it_unused_edge(const F& f)` | 선택되지 않은 간선마다 `f(cur, e)`를 호출한다. 양방향 간선은 어느 쪽도 선택되지 않았을 때 작은 정점 번호를 앞에 두고 한 번 호출한다. | `O(N + M)` |
+
+간선 순회에서 `cur`은 출발 정점이고 `e`는 `const edge&`다. `e.nxt`는 도착 정점, `e.w`는 비용, `e.id`는 간선 ID다. `add()`로 등록한 두 방향은 ID를 공유하며 큰 번호에서 작은 번호로 향하는 쪽에 `e.rev = true`가 붙는다. 자기 루프는 두 번째 항목에 붙는다.
 
 거리가 더 짧아질 때만 `parent()`와 선택 간선이 갱신된다. 최단거리가 같은 경로가 여러 개면 실제로 선택된 한 경로를 순회한다. 평행 간선은 각각 별도 간선으로 취급한다.
 
@@ -44,11 +47,15 @@ assert(g.ret(3) == 5 && g.source(3) == 1 && g.parent(3) == 2);
 assert(g.parent_edge(2) == a && g.used(a) && !g.used(b));
 assert(!g.reachable(5) && g.parent_edge(5) == -1);
 
+g.it_adj(2, [&](int cur, const auto& e){
+    if(e.id == a) assert(cur == 2 && e.nxt == 1 && e.rev);
+});
+
 vector<int> used, unused;
-g.it_used_edge([&](int, int, ll cost){ used.push_back(cost); });
-g.it_unused_edge([&](int, int, ll cost){ unused.push_back(cost); });
-assert((used == vector<int>{2, 3})); // 1 → 2 → 3
-assert((unused == vector<int>{6, 9}));
+g.it_used_edge([&](int, const auto& e){ used.push_back(e.id); });
+g.it_unused_edge([&](int, const auto& e){ unused.push_back(e.id); });
+assert((used == vector<int>{a, 2})); // 1 → 2 → 3
+assert((unused == vector<int>{b, 3}));
 
 g.build(array{1, 4}, 10); // 두 시작점의 초기 거리는 모두 10
 assert(g.ret(3) == 15);
@@ -56,7 +63,7 @@ assert(g.ret(3) == 15);
 
 ## Floyd Warshall
 
-`_floyd<Policy>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L134) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
+`_floyd<Policy>`는 모든 정점 쌍의 최단거리를 구한다. 음수 간선도 사용할 수 있으며, 최단거리 계산에는 음수 사이클이 없는 그래프를 넘긴다. [소스](../Shortest_Path.cpp#L143) · [VS Code 스니펫 `>>floyd`](../snippets/floyd.code-snippets)
 
 ### Floyd Warshall API
 
@@ -94,7 +101,7 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 
 ## SPFA
 
-`_spfa<Policy>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L209) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
+`_spfa<Policy>`는 음수 간선을 포함한 그래프에서 하나 이상의 시작점으로부터 최단거리를 구한다. 시작점에서 도달 가능한 음수 사이클을 검사하고 그 영향을 받는 정점을 표시한다. [소스](../Shortest_Path.cpp#L218) · [VS Code 스니펫 `>>spfa`](../snippets/spfa.code-snippets)
 
 ### SPFA API
 
@@ -111,7 +118,9 @@ assert(g.ret(1, 3) == 2); // 추가한 직접 간선을 반영한다
 | `ret(int x)` | 정점 `x`에 저장된 거리를 반환한다. 도달 불가능하면 `policy::id()`다. `is_cycle(x)`가 참이면 저장값을 최단거리로 사용할 수 없다. | `O(1)` |
 | `is_cycle(int x)` | `x`가 시작점에서 도달 가능한 음수 사이클의 영향을 받는지 반환한다. 사이클에서 나가는 경로로 도달할 수 있는 정점도 포함한다. | `O(1)` |
 | `reachable(int x)` | `x`에 도달할 수 있고 음수 사이클의 영향을 받지 않으면 참이다. | `O(1)` |
-| `it_path(int x, const F& f)` | 선택된 시작점부터 `x`까지 경로 위 정점마다 `f(v)`를 호출한다. 도달 불가능하거나 음수 사이클의 영향을 받으면 호출하지 않는다. | `O(경로 정점 수)` |
+| `parent(int x)` | 선택된 경로에서 `x` 바로 앞 정점을 반환한다. 이전 정점이 없거나 `reachable(x)`가 거짓이면 `-1`이다. | `O(1)` |
+| `source(int x)` | 선택된 경로의 시작점을 반환한다. `reachable(x)`가 거짓이면 `-1`이다. | `O(1)` |
+| `it_path(int x, const F& f, bool rev = false)` | 선택된 시작점부터 `x`까지 경로 위 정점마다 `f(v)`를 호출한다. `rev = true`면 역순으로 순회하며 추가 공간은 `O(1)`이다. 도달 불가능하거나 음수 사이클의 영향을 받으면 호출하지 않는다. | `O(경로 정점 수)` |
 
 ### 사용 예시
 
@@ -122,6 +131,10 @@ g.addsol(2, 3, -4);
 g.addsol(3, 4, 1);
 bool ok = g.build(1);
 assert(ok && g.ret(4) == -1);
+assert(g.source(4) == 1 && g.parent(4) == 3);
+vector<int> path;
+g.it_path(4, [&](int v){ path.push_back(v); }, true);
+assert((path == vector<int>{4, 3, 2, 1}));
 
 g.addsol(3, 2, 1); // 2 → 3 → 2의 비용은 -3
 ok = g.build(1);

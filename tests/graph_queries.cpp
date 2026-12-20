@@ -1643,13 +1643,31 @@ void check_dijkstra_edges(bool base){
     CHECK(g.addsol(s,a,1)==2);CHECK(g.add(a,s,1)==3);
     g.addsol(s,b,1);g.addsol(a,t,1);g.addsol(b,t,1);
     g.add(b,b,0);g.add(v,u,2);
+    vector<int> reverse_ids;
+    as_const(g).it_adj(a,[&](int cur,const auto& e){
+        CHECK(cur==a);
+        if(e.rev){CHECK(e.nxt==s);reverse_ids.push_back(e.id);}
+    });
+    CHECK(reverse_ids==vector<int>({0,1,3}));
+    g.build(a);
+    g.it_used_edge([&](int cur,const auto& e){
+        if(e.nxt==s)CHECK(cur==a && e.rev && e.id==1);
+    });
 
     using edge=tuple<int,int,long long>;
     auto verify=[&](multiset<edge> used,multiset<edge> unused){
         const auto& read=as_const(g);
         multiset<edge> actual_used,actual_unused;
-        read.it_used_edge([&](int from,int to,const long long& w){actual_used.emplace(from,to,w);});
-        read.it_unused_edge([&](int from,int to,const long long& w){actual_unused.emplace(from,to,w);});
+        set<int> ids;
+        read.it_used_edge([&](int from,const paths::_dij<>::edge& e){
+            CHECK(read.used(e.id) && ids.insert(e.id).second);
+            CHECK(read.parent_edge(e.nxt)==e.id && read.parent(e.nxt)==from);
+            actual_used.emplace(from,e.nxt,e.w);
+        });
+        read.it_unused_edge([&](int from,const auto& e){
+            CHECK(!e.rev && !read.used(e.id) && ids.insert(e.id).second);
+            actual_unused.emplace(from,e.nxt,e.w);
+        });
         CHECK(actual_used==used);CHECK(actual_unused==unused);
     };
     g.build(s);
@@ -1722,16 +1740,23 @@ void check_shortest_path_types(bool base){
     auto visit=[&](int v){route.push_back(v);};
     floyd.it_path(s,t,visit);CHECK(route==vector<int>({s,b,a,t}));route.clear();
     spfa.it_path(t,visit);CHECK(route==vector<int>({s,b,a,t}));route.clear();
+    CHECK(spfa.parent(t)==a && spfa.source(t)==s && spfa.parent(s)==-1);
+    CHECK(spfa.source(u)==-1 && spfa.parent(u)==-1);
+    dij.it_path(t,visit,true);CHECK(route==vector<int>({t,a,b,s}));route.clear();
+    spfa.it_path(t,visit,true);CHECK(route==vector<int>({t,a,b,s}));route.clear();
+    dij.it_path(u,none,true);spfa.it_path(u,none,true);
     dij.it_path(s,visit);floyd.it_path(s,s,visit);spfa.it_path(s,visit);
     CHECK(route==vector<int>({s,s,s}));
     paths::_spfa<> cycle(u,base);
     cycle.addsol(s,a,0);cycle.addsol(a,a,-1);cycle.addsol(a,t,0);
     CHECK(!cycle.build(s));cycle.it_path(a,none);cycle.it_path(t,none);
+    cycle.it_path(a,none,true);CHECK(cycle.source(a)==-1 && cycle.parent(a)==-1);
     CHECK(spfa.build(s,5));CHECK(spfa.ret(t)==4'000'000'006LL);
     const int seeds[]{u,s,b,u};
     CHECK(spfa.build(span<const int>(seeds).subspan(1,2),5));
     CHECK(spfa.ret(s)==5);CHECK(spfa.ret(t)==4'000'000'005LL);CHECK(!spfa.reachable(u));
     CHECK(spfa.build(vector<int>{s,b}));CHECK(spfa.ret(t)==4'000'000'000LL);
+    CHECK(spfa.source(t)==b && spfa.parent(b)==-1);
     CHECK(spfa.build(span<const int>{}));CHECK(!spfa.reachable(s));CHECK(!spfa.reachable(t));
 
     paths::_floyd<sum_path<lex_distance,long long>> lex_floyd(u,base);

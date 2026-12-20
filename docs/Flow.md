@@ -74,7 +74,7 @@ assert(g.ret() == 1 && g.reachable(1, 4));
 
 ## MCMF
 
-`_mcmf<F = ll, C = ll>`은 한도 안에서 최대 유량을 흘리고, 그 유량을 보내는 최소 비용을 구한다. `F`는 용량·유량, `C`는 단위 비용·총비용의 부호 있는 정수 타입이다. 기본 유량 한도 `FINF`는 `F`의 최댓값이고, 미도달 거리를 나타내는 `CINF`는 `C`의 최댓값이다. [소스](../Flow.cpp#L160) · [VS Code 스니펫 `>>mcmf`](../snippets/mcmf.code-snippets)
+`_mcmf<F = ll, C = ll>`은 한도 안에서 최대 유량을 흘리고, 그 유량을 보내는 최소 비용을 구한다. `F`는 용량·유량, `C`는 단위 비용·총비용의 부호 있는 정수 타입이다. 기본 유량 한도 `FINF`는 `F`의 최댓값이고, 미도달 거리를 나타내는 `CINF`는 `C`의 최댓값이다. [소스](../Flow.cpp#L159) · [VS Code 스니펫 `>>mcmf`](../snippets/mcmf.code-snippets)
 
 ### MCMF API
 

@@ -24,7 +24,7 @@ private:
     vector <vector<edge_data>> adj;
     vector <vector<int>> ids;
     bool bfs(int st, int en) { 
-        memset(d.data(), -1, sizeof(int) * (n + 1));
+        fill(all(d), -1);
         queue <int> q; q.push(st); d[st] = 0;
         while (!q.empty()) {
             int cur = q.front(); q.pop();
@@ -59,7 +59,7 @@ private:
     T augment(int st, int en, T f = INF){ // O(n^2 * m)
         T r = 0;
         while(f && bfs(st, en)){
-            memset(w.data(), 0, sizeof(int) * (n + 1));
+            fill(all(w), 0);
             while(f){
                 T now = dfs(st, en, f);
                 if(!now) break; r += now; f -= now;
@@ -77,24 +77,23 @@ public:
         _flow* owner;
         int cur, idx;
         state(_flow* owner, int cur, int idx) : owner(owner), cur(cur), idx(idx){}
+        edge& get() const{ return owner->adj[cur][idx]; }
+        edge& rev() const{ auto& e = get(); return owner->adj[e.nxt][e.rev]; }
     public:
         int from() const{ return cur; } // O(1)
-        int to() const{ return owner->adj[cur][idx].nxt; } // O(1)
+        int to() const{ return get().nxt; } // O(1)
         bool operator==(const state& a) const = default; // O(1)
 
-        T get_flow() const{ auto& e = owner->adj[cur][idx]; return e.cap - e.c; } // O(1)
+        T get_flow() const{ return get().cap - get().c; } // O(1)
         void add_flow(T delta){ set_flow(get_flow() + delta); } // O(1)
         void set_flow(T f){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            e.c = e.cap - f; re.c = f;
+            get().c = get_cap() - f; rev().c = f;
         }
 
-        T get_cap() const{ return owner->adj[cur][idx].cap; } // O(1)
+        T get_cap() const{ return get().cap; } // O(1)
         void add_cap(T delta){ set_cap(get_cap() + delta); } // O(1)
         void set_cap(T cap){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            T f = e.cap - e.c; e.cap = cap;
-            e.c = cap - f; re.c = f;
+            T f = get_flow(); get().cap = cap; set_flow(f);
         }
     };
 
@@ -269,31 +268,29 @@ public:
         _mcmf* owner;
         int cur, idx;
         state(_mcmf* owner, int cur, int idx) : owner(owner), cur(cur), idx(idx){}
+        edge& get() const{ return owner->adj[cur][idx]; }
+        edge& rev() const{ auto& e = get(); return owner->adj[e.nxt][e.rev]; }
     public:
         int from() const{ return cur; } // O(1)
-        int to() const{ return owner->adj[cur][idx].nxt; } // O(1)
+        int to() const{ return get().nxt; } // O(1)
         bool operator==(const state& a) const = default; // O(1)
 
-        F get_flow() const{ auto& e = owner->adj[cur][idx]; return e.cap - e.c; } // O(1)
+        F get_flow() const{ return get().cap - get().c; } // O(1)
         void add_flow(F delta){ set_flow(get_flow() + delta); } // O(1)
         void set_flow(F f){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            e.c = e.cap - f; re.c = f;
+            get().c = get_cap() - f; rev().c = f;
         }
 
-        F get_cap() const{ return owner->adj[cur][idx].cap; } // O(1)
+        F get_cap() const{ return get().cap; } // O(1)
         void add_cap(F delta){ set_cap(get_cap() + delta); } // O(1)
         void set_cap(F cap){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            F f = e.cap - e.c; e.cap = cap;
-            e.c = cap - f; re.c = f;
+            F f = get_flow(); get().cap = cap; set_flow(f);
         }
 
-        C get_cost() const{ return owner->adj[cur][idx].cost; } // O(1)
+        C get_cost() const{ return get().cost; } // O(1)
         void add_cost(C delta){ set_cost((C)((i128)get_cost() + delta)); } // O(1)
         void set_cost(C cost){ // O(1)
-            auto& e = owner->adj[cur][idx], &re = owner->adj[e.nxt][e.rev];
-            e.cost = cost; re.cost = (C)(-(i128)cost);
+            get().cost = cost; rev().cost = (C)(-(i128)cost);
         }
     };
 
@@ -307,7 +304,7 @@ public:
     void reset(){ // O(n + m)
         result = {0, 0};
         for(auto& row : adj) for(auto& e : row) e.c = e.cap;
-        fill(all(pot), 0); fill(all(dist), CINF); fill(all(work), 0); fill(all(lv), -1);
+        fill(all(pot), 0);
     }
 
     pair<state, state> add(int st, int en, F cap, C cost){ // O(1)

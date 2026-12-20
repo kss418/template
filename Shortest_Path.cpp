@@ -26,9 +26,9 @@ public:
     using policy = Policy;
     using dist = typename policy::dist;
     using cost = typename policy::cost;
+    struct edge{ cost w; int nxt, id; bool rev; };
 private:
     bool base;
-    struct edge{ cost w; int nxt, id; bool rev; };
     struct node{
         dist d; int v;
         bool operator<(const node& ot) const{ return d > ot.d; }
@@ -103,26 +103,35 @@ public:
     }
 
     template <class F>
+    void it_adj(int cur, const F& f) const{ // O(deg(cur))
+        for(const auto& e : adj[cur]) f(cur, e);
+    }
+
+    template <class F>
     void it_used_edge(const F& f) const{ // O(n)
         for(int i = base;i <= n;i++){
             int p = pre[i];
-            if(p != -1) f(p, i, adj[p][pre_edge[i]].w);
+            if(p != -1) f(p, adj[p][pre_edge[i]]);
         }
     }
 
     template <class F>
     void it_unused_edge(const F& f) const{ // O(n + m)
         for(int i = base;i <= n;i++){
-            for(const auto& [c, nxt, id, rev] : adj[i]){
-                if(rev || used(id)) continue;
-                f(i, nxt, c);
+            for(const auto& e : adj[i]){
+                if(e.rev || used(e.id)) continue;
+                f(i, e);
             }
         }
     }
 
     template <class F>
-    void it_path(int x, const F& f) const{ // O(n)
+    void it_path(int x, const F& f, bool rev = false) const{ // O(n)
         if(!reachable(x)) return;
+        if(rev){
+            for(int cur = x;cur != -1;cur = pre[cur]) f(cur);
+            return;
+        }
         vector <int> ret;
         for(int cur = x; cur != -1; cur = pre[cur]) ret.push_back(cur);
         for(int v : views::reverse(ret)) f(v);
@@ -214,7 +223,7 @@ public:
 private:
     bool base;
     struct edge{ cost w; int nxt; };
-    vector <int> pre, cnt;
+    vector <int> pre, cnt, origin;
     vector <dist> d; vector <bool> in, cy;
     vector<vector<edge>> adj; int n;
 
@@ -232,7 +241,7 @@ private:
     }
 
     void reset(){
-        pre.assign(n + 1, -1); cnt.assign(n + 1, -1);
+        pre.assign(n + 1, -1); cnt.assign(n + 1, -1); origin.assign(n + 1, -1);
         d.assign(n + 1, policy::id());
         in.assign(n + 1, false); cy.assign(n + 1, false);
     }
@@ -257,7 +266,7 @@ public:
         deque <int> q;
         for(int st : source){
             if(in[st]) continue;
-            d[st] = fi; cnt[st] = 0; in[st] = 1;
+            d[st] = fi; cnt[st] = 0; origin[st] = st; in[st] = 1;
             q.push_back(st);
         }
 
@@ -271,7 +280,7 @@ public:
                 if(cy[nxt]) continue;
                 dist nd = policy::op(cd, policy::leaf(co));
                 if(cnt[nxt] != -1 && d[nxt] <= nd) continue;
-                d[nxt] = nd; pre[nxt] = cur;
+                d[nxt] = nd; pre[nxt] = cur; origin[nxt] = origin[cur];
 
                 cnt[nxt] = cnt[cur] + 1;
                 if(cnt[nxt] >= n - base + 1){
@@ -292,13 +301,20 @@ public:
         return cnt[x] != -1 && !is_cycle(x);
     }
 
+    int parent(int x) const{ return reachable(x) ? pre[x] : -1; } // O(1)
+    int source(int x) const{ return reachable(x) ? origin[x] : -1; } // O(1)
+
     bool is_cycle(int x) const{ // O(1)
         return cy[x];
     }
 
     template <class F>
-    void it_path(int x, const F& f) const{ // O(n)
+    void it_path(int x, const F& f, bool rev = false) const{ // O(n)
         if(!reachable(x)) return;
+        if(rev){
+            for(int cur = x;cur != -1;cur = pre[cur]) f(cur);
+            return;
+        }
         vector <int> ret;
         for(int cur = x; cur != -1; cur = pre[cur]) ret.push_back(cur);
         for(int v : views::reverse(ret)) f(v);
