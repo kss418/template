@@ -2728,6 +2728,15 @@ void check_alphabet_trie(){
         unsigned char c=A::decode(i);CHECK(!seen[c]);seen[c]=1;CHECK(A::encode(c)==i);
     }
     Trie tree;
+    CHECK(!tree.root().parent().valid() && !tree.root().parent().parent().valid());
+    if constexpr(A::size==256){
+        auto sample=string_view("a\0b",3);
+        auto leaf=tree.insert(sample);
+        CHECK(leaf.parent().id()==tree.get_state(sample.substr(0,2)).id());
+        CHECK(tree.rank(sample)==0 && tree.erase(sample) && !tree.erase(sample));
+        CHECK(!tree.size() && leaf.valid() && !leaf.end() && !leaf.parent().prefix_count());
+        tree.clear();
+    }
     vector<string> words{"",""};
     for(int i=0;i<A::size;i++)words.push_back(string(1,char(A::decode(i))));
     mt19937 rng(431+A::size);
@@ -2752,6 +2761,7 @@ void check_alphabet_trie(){
             CHECK(state.restore()==path);
             for(int i=0;i<state.count();i++)listed.push_back(path);
             state.it_child([&](int label,auto child){
+                CHECK(child.parent().id()==state.id());
                 path.push_back(label);self(self,child);path.pop_back();
             });
         };

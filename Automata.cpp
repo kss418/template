@@ -87,6 +87,17 @@ private:
         adj.push_back(array<int, Alphabet::size>{}); cnt.push_back(0); pass.push_back(0);
         return (int)adj.size() - 1;
     }
+
+    template <class S>
+    static constexpr bool input = convertible_to<const S&, string_view> || convertible_to<const S&, span<const int>>;
+
+    template <class S>
+    static auto labels(const S& v){
+        if constexpr(convertible_to<const S&, string_view>){
+            return string_view(v) | views::transform([](unsigned char c){ return Alphabet::encode(c); });
+        }
+        else return span<const int>(v);
+    }
 public:
     class state{
     private:
@@ -101,6 +112,7 @@ public:
         bool end() const{ return count() > 0; } // O(1)
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
+        state parent() const{ return {owner, idx > 0 ? owner->parent[idx - 1].x : -1}; } // O(1)
 
         vector <int> restore() const{ // O(L)
             vector <int> ret;
@@ -139,10 +151,10 @@ public:
     void clear(){ adj.clear(); cnt.clear(); pass.clear(); parent.clear(); new_node(); } // O(Alphabet::size)
     state root() const{ return {this, 0}; } // O(1)
 
-    state get_state(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return get_state(v); } // O(|s|)
-    state get_state(span<const int> v) const{ // O(|v|)
+    template <class S> requires input<S>
+    state get_state(const S& v) const{ // O(L)
         int cur = 0;
-        for(auto& c : v){
+        for(const auto& c : labels(v)){
             if (!adj[cur][c]) return {this, -1};
             cur = adj[cur][c];
         }
@@ -150,10 +162,10 @@ public:
     }
 
     int size() const{ return pass.empty() ? 0 : pass[0]; } // O(1)
-    state insert(const string& s){ auto v = alphabet::tf<Alphabet>(s); return insert(v); } // O(|s| * Alphabet::size) amortized
-    state insert(span<const int> v){ // O(|v| * Alphabet::size) amortized
+    template <class S> requires input<S>
+    state insert(const S& v){ // O(L * Alphabet::size) amortized
         int cur = 0; pass[cur]++;
-        for(auto &c : v){
+        for(const auto& c : labels(v)){
             if(!adj[cur][c]){
                 adj[cur][c] = new_node();
                 parent.emplace_back(cur, c);
@@ -163,19 +175,19 @@ public:
         cnt[cur]++; return {this, cur};
     }
 
-    bool erase(const string& s){ auto v = alphabet::tf<Alphabet>(s); return erase(v); } // O(|s|)
-    bool erase(span<const int> v){ // O(|v|)
-        int state = get_state(v).id();
-        if(state == -1 || !cnt[state]) return 0; 
-        int cur = 0; cnt[state]--; pass[cur]--;
-        for(auto &c : v){ cur = adj[cur][c]; pass[cur]--; }
-        return 1;
+    template <class S> requires input<S>
+    bool erase(const S& v){ // O(L)
+        auto cur = get_state(v);
+        if(!cur.end()) return false;
+        cnt[cur.id()]--;
+        for(;cur.valid();cur = cur.parent()) pass[cur.id()]--;
+        return true;
     }
 
-    int rank(const string& s) const{ auto v = alphabet::tf<Alphabet>(s); return rank(v); } // O(|s| * Alphabet::size)
-    int rank(span<const int> v) const{ // O(|v| * Alphabet::size)
+    template <class S> requires input<S>
+    int rank(const S& v) const{ // O(L * Alphabet::size)
         int ret = 0, cur = 0;
-        for(auto& c : v){
+        for(const auto& c : labels(v)){
             ret += cnt[cur];
             for(int x = 0;x < c;x++){
                 int nxt = adj[cur][x];
@@ -225,10 +237,15 @@ private:
         return it == adj[idx].end() ? 0 : it->second;
     }
 
-    vector <T> tf(const string& s) const{ // O(|s|)
-        vector <T> ret; ret.reserve(s.size());
-        for(unsigned char c : s) ret.push_back(static_cast<T>(c));
-        return ret;
+    template <class S>
+    static constexpr bool input = convertible_to<const S&, string_view> || convertible_to<const S&, span<const T>>;
+
+    template <class S>
+    static auto labels(const S& v){
+        if constexpr(convertible_to<const S&, string_view>){
+            return string_view(v) | views::transform([](unsigned char c){ return static_cast<T>(c); });
+        }
+        else return span<const T>(v);
     }
 public:
     class state{
@@ -244,6 +261,7 @@ public:
         bool end() const{ return count() > 0; } // O(1)
         bool valid() const{ return id() != -1; } // O(1)
         bool has_child() const{ return prefix_count() > count(); } // O(1)
+        state parent() const{ return {owner, idx > 0 ? owner->parent[idx - 1].x : -1}; } // O(1)
 
         vector <T> restore() const{ // O(L)
             vector <T> ret;
@@ -281,10 +299,10 @@ public:
     void clear(){ adj.clear(); cnt.clear(); pass.clear(); parent.clear(); new_node(); } // O(N)
     state root() const{ return {this, 0}; } // O(1)
 
-    state get_state(const string& s) const{ auto v = tf(s); return get_state(v); } // O(|s| * log D)
-    state get_state(span<const T> v) const{ // O(|v| * log D)
+    template <class S> requires input<S>
+    state get_state(const S& v) const{ // O(L * log D)
         int cur = 0;
-        for(const auto& c : v){
+        for(const auto& c : labels(v)){
             int nxt = child(cur, c);
             if(!nxt) return {this, -1};
             cur = nxt;
@@ -293,10 +311,10 @@ public:
     }
 
     int size() const{ return pass[0]; } // O(1)
-    state insert(const string& s){ auto v = tf(s); return insert(v); } // O(|s| * log D) amortized
-    state insert(span<const T> v){ // O(|v| * log D) amortized
+    template <class S> requires input<S>
+    state insert(const S& v){ // O(L * log D) amortized
         int cur = 0; pass[cur]++;
-        for(const auto& c : v){
+        for(const auto& c : labels(v)){
             int nxt = child(cur, c);
             if(!nxt){
                 nxt = new_node(); adj[cur].emplace(c, nxt);
@@ -307,19 +325,19 @@ public:
         cnt[cur]++; return {this, cur};
     }
 
-    bool erase(const string& s){ auto v = tf(s); return erase(v); } // O(|s| * log D)
-    bool erase(span<const T> v){ // O(|v| * log D)
-        int idx = get_state(v).id();
-        if(idx == -1 || !cnt[idx]) return 0;
-        int cur = 0; cnt[idx]--; pass[cur]--;
-        for(const auto& c : v){ cur = child(cur, c); pass[cur]--; }
-        return 1;
+    template <class S> requires input<S>
+    bool erase(const S& v){ // O(L * log D)
+        auto cur = get_state(v);
+        if(!cur.end()) return false;
+        cnt[cur.id()]--;
+        for(;cur.valid();cur = cur.parent()) pass[cur.id()]--;
+        return true;
     }
 
-    int rank(const string& s) const{ auto v = tf(s); return rank(v); } // O(|s| * D)
-    int rank(span<const T> v) const{ // O(|v| * D)
+    template <class S> requires input<S>
+    int rank(const S& v) const{ // O(L * D)
         int ret = 0, cur = 0;
-        for(const auto& c : v){
+        for(const auto& c : labels(v)){
             ret += cnt[cur];
             auto stop = adj[cur].lower_bound(c);
             for(auto it = adj[cur].begin();it != stop;++it) ret += pass[it->second];
@@ -543,19 +561,21 @@ public:
         }
 
         template<class F>
-        void it_match(const F& f) const{ it_match(0x3f3f3f3f, f); } // O(matches)
+        void it_match(const F& f) const{ it_match(owner->size(), f); } // O(matches)
 
         template<class F>
         void it_match(int k, const F& f) const{ // O(min(k, matches))
-            if(k <= 0) return; int cnt = 0;
-            if(owner->end[idx]){
-                f(state(owner, idx)); if(++cnt >= k) return;
-            }
-            for(int cur = owner->dict[idx];cur > 0 && cnt < k;cur = owner->dict[cur]) f(state(owner, cur)), ++cnt;
+            if(k <= 0) return;
+            int cur = owner->end[idx] ? idx : owner->dict[idx];
+            if(!cur && !owner->end[idx]) return;
+            do{
+                f(state(owner, cur));
+                cur = owner->dict[cur];
+            }while(cur && --k);
         }
 
         template<class F>
-        void it_match_lens(const F& f) const{ it_match_lens(0x3f3f3f3f, f); } // O(matches)
+        void it_match_lens(const F& f) const{ it_match_lens(owner->size(), f); } // O(matches)
 
         template<class F>
         void it_match_lens(int k, const F& f) const{ // O(min(k, matches))
@@ -591,10 +611,6 @@ public:
 
     void build(){ // O(max_node * Alphabet::size)
         cnt = terminal_count; fill(all(f), 0); fill(all(dict), 0);
-        for(int cur = 0; cur < (int)adj.size(); ++cur) for(int c = 0; c < Alphabet::size; ++c){
-            int nxt = adj[cur][c];
-            if(nxt && dep[nxt] != dep[cur] + 1) adj[cur][c] = 0;
-        }
         order.assign(1, 0);
         for(int c = 0;c < Alphabet::size;c++){
             int nxt = adj[0][c];
@@ -608,7 +624,7 @@ public:
             dict[cur] = end[f[cur]] ? f[cur] : dict[f[cur]];
             for(int c = 0;c < Alphabet::size;c++){
                 int nxt = adj[cur][c];
-                if(!nxt) adj[cur][c] = adj[f[cur]][c];
+                if(!nxt || dep[nxt] != dep[cur] + 1) adj[cur][c] = adj[f[cur]][c];
                 else{
                     f[nxt] = adj[f[cur]][c];
                     order.push_back(nxt);
@@ -684,13 +700,6 @@ private:
         return 0;
     }
 
-    int set_child(int state, const T& c){
-        int nxt = child(state, c);
-        if(nxt) return nxt;
-        int ret = new_node(); add_edge(state, c, ret);
-        return ret;
-    }
-
     template <class S>
     static constexpr bool input = convertible_to<const S&, string_view> || convertible_to<const S&, span<const T>>;
 
@@ -724,19 +733,21 @@ public:
         }
 
         template<class F>
-        void it_match(const F& f) const{ it_match(0x3f3f3f3f, f); } // O(matches)
+        void it_match(const F& f) const{ it_match(owner->size(), f); } // O(matches)
 
         template<class F>
         void it_match(int k, const F& f) const{ // O(min(k, matches))
-            if(k <= 0) return; int cnt = 0;
-            if(owner->end[idx]){
-                f(state(owner, idx)); if(++cnt >= k) return;
-            }
-            for(int cur = owner->dict[idx];cur > 0 && cnt < k;cur = owner->dict[cur]) f(state(owner, cur)), ++cnt;
+            if(k <= 0) return;
+            int cur = owner->end[idx] ? idx : owner->dict[idx];
+            if(!cur && !owner->end[idx]) return;
+            do{
+                f(state(owner, cur));
+                cur = owner->dict[cur];
+            }while(cur && --k);
         }
 
         template<class F>
-        void it_match_lens(const F& f) const{ it_match_lens(0x3f3f3f3f, f); } // O(matches)
+        void it_match_lens(const F& f) const{ it_match_lens(owner->size(), f); } // O(matches)
 
         template<class F>
         void it_match_lens(int k, const F& f) const{ // O(min(k, matches))
@@ -764,7 +775,7 @@ public:
         for(const auto& c : labels(v)){
             int nxt = child(cur, c);
             if(!nxt){
-                nxt = set_child(cur, c);
+                nxt = new_node(); add_edge(cur, c, nxt);
                 dep[nxt] = dep[cur] + 1;
             }
             cur = nxt;
