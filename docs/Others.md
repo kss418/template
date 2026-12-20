@@ -202,7 +202,7 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 | `value(const T& x) const` | 임의의 `x`에서 최적 함숫값을 반환한다. | `O(log H)` |
 | `value_monotone(const T& x)` | 비감소 순서로 `x`를 받아 최적 함숫값을 반환한다. | `O(1)` amortized |
 | `line(ll a, ll b)` | 기울기 `a`와 절편 `b`인 직선을 생성한다. | `O(1)` |
-| `line(pll p)` | `p.first`를 기울기, `p.second`를 절편으로 사용한다. | `O(1)` |
+| `line(pll p)` | `p.x`를 기울기, `p.y`를 절편으로 사용한다. | `O(1)` |
 | `line::f(const T& x)` | `a * x + b`를 계산한다. | `O(1)` |
 
 ### 사용 예시

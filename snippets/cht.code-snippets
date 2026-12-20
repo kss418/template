@@ -17,7 +17,7 @@
     "    public:",
     "        ll a, b; line(){}",
     "        line(ll a, ll b) : a(a), b(b){}",
-    "        line(pll p) : line(p.first, p.second){}",
+    "        line(pll p) : line(p.x, p.y){}",
     "",
     "        ll f(integral auto x) const{ return (ll)eval(x); }",
     "        ld f(floating_point auto x) const{ return eval(x); }",

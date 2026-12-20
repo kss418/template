@@ -78,16 +78,16 @@ private:
     }
 public:
     template <class F>
-    static constexpr auto max(ll l, ll r, const F& f){ return ternary<true>(l, r, f).second; }
+    static constexpr auto max(ll l, ll r, const F& f){ return ternary<true>(l, r, f).y; }
 
     template <class F>
-    static constexpr auto min(ll l, ll r, const F& f){ return ternary<false>(l, r, f).second; }
+    static constexpr auto min(ll l, ll r, const F& f){ return ternary<false>(l, r, f).y; }
 
     template <class F>
-    static constexpr ll argmax(ll l, ll r, const F& f){ return ternary<true>(l, r, f).first; }
+    static constexpr ll argmax(ll l, ll r, const F& f){ return ternary<true>(l, r, f).x; }
 
     template <class F>
-    static constexpr ll argmin(ll l, ll r, const F& f){ return ternary<false>(l, r, f).first; }
+    static constexpr ll argmin(ll l, ll r, const F& f){ return ternary<false>(l, r, f).x; }
 };
 
 // https://github.com/kss418/template/blob/master/docs/Others.md#real-ternary-search
@@ -108,22 +108,22 @@ private:
 public:
     template <class F>
     static constexpr ld max(ld l, ld r, const F& f, int iter = 120){
-        return ternary<true>(l, r, f, iter).second;
+        return ternary<true>(l, r, f, iter).y;
     }
 
     template <class F>
     static constexpr ld min(ld l, ld r, const F& f, int iter = 120){
-        return ternary<false>(l, r, f, iter).second;
+        return ternary<false>(l, r, f, iter).y;
     }
 
     template <class F>
     static constexpr ld argmax(ld l, ld r, const F& f, int iter = 120){
-        return ternary<true>(l, r, f, iter).first;
+        return ternary<true>(l, r, f, iter).x;
     }
 
     template <class F>
     static constexpr ld argmin(ld l, ld r, const F& f, int iter = 120){
-        return ternary<false>(l, r, f, iter).first;
+        return ternary<false>(l, r, f, iter).x;
     }
 };
 
@@ -258,7 +258,7 @@ public:
     public:
         ll a, b; line(){}
         line(ll a, ll b) : a(a), b(b){}
-        line(pll p) : line(p.first, p.second){}
+        line(pll p) : line(p.x, p.y){}
 
         ll f(integral auto x) const{ return (ll)eval(x); }
         ld f(floating_point auto x) const{ return eval(x); }
