@@ -26,42 +26,50 @@ struct monoid{
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#segment-tree
 template <class Policy = monoid>
-class _seg {
-    bool base;
+class _seg{
 public:
     using policy = Policy;
     using node = typename policy::node;
 private:
+    bool base;
     int n, sz; vector <node> seg;
-    node join(const node& a, const node& b, bool right) const{ return right ? policy::op(a, b) : policy::op(b, a); }
+    void pull(int i){
+        seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+    }
+
     void reset_storage(int n){
         this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
         seg.assign(2 * sz, policy::id());
     }
 
-    template<class F>
-    int bisect(int p, bool right, const F& f) const{
-        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(policy::id()));
-        if(right) { if (p == n + 1) return n; }
-        else { if (p == base - 1) return base; }
-        int i = right ? (p + sz) : (p + 1 + sz); node v = policy::id();
-        while(1){
-            if(!right) --i;
-            if(right) while ((i & 1) == 0) i >>= 1;
-            if(!right) while (i > 1 && (i & 1)) i >>= 1;
-            node tmp1 = join(v, seg[i], right);
-            if (!f(tmp1)) {
-                while (i < sz) {
-                    i = (i << 1) | (!right);         
-                    node tmp2 = join(v, seg[i], right);
-                    if(f(tmp2)){ v = tmp2; i += right ? 1 : -1; }
+    template <bool Right, class F>
+    int bisect(int p, const F& f) const{
+        assert(Right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n);
+        assert(f(policy::id()));
+        if(Right && p > n) return n;
+        if(!Right && p < base) return base;
+
+        int i = p + sz + !Right;
+        node v = policy::id();
+        auto join = [&](int idx){
+            return Right ? policy::op(v, seg[idx]) : policy::op(seg[idx], v);
+        };
+        do{
+            if constexpr(!Right) --i;
+            while(i > 1 && (i & 1) == !Right) i >>= 1;
+            node cur = join(i);
+            if(!f(cur)){
+                while(i < sz){
+                    i = (i << 1) | !Right;
+                    node nxt = join(i);
+                    if(f(nxt)){ v = nxt; i += Right ? 1 : -1; }
                 }
-                return right ? (i - sz - 1) : (i + 1 - sz);
+                return i - sz + (Right ? -1 : 1);
             }
-            v = tmp1;
-            if(right) ++i; if((i & -i) == i) break;
-        }
-        return right ? n : base;
+            v = cur;
+            if constexpr(Right) ++i;
+        }while((i & -i) != i);
+        return Right ? n : base;
     }
 public:
     _seg(int n = 0, bool base = 1){ clear(n, base); } // O(n)
@@ -69,13 +77,18 @@ public:
     void clear(int n, bool base = 1){ // O(n)
         this->base = base; reset_storage(n);
         for(int i = base;i <= n;i++) seg[i + sz] = policy::leaf();
-        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) pull(i);
     }
 
     void make(span<const node> arr){ // O(n)
         reset_storage(arr.empty() ? base - 1 : (int)arr.size() - 1);
         for(int i = base;i < (int)arr.size();i++) seg[i + sz] = arr[i];
-        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) pull(i);
+    }
+
+    node query(int idx) const{ // O(1)
+        assert(base <= idx && idx <= n);
+        return seg[idx + sz];
     }
 
     node query(int st, int en) const{ // O(log n)
@@ -94,14 +107,14 @@ public:
     void set(int idx, const node& v){ // O(log n)
         if(idx < base || idx > n) return;
         int p = idx + sz; seg[p] = v;
-        for(p >>= 1; p; p >>= 1) seg[p] = policy::op(seg[p << 1], seg[p << 1 | 1]);
+        for(p >>= 1;p;p >>= 1) pull(p);
     }
 
     template<class F>
-    int max_right(int l, const F& f) const{ return bisect(l, 1, f); } // O(log n)
+    int max_right(int l, const F& f) const{ return bisect<true>(l, f); } // O(log n)
 
     template<class F>
-    int min_left(int r, const F& f) const{  return bisect(r, 0, f); } // O(log n)
+    int min_left(int r, const F& f) const{ return bisect<false>(r, f); } // O(log n)
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#action-policy
@@ -130,21 +143,24 @@ struct action{
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#lazy-segment-tree
 template <class Policy = action>
-class _prop {
-    bool base;
+class _prop{
 public:
     using policy = Policy;
     using node = typename policy::node;
     using lazy = typename policy::lazy;
 private:
+    bool base;
     vector <node> seg; vector <lazy> lz; int sz, h, n;
-    node join(const node& a, const node& b, bool right) const{ return right ? policy::op(a, b) : policy::op(b, a); }
+    void pull(int i){
+        seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+        if(!(lz[i] == policy::lz_id())) policy::apply(seg[i], lz[i]);
+    }
 
     void reset_storage(int n){
         this->n = n; sz = 1; while(sz < n + 1) sz <<= 1;
         h = __lg(sz);
         seg.assign(2 * sz, policy::id());
-        lz.assign(2 * sz, policy::lz_id());
+        lz.assign(sz, policy::lz_id());
     }
 
     void push(int idx){
@@ -167,40 +183,39 @@ private:
     }
 
     void rebuild(int idx){
-        while(idx > 1){
-            idx >>= 1;
-            seg[idx] = policy::op(seg[idx << 1], seg[idx << 1 | 1]);
-            if(lz[idx] == policy::lz_id()) continue;
-            policy::apply(seg[idx], lz[idx]);
-        }
+        for(idx >>= 1;idx;idx >>= 1) pull(idx);
     }
 
-    template<class F>
-    int bisect(int p, bool right, const F& f) {
-        assert(right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n); assert(f(policy::id()));
-        if(right) { if (p == n + 1) return n; }
-        else { if (p == base - 1) return base; }
-        int i = right ? (p + sz) : (p + 1 + sz);
-        if(right) propagate(i); else propagate(i - 1);
+    template <bool Right, class F>
+    int bisect(int p, const F& f){
+        assert(Right ? base <= p && p <= n + 1 : base - 1 <= p && p <= n);
+        assert(f(policy::id()));
+        if(Right && p > n) return n;
+        if(!Right && p < base) return base;
+
+        propagate(p + sz);
+        int i = p + sz + !Right;
         node v = policy::id();
-        while(1){
-            if(!right) --i;
-            if(right) while ((i & 1) == 0) i >>= 1;
-            if(!right) while (i > 1 && (i & 1)) i >>= 1;
-            node tmp1 = join(v, seg[i], right);
-            if (!f(tmp1)) {
-                while (i < sz) {
+        auto join = [&](int idx){
+            return Right ? policy::op(v, seg[idx]) : policy::op(seg[idx], v);
+        };
+        do{
+            if constexpr(!Right) --i;
+            while(i > 1 && (i & 1) == !Right) i >>= 1;
+            node cur = join(i);
+            if(!f(cur)){
+                while(i < sz){
                     push(i);
-                    i = (i << 1) | (!right);
-                    node tmp2 = join(v, seg[i], right);
-                    if(f(tmp2)){ v = tmp2; i += right ? 1 : -1; }
+                    i = (i << 1) | !Right;
+                    node nxt = join(i);
+                    if(f(nxt)){ v = nxt; i += Right ? 1 : -1; }
                 }
-                return right ? (i - sz - 1) : (i + 1 - sz);
+                return i - sz + (Right ? -1 : 1);
             }
-            v = tmp1;
-            if(right) ++i; if((i & -i) == i) break;
-        }
-        return right ? n : base;
+            v = cur;
+            if constexpr(Right) ++i;
+        }while((i & -i) != i);
+        return Right ? n : base;
     }
 public:
     _prop(int n = 0, bool base = 1){ clear(n, base); } // O(n)
@@ -208,13 +223,13 @@ public:
     void clear(int n, bool base = 1){ // O(n)
         this->base = base; reset_storage(n);
         for(int i = base;i <= n;i++) seg[i + sz] = policy::leaf();
-        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) pull(i);
     }
 
     void make(span<const node> arr){ // O(n)
         reset_storage(arr.empty() ? base - 1 : (int)arr.size() - 1);
         for(int i = base;i < (int)arr.size();i++) seg[i + sz] = arr[i];
-        for(int i = sz - 1;i >= 1;i--) seg[i] = policy::op(seg[i << 1], seg[i << 1 | 1]);
+        for(int i = sz - 1;i >= 1;i--) pull(i);
     }
 
     node query(int idx){ // O(log n)
@@ -239,6 +254,12 @@ public:
         return policy::op(nl, nr);
     }
 
+    void set(int idx, const node& v){ // O(log n)
+        if(idx < base || idx > n) return;
+        idx += sz; propagate(idx);
+        seg[idx] = v; rebuild(idx);
+    }
+
     void update(int idx, const lazy& lz){ update(idx, idx, lz); } // O(log n)
     void update(int st, int en, const lazy& lz){ // O(log n)
         st = max((int)base, st); en = min(n, en);
@@ -258,42 +279,40 @@ public:
     }
 
     template<class F>
-    int max_right(int l, const F& f){ return bisect(l, 1, f); } // O(log n)
+    int max_right(int l, const F& f){ return bisect<true>(l, f); } // O(log n)
 
     template<class F>
-    int min_left(int r, const F& f){  return bisect(r, 0, f); } // O(log n)
+    int min_left(int r, const F& f){ return bisect<false>(r, f); } // O(log n)
 };
 
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#heavy-light-decomposition
-class _hld {
+class _hld{
 protected:
     bool base;
-    vector<vector<int>> adj, tmp;
+    vector<vector<int>> adj;
     vector<int> sz, top, d, in, out, p, at;
     int n, m, cnt = 0;
 private:
-    void build_tree(int cur, int pre = -1){
-        for(auto& nxt : tmp[cur]){
-            if(pre == nxt) continue;
-            adj[cur].push_back(nxt);
-            build_tree(nxt, cur);
-        }
-    }
-
+    vector<int> heavy;
     void dfs1(int cur){
         sz[cur] = 1;
-        for(auto& nxt : adj[cur]){
+        int& best = heavy[cur];
+        for(int nxt : adj[cur]){
+            if(nxt == p[cur]) continue;
             d[nxt] = d[cur] + 1; p[nxt] = cur;
             dfs1(nxt); sz[cur] += sz[nxt];
-            if(sz[nxt] > sz[adj[cur][0]]) swap(nxt, adj[cur][0]);
+            if(best == -1 || sz[nxt] > sz[best]) best = nxt;
         }
     }
 
-    void dfs2(int cur){
-        in[cur] = cnt++; at[in[cur]] = cur;
-        for(auto& nxt : adj[cur]){
-            top[nxt] = (nxt == adj[cur][0] ? top[cur] : nxt);
-            dfs2(nxt);
+    void dfs2(int cur, int head){
+        in[cur] = cnt++; at[in[cur]] = cur; top[cur] = head;
+        if(heavy[cur] != -1) dfs2(heavy[cur], head);
+        int best = -1;
+        for(int nxt : adj[cur]){
+            if(nxt == p[cur]) continue;
+            if(best == -1 || sz[nxt] > sz[best]) swap(nxt, best);
+            if(nxt != -1) dfs2(nxt, nxt);
         }
         out[cur] = cnt - 1;
     }
@@ -301,21 +320,21 @@ public:
     _hld(int n = 0, int m = 0, bool base = 1){ clear(n, m, base); } // O(n)
     void clear(int n, int m = 0, bool base = 1){ // O(n)
         this->n = n; this->base = base; this->m = m; cnt = 0;
-        adj.assign(n + 1, {}); tmp.assign(n + 1, {});
+        adj.assign(n + 1, {}); heavy.assign(n + 1, -1);
         top.assign(n + 1, -1); d.assign(n + 1, 0);
         in.assign(n + 1, 0); out.assign(n + 1, 0);
         p.assign(n + 1, -1); sz.assign(n + 1, 0); at.assign(n + 1, -1);
     }
 
-    void addsol(int s, int e){ tmp[s].push_back(e); } // O(1)
+    void addsol(int s, int e){ adj[s].push_back(e); } // O(1)
     void add(int s, int e){ addsol(s, e); addsol(e, s); } // O(1)
     void build(){ // O(n)
-        cnt = 0; adj.assign(n + 1, {});
+        cnt = 0; fill(all(heavy), -1);
         fill(all(sz), 0); fill(all(top), -1); fill(all(d), 0);
         fill(all(in), 0); fill(all(out), 0); fill(all(p), -1); fill(all(at), -1);
         for(int i = base; i <= n; i++){
             if(sz[i]) continue;
-            top[i] = i; build_tree(i); dfs1(i); dfs2(i);
+            dfs1(i); dfs2(i, i);
         }
     }
 
@@ -466,6 +485,12 @@ public:
 private:
     vector <vector <node>> seg;
     int n, sz = 1;
+    void pull(int i){
+        auto &l = seg[i << 1], &r = seg[i << 1 | 1], &cur = seg[i];
+        cur.clear(); cur.reserve(l.size() + r.size());
+        merge(all(l), all(r), back_inserter(cur));
+    }
+
     template <class F>
     int query(int st, int en, const F& f) const{
         st = max(st, (int)base); en = min(en, n);
@@ -490,21 +515,13 @@ public:
         if(arr.empty()){ clear(base - 1, base); return; }
         clear((int)arr.size() - 1, base);
         for(int i = base; i <= n; i++) seg[sz + i].assign(1, arr[i]);
-        for(int i = sz - 1; i >= 1; i--){
-            auto &l = seg[i << 1], &r = seg[i << 1 | 1], &cur = seg[i];
-            cur.clear(); cur.reserve(l.size() + r.size());
-            merge(all(l), all(r), back_inserter(cur));
-        }
+        for(int i = sz - 1; i >= 1; i--) pull(i);
     }
 
     void set(int idx, const node& v){ // O(n)
         if(idx < base || idx > n) return;
         int p = sz + idx; seg[p].assign(1, v); 
-        for(int i = p >> 1;i >= 1;i >>= 1){
-            auto &l = seg[i << 1], &r = seg[i << 1 | 1], &cur = seg[i];
-            cur.clear(); cur.reserve(l.size() + r.size());
-            merge(all(l), all(r), back_inserter(cur));
-        }
+        for(int i = p >> 1;i >= 1;i >>= 1) pull(i);
     }
 
     int greater(int st, int en, const node& v) const{ // O(log^2 n)
@@ -558,41 +575,42 @@ struct group{
 // https://github.com/kss418/template/blob/master/docs/Segtree.md#persistent-segment-tree
 template <class Policy = monoid>
 class _pst{
-protected:
-    bool base;
 public:
     using policy = Policy;
     using node = typename policy::node;
 protected:
-    vector <int> lv, rv;
-    vector <node> seg;
+    class entry{
+    public:
+        int l, r;
+        node v;
+        entry(int l, int r, const node& v) : l(l), r(r), v(v){}
+    };
+    bool base;
     ll n;
+    vector <entry> seg;
 private:
     int clone(int idx){
-        int l = lv[idx], r = rv[idx];
-        node v = seg[idx];
-
-        lv.push_back(l); rv.push_back(r);
-        seg.push_back(v);
+        seg.push_back(seg[idx]);
         return (int)seg.size() - 1;
     }
 
     int set(int idx, ll s, ll e, ll pos, const node& v){
         int cur = clone(idx);
-        if(s == e){ seg[cur] = v; return cur; }
+        if(s == e){ seg[cur].v = v; return cur; }
         ll m = midpoint(s, e);
-        if(pos <= m) lv[cur] = set(lv[cur], s, m, pos, v);
-        else rv[cur] = set(rv[cur], m + 1, e, pos, v);
-        seg[cur] = policy::op(seg[lv[cur]], seg[rv[cur]]);
+        if(pos <= m) seg[cur].l = set(seg[cur].l, s, m, pos, v);
+        else seg[cur].r = set(seg[cur].r, m + 1, e, pos, v);
+        auto& cur_node = seg[cur];
+        cur_node.v = policy::op(seg[cur_node.l].v, seg[cur_node.r].v);
         return cur;
     }
 
     node query(int idx, ll s, ll e, ll l, ll r) const{
         if(!idx || r < s || e < l) return policy::id();
-        if(l <= s && e <= r) return seg[idx];
+        if(l <= s && e <= r) return seg[idx].v;
         ll m = midpoint(s, e);
-        node ln = query(lv[idx], s, m, l, r);
-        node rn = query(rv[idx], m + 1, e, l, r);
+        node ln = query(seg[idx].l, s, m, l, r);
+        node rn = query(seg[idx].r, m + 1, e, l, r);
         return policy::op(ln, rn);
     }
 
@@ -602,27 +620,26 @@ private:
         if(!right && p < s) return p + 1;
         if(!idx) return right ? e : s;
         if((right && p <= s) || (!right && e <= p)){
-            node nxt = right ? policy::op(v, seg[idx]) : policy::op(seg[idx], v);
+            node nxt = right ? policy::op(v, seg[idx].v) : policy::op(seg[idx].v, v);
             if(f(nxt)){ v = nxt; return right ? e : s; }
             if(s == e) return right ? s - 1 : s + 1;
         }
         ll m = midpoint(s, e);
         if(right){
-            ll ret = bisect(lv[idx], s, m, p, right, f, v);
+            ll ret = bisect(seg[idx].l, s, m, p, right, f, v);
             if(ret < m) return ret;
-            return bisect(rv[idx], m + 1, e, p, right, f, v);
+            return bisect(seg[idx].r, m + 1, e, p, right, f, v);
         }
-        ll ret = bisect(rv[idx], m + 1, e, p, right, f, v);
+        ll ret = bisect(seg[idx].r, m + 1, e, p, right, f, v);
         if(ret > m + 1) return ret;
-        return bisect(lv[idx], s, m, p, right, f, v);
+        return bisect(seg[idx].l, s, m, p, right, f, v);
     }
 public:
     _pst(ll n = 0, bool base = 1){ clear(n, base); }
 
     void clear(ll n, bool base = 1){
         this->n = n; this->base = base;
-        lv.assign(1, 0); rv.assign(1, 0);
-        seg.assign(1, policy::id());
+        seg.assign(1, entry(0, 0, policy::id()));
     }
 
     int node_count() const{
@@ -668,15 +685,13 @@ private:
     using tree = _pst<Policy>;
     using tree::base;
     using tree::n;
-    using tree::lv;
-    using tree::rv;
     using tree::seg;
 public:
     using policy = Policy;
     using node = typename tree::node;
 private:
     node diff_seg(int idx1, int idx2) const{
-        return policy::op(seg[idx2], policy::inv(seg[idx1]));
+        return policy::op(seg[idx2].v, policy::inv(seg[idx1].v));
     }
 
     template<class F>
@@ -692,13 +707,13 @@ private:
         }
         ll m = midpoint(s, e);
         if(right){
-            ll ret = bisect_diff(lv[idx1], lv[idx2], s, m, p, right, f, v);
+            ll ret = bisect_diff(seg[idx1].l, seg[idx2].l, s, m, p, right, f, v);
             if(ret < m) return ret;
-            return bisect_diff(rv[idx1], rv[idx2], m + 1, e, p, right, f, v);
+            return bisect_diff(seg[idx1].r, seg[idx2].r, m + 1, e, p, right, f, v);
         }
-        ll ret = bisect_diff(rv[idx1], rv[idx2], m + 1, e, p, right, f, v);
+        ll ret = bisect_diff(seg[idx1].r, seg[idx2].r, m + 1, e, p, right, f, v);
         if(ret > m + 1) return ret;
-        return bisect_diff(lv[idx1], lv[idx2], s, m, p, right, f, v);
+        return bisect_diff(seg[idx1].l, seg[idx2].l, s, m, p, right, f, v);
     }
 public:
     _pst_diff(ll n = 0, bool base = 1) : tree(n, base){}

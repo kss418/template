@@ -19,6 +19,7 @@
 | `clear(int n, bool base = 1)` | 인덱스 범위를 바꾸고 모든 원소를 `policy::leaf()`로 초기화한다. | `O(N)` |
 | `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`를 인덱스 `i`의 값으로 사용한다. `base = 1`이면 `arr[0]`을 건너뛰며 빈 입력이면 빈 트리가 된다. | `O(N)` |
 | `set(int idx, const node& v)` | 인덱스 `idx`의 값을 `v`로 바꾼다. 범위 밖 인덱스는 건너뛴다. | `O(log N)` |
+| `query(int idx) const` | 유효 인덱스 `idx`의 값을 반환한다. | `O(1)` |
 | `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
 | `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 오른쪽 끝 `r`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `l - 1`을 반환한다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
 | `min_left(int r, const F& f)` | `f(query(l, r))`가 참인 가장 작은 왼쪽 끝 `l`을 반환한다. 조건을 만족하는 비어 있지 않은 구간이 없으면 `r + 1`을 반환한다. `base - 1 <= r <= n`이어야 한다. | `O(log N)` |
@@ -48,13 +49,14 @@ assert(seg.max_right(1, fits) == 2); // [1, 2]까지 합 3
 assert(seg.min_left(4, fits) == 4); // [4, 4]까지 합 3
 
 seg.set(3, {0});
+assert(seg.query(3).v == 0);
 assert(seg.query(2, 4).v == 4);
 assert(seg.min_left(4, fits) == 2); // [2, 4]까지 합 4
 ```
 
 ## Lazy Segment Tree
 
-`_prop<policy>`는 점·구간 갱신을 태그로 보관하고 필요한 때 자식 구간으로 전파한다. 기본 정책은 구간 덧셈과 구간 합을 지원한다. [소스](../Segtree.cpp#L133) · [VS Code 스니펫 `>>prop`](../snippets/prop.code-snippets)
+`_prop<policy>`는 점·구간 갱신을 태그로 보관하고 필요한 때 자식 구간으로 전파한다. 기본 정책은 구간 덧셈과 구간 합을 지원한다. [소스](../Segtree.cpp#L146) · [VS Code 스니펫 `>>prop`](../snippets/prop.code-snippets)
 
 ### Lazy Segment Tree API
 
@@ -68,6 +70,7 @@ assert(seg.min_left(4, fits) == 2); // [2, 4]까지 합 4
 | `make(span<const node> arr)` | 저장된 `base`를 유지하고 `arr[i]`로 트리를 다시 만든다. `base = 1`이면 `arr[0]`을 건너뛴다. | `O(N)` |
 | `query(int idx)` | 유효 인덱스 `idx`의 값을 반환한다. | `O(log N)` |
 | `query(int st, int en)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분을 집계한다. 빈 구간이면 `id()`를 반환한다. | `O(log N)` |
+| `set(int idx, const node& v)` | 이전 갱신을 반영한 뒤 `idx`의 값을 `v`로 덮어쓴다. 범위 밖이면 건너뛴다. | `O(log N)` |
 | `update(int idx, const lazy& lz)` | 인덱스 `idx`에 태그를 적용한다. 범위 밖이면 건너뛴다. | `O(log N)` |
 | `update(int st, int en, const lazy& lz)` | 양 끝을 포함한 `[st, en]`과 유효 범위가 겹치는 부분에 태그를 적용한다. | `O(log N)` |
 | `max_right(int l, const F& f)` | `f(query(l, r))`가 참인 가장 큰 `r`을 반환한다. 빈 구간만 가능하면 `l - 1`이다. `base <= l <= n + 1`이어야 한다. | `O(log N)` |
@@ -99,11 +102,13 @@ assert(seg.query(1, 3).v == 16);
 
 auto fits = [](const action::node& sum){ return sum.v <= 13; };
 assert(seg.max_right(1, fits) == 2); // [1, 2]의 합은 13
+seg.set(2, {1}); // [6, 1, 3]
+assert(seg.query(1, 3).v == 10);
 ```
 
 ## Heavy Light Decomposition
 
-`_hld`는 포리스트를 heavy path로 분해해 서브트리를 하나의 구간으로, 경로를 `O(log N)`개의 구간으로 표현한다. 이 구간에는 세그먼트 트리 같은 자료구조를 연결할 수 있다. [소스](../Segtree.cpp#L268) · [VS Code 스니펫 `>>hld`](../snippets/hld.code-snippets)
+`_hld`는 포리스트를 heavy path로 분해해 서브트리를 하나의 구간으로, 경로를 `O(log N)`개의 구간으로 표현한다. 이 구간에는 세그먼트 트리 같은 자료구조를 연결할 수 있다. [소스](../Segtree.cpp#L289) · [VS Code 스니펫 `>>hld`](../snippets/hld.code-snippets)
 
 ### Heavy Light Decomposition API
 
@@ -150,7 +155,7 @@ assert((path == vector<int>{4, 2, 1, 3}));
 
 ## Heavy Light Path Operations
 
-`_hld_path<backend>`는 `_hld`의 구간에 저장소를 연결해 정점, 경로, 서브트리를 조회하거나 갱신한다. `>>hld_path`를 쓸 때는 `>>hld`와 `>>seg`, `>>prop`, `>>fw` 중 사용할 저장소 스니펫을 함께 넣는다. [소스](../Segtree.cpp#L357) · [VS Code 스니펫 `>>hld_path`](../snippets/hld_path.code-snippets)
+`_hld_path<backend>`는 `_hld`의 구간에 저장소를 연결해 정점, 경로, 서브트리를 조회하거나 갱신한다. `>>hld_path`를 쓸 때는 `>>hld`와 `>>seg`, `>>prop`, `>>fw` 중 사용할 저장소 스니펫을 함께 넣는다. [소스](../Segtree.cpp#L376) · [VS Code 스니펫 `>>hld_path`](../snippets/hld_path.code-snippets)
 
 ### Heavy Light Path Operations API
 
@@ -201,7 +206,7 @@ assert(edges.query_sub(2).v == 5); // 서브트리 안의 간선 2–3만 집계
 
 ## Merge Sort Tree
 
-`_mt<policy>`는 구간마다 정렬된 값을 저장해 구간에서 기준값과의 비교 조건을 만족하는 원소 수를 구한다. [소스](../Segtree.cpp#L462) · [VS Code 스니펫 `>>mt`](../snippets/mt.code-snippets)
+`_mt<policy>`는 구간마다 정렬된 값을 저장해 구간에서 기준값과의 비교 조건을 만족하는 원소 수를 구한다. [소스](../Segtree.cpp#L481) · [VS Code 스니펫 `>>mt`](../snippets/mt.code-snippets)
 
 ### Merge Sort Tree API
 
@@ -238,7 +243,7 @@ assert(tree.geq(1, 4, {5}) == 3); // 5, 7, 5
 
 ## Persistent Segment Tree
 
-`_pst<policy>`는 점 대입마다 새 루트 번호를 반환하고 이전 버전을 보존한다. 루트 `0`은 모든 원소가 `id()`인 초기 버전이다. 점 대입은 바뀐 위치까지의 경로만 복사하므로 큰 좌표 범위도 전체를 할당하지 않고 사용할 수 있다. [소스](../Segtree.cpp#L560) · [VS Code 스니펫 `>>pst`](../snippets/pst.code-snippets)
+`_pst<policy>`는 점 대입마다 새 루트 번호를 반환하고 이전 버전을 보존한다. 루트 `0`은 모든 원소가 `id()`인 초기 버전이다. 점 대입은 바뀐 위치까지의 경로만 복사하므로 큰 좌표 범위도 전체를 할당하지 않고 사용할 수 있다. [소스](../Segtree.cpp#L577) · [VS Code 스니펫 `>>pst`](../snippets/pst.code-snippets)
 
 ### Persistent Segment Tree API
 
@@ -286,7 +291,7 @@ assert(pst.min_left(b, 5, fits) == 3); // [3, 5]의 합은 4
 
 ## Persistent Segment Tree Difference
 
-`_pst_diff<policy>`는 `_pst<policy>`를 상속하고 두 버전의 원소별 차이를 집계한다. 스니펫은 `>>pst` 다음에 `>>pst_diff`를 넣는다. [소스](../Segtree.cpp#L666) · [VS Code 스니펫 `>>pst_diff`](../snippets/pst_diff.code-snippets) · [VS Code 스니펫 `>>pst`](../snippets/pst.code-snippets)
+`_pst_diff<policy>`는 `_pst<policy>`를 상속하고 두 버전의 원소별 차이를 집계한다. 스니펫은 `>>pst` 다음에 `>>pst_diff`를 넣는다. [소스](../Segtree.cpp#L683) · [VS Code 스니펫 `>>pst_diff`](../snippets/pst_diff.code-snippets) · [VS Code 스니펫 `>>pst`](../snippets/pst.code-snippets)
 
 ### Persistent Segment Tree Difference API
 
@@ -304,7 +309,7 @@ assert(pst.min_left(b, 5, fits) == 3); // [3, 5]의 합은 4
 
 ### Group Policy
 
-`policy`는 `_pst`의 정책에 더해 `op()`의 교환법칙을 만족하고, 각 원소의 역원을 반환하는 `static node inv(const node& a)`를 제공해야 한다. `has_inv`는 `policy::inv(a)`의 반환 타입이 정확히 `policy::node`인지 확인한다. 기본 `group`은 `node::v`에 `ll` 합을 저장하고 덧셈의 역원으로 `{-a.v}`를 반환한다. `>>pst_diff`에 `group`과 `has_inv`가 포함돼 있다. [`group` 소스](../Segtree.cpp#L543) · [`has_inv` 소스](../Segtree.cpp#L538)
+`policy`는 `_pst`의 정책에 더해 `op()`의 교환법칙을 만족하고, 각 원소의 역원을 반환하는 `static node inv(const node& a)`를 제공해야 한다. `has_inv`는 `policy::inv(a)`의 반환 타입이 정확히 `policy::node`인지 확인한다. 기본 `group`은 `node::v`에 `ll` 합을 저장하고 덧셈의 역원으로 `{-a.v}`를 반환한다. `>>pst_diff`에 `group`과 `has_inv`가 포함돼 있다. [`group` 소스](../Segtree.cpp#L560) · [`has_inv` 소스](../Segtree.cpp#L555)
 
 ### 사용 예시
 
@@ -324,7 +329,7 @@ assert(pst.diff_min_left(before, after, 5, fits) == 3); // [3, 5]의 차이 합�
 
 ## Fenwick Tree
 
-`_fw<policy>`는 점 누적과 접두 구간 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 구간 집계도 할 수 있다. [소스](../Segtree.cpp#L735) · [VS Code 스니펫 `>>fw`](../snippets/fw.code-snippets)
+`_fw<policy>`는 점 누적과 접두 구간 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 구간 집계도 할 수 있다. [소스](../Segtree.cpp#L750) · [VS Code 스니펫 `>>fw`](../snippets/fw.code-snippets)
 
 ### Fenwick Tree API
 
@@ -356,7 +361,7 @@ assert(pst.diff_min_left(before, after, 5, fits) == 3); // [3, 5]의 차이 합�
 | `op(const node& l, const node& r)` | 두 값을 결합한다. 결합법칙과 교환법칙을 만족해야 한다. |
 | `inv(const node& a)` | 선택 항목이다. `a`와 결합하면 `id()`가 되는 역원을 반환한다. |
 
-`has_inv<policy>`는 `const node&`로 호출한 `policy::inv(a)`의 반환 타입이 정확히 `node`인지 검사한다. `query()`와 `set()`은 이 조건을 만족할 때 사용할 수 있으며, 접두 집계와 점 누적에는 역원이 필요 없다. 기본 `group`은 `node::v`에 `ll` 합을 저장한다. [Group Policy](#group-policy) · [제약 소스](../Segtree.cpp#L538)
+`has_inv<policy>`는 `const node&`로 호출한 `policy::inv(a)`의 반환 타입이 정확히 `node`인지 검사한다. `query()`와 `set()`은 이 조건을 만족할 때 사용할 수 있으며, 접두 집계와 점 누적에는 역원이 필요 없다. 기본 `group`은 `node::v`에 `ll` 합을 저장한다. [Group Policy](#group-policy) · [제약 소스](../Segtree.cpp#L555)
 
 ### 사용 예시
 
@@ -375,7 +380,7 @@ assert(fw.query(3).v == 5);
 
 ## 2D Fenwick Tree
 
-`_fw2d<policy>`는 격자에서 점 누적과 접두 직사각형 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 직사각형 집계도 할 수 있다. [소스](../Segtree.cpp#L801) · [VS Code 스니펫 `>>fw2d`](../snippets/fw2d.code-snippets)
+`_fw2d<policy>`는 격자에서 점 누적과 접두 직사각형 집계를 지원한다. 정책에 역원이 있으면 점 대입과 임의 직사각형 집계도 할 수 있다. [소스](../Segtree.cpp#L816) · [VS Code 스니펫 `>>fw2d`](../snippets/fw2d.code-snippets)
 
 ### 2D Fenwick Tree API
 
@@ -408,7 +413,7 @@ assert(grid.query(1, 2).v == 3);
 
 ## Bidirectional Monoid
 
-`bidirectional<P>`는 정책 `P`의 정방향과 역방향 집계값을 한 노드에 저장한다. `_seg<bidirectional<P>>`와 같이 쓸 수 있으며, `_hld_path`는 경로가 분해 인덱스의 감소 방향으로 진행하는 구간에서 `reversed()`를 호출한다. [소스](../Segtree.cpp#L857) · [VS Code 스니펫 `>>bidirectional`](../snippets/bidirectional.code-snippets)
+`bidirectional<P>`는 정책 `P`의 정방향과 역방향 집계값을 한 노드에 저장한다. `_seg<bidirectional<P>>`와 같이 쓸 수 있으며, `_hld_path`는 경로가 분해 인덱스의 감소 방향으로 진행하는 구간에서 `reversed()`를 호출한다. [소스](../Segtree.cpp#L872) · [VS Code 스니펫 `>>bidirectional`](../snippets/bidirectional.code-snippets)
 
 ### Bidirectional Monoid API
 
@@ -451,7 +456,7 @@ assert(result.backward == "bA"); // 3→1→2
 
 ## Bidirectional Action
 
-`bidirectional_action<P>`는 `bidirectional<P>`에 lazy 갱신을 더한 정책이다. `_prop<bidirectional_action<P>>`와 같이 쓸 수 있다. 스니펫은 `>>bidirectional`과 원본 lazy 정책을 필요로 한다. [소스](../Segtree.cpp#L877) · [VS Code 스니펫 `>>bidirectional_action`](../snippets/bidirectional_action.code-snippets)
+`bidirectional_action<P>`는 `bidirectional<P>`에 lazy 갱신을 더한 정책이다. `_prop<bidirectional_action<P>>`와 같이 쓸 수 있다. 스니펫은 `>>bidirectional`과 원본 lazy 정책을 필요로 한다. [소스](../Segtree.cpp#L892) · [VS Code 스니펫 `>>bidirectional_action`](../snippets/bidirectional_action.code-snippets)
 
 ### Bidirectional Action API
 

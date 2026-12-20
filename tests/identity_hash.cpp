@@ -95,6 +95,15 @@ void check_default_lazy(){
         tree.update(base,n,{5});
         CHECK(tree.query(base,n).v == 5*count); CHECK(tree.query(base,n).sz == count);
         CHECK(tree.query(n+1,n).sz == 0);
+        tree.set(base-1,{99});tree.set(n+1,{99});
+        CHECK(tree.query(base,n).v==5*count);
+        if(count){
+            int mid=base+count/2;
+            tree.set(mid,{2});CHECK(tree.query(mid).v==2);
+            CHECK(tree.query(base,n).v==5*count-3);
+            tree.update(base,n,{3});CHECK(tree.query(mid).v==5);
+            CHECK(tree.query(base,n).v==8*count-3);
+        }
         tree.clear(n,base); CHECK(tree.query(base,n).v == 0); CHECK(tree.query(base,n).sz == count);
         if(!count) continue;
         for(int i = base; i <= n; ++i){ CHECK(tree.query(i).sz == 1); CHECK(tree.query(i).v == 0); }
@@ -633,6 +642,11 @@ void check_hld_edges(bool base){
     edge.build();CHECK(edge.query(base+3,base+6).forward=="u3u1d2d5d6");
 }
 void check_hld_lazy(bool base){
+    _hld_path<_prop<>> tree(base+2,0,base);
+    tree.add(base,base+1);tree.add(base+1,base+2);tree.build();
+    tree.update(base,base+2,{4});tree.set(base+1,{7});
+    CHECK(tree.query(base,base+2).v==15);
+    tree.build();CHECK(tree.query(base+1).v==7);
     using P=bidirectional_action<text_action>;const int count=7,n=base+count-1;auto adj=sample_tree();
     _hld_path<_prop<P>> h(n,0,base);add_edges(h,adj,base);h.build();vector<char> values(count,'x');mt19937 rng(927);
     for(int round=0;round<30;++round){
@@ -731,14 +745,14 @@ void check_const_queries(){
             long long expected=0;for(int i=max(l,int(base));i<=min(r,n);i++)expected+=values[i-base];
             CHECK(s.query(l,r).v==expected);CHECK(f.query(l,r).v==expected);CHECK(g.query(l,l,r,r).v==expected);
         }
-        CHECK(f.query(base+1).v==3);CHECK(g.query(base+1,base+1).v==3);
+        CHECK(s.query(base+1).v==3);CHECK(f.query(base+1).v==3);CHECK(g.query(base+1,base+1).v==3);
         CHECK(f.pre(n+1).v==10);CHECK(f.pre(base-1).v==0);
         CHECK(g.pre(n+1,n+1).v==10);CHECK(g.pre(base-1,n).v==0);
         auto within=[](const auto& v){return v.v<=5;};
         CHECK(s.max_right(base,within)==base+1);CHECK(s.min_left(n,within)==n);
         CHECK(s.max_right(n+1,within)==n);CHECK(s.min_left(base-1,within)==base);
         seg.set(base,{7});fw.update(base,{5});grid.update(base,base,{5});
-        CHECK(s.query(base,n).v==15);CHECK(f.pre(n).v==15);CHECK(g.pre(n,n).v==15);
+        CHECK(s.query(base).v==7);CHECK(s.query(base,n).v==15);CHECK(f.pre(n).v==15);CHECK(g.pre(n,n).v==15);
         seg.clear(0,1);fw.clear(0,1);grid.clear(0,0,1);
         CHECK(s.query(1,0).v==0);CHECK(f.query(1,0).v==0);CHECK(g.query(1,1,0,0).v==0);
         _hld_path<mutable_query_backend> h(n,0,base);
