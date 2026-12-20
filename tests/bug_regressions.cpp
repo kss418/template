@@ -875,6 +875,35 @@ void check_fixed_comb(){
     CHECK(wide_read.comb(67,33)==14226520737620288370ull);
 }
 
+void check_multinomial(){
+    using namespace combinatorics;
+    const _comb<101> fixed(18);
+    const _lucas lucas(5);
+    _comb_crt crt;
+    CHECK(crt.multinomial({}).get_value()==0);
+    crt.add(2,3);crt.add(3,2);crt.add(5,1);crt.build();
+    auto verify=[&](const vector<int>& v,long long expected){
+        vector<ll> w(all(v));
+        CHECK(fixed.multinomial(v)==expected%101);
+        CHECK(lucas.multinomial(w)==expected%5);
+        auto ans=as_const(crt).multinomial(w);
+        CHECK(ans.get_mod()==360 && ans.get_value()==expected%360);
+    };
+    verify({},1);verify({0,0},1);verify({1,3,2},60);verify({2,-1,3},0);verify({25,-1},0);
+    array<ll,19> fact{1};
+    for(int i=1;i<=18;i++)fact[i]=fact[i-1]*i;
+    for(int a=0;a<=6;a++)for(int b=0;b<=6;b++)for(int c=0;c<=6;c++){
+        verify({a,b,c},fact[a+b+c]/fact[a]/fact[b]/fact[c]);
+    }
+    constexpr ll big=7450580596923828125LL;
+    array<ll,3> v{big,big,big};
+    CHECK(lucas.multinomial(v)==1);
+    crt.clear();crt.add(5,2);crt.build();
+    CHECK(crt.multinomial(v).get_value()==6);
+    array<ll,2> wide{LLONG_MAX,1};
+    CHECK(crt.multinomial(wide).get_value()==(1ULL<<63)%25);
+}
+
 void check_catalan(){
     using namespace combinatorics;
     constexpr int limit=100;
@@ -4454,7 +4483,7 @@ int main(){
         {"matrix",check_matrix},{"gauss",check_gauss},
         {"gcd",check_gcd},
         {"kmp_policy",check_kmp_policy},{"kmp_go",check_kmp_go},{"rc_split",check_rc_split},{"rc_precision_and_ties",check_rc_precision_and_ties},{"ch_api",check_ch_api},{"gf2",check_gf2},{"gf2_row_api",check_gf2_row_api},{"gf2_basis",check_gf2_basis},{"xor_basis",check_xor_basis},{"xor_basis_merge_kth",check_xor_basis_merge_kth},{"fixed_comb",check_fixed_comb},{"fixed_matrix",check_fixed_matrix},{"floor_sum",check_floor_sum},{"fixed_mint",check_fixed_mint},{"es",check_es},{"ls",check_ls},{"dynamic_mint",check_dynamic_mint},{"dynamic_mint_unsigned",check_dynamic_mint_unsigned},{"crt",check_crt},{"crt_dependents",check_crt_dependents},{"fft_arrays",check_fft_arrays},{"fft_span",check_fft_span},{"fft_precision",check_fft_precision},{"fft_output",check_fft_output},{"fft_carry",check_fft_carry},{"manacher_values",check_manacher_values},{"manacher",check_manacher},{"cht",check_cht},{"pollard_one",check_pollard_one},{"pollard_brent",check_pollard_brent},{"line_same",check_line_same},{"line_extended",check_line_extended},
-        {"catalan",check_catalan},
+        {"multinomial",check_multinomial},{"catalan",check_catalan},
         {"quotient",check_quotient},{"lucas",check_lucas},{"comb_crt",check_comb_crt},{"xor_thresholds",check_xor_thresholds},{"bcc_parallel",check_bcc_parallel},{"alphabet_policies",check_alphabets},{"sparse_trie",check_sparse_trie},
         {"lift_large_cost",check_lift_large_cost},{"binary_search_large_bounds",check_binary_search_large_bounds},
         {"ternary_search_large_bounds",check_ternary_search_large_bounds},{"real_ternary_search_large_bounds",check_real_ternary_search_large_bounds},{"frac_api",check_frac_api},{"frac_arithmetic",check_frac_arithmetic},{"frac_pow",check_frac_pow},{"angle_sort_api",check_angle_sort_api},{"angle_sort_order",check_angle_sort_order},{"li_api",check_li_api},{"polygon_regressions",check_polygon_regressions},{"polygon_locations",check_polygon_locations},{"ccw_api",check_ccw_api},{"ccw_large_coordinates",check_ccw_large_coordinates},{"vec_dot",check_vec_dot},

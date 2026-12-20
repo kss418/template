@@ -43,6 +43,13 @@ public:
         return comb((int)total, r);
     }
 
+    u64 multinomial(span<const int> v) const{ // O(k)
+        if(ranges::any_of(v, [](int i){ return i < 0; })) return 0;
+        int n = 0; mint ret = 1;
+        for(int i : v){ n += i; ret *= ifac[i]; }
+        return (fac[n] * ret).get_value();
+    }
+
     u64 catalan(int n) const{ // O(1)
         if(n <= 0) return !n;
         return (fac[2 * n] * ifac[n] * ifac[n + 1]).get_value();
@@ -57,8 +64,9 @@ class _lucas{ // mod == prime
 private:
     int mod = 0; vector <int> fac, ifac;
 
-    int comb_internal(u64 n, u64 r) const{ // O(log_mod(min(r, n - r)))
-        r = min(r, n - r);
+    template <class U>
+    int comb_internal(U n, u64 r) const{ // O(log_mod(min(r, n - r)))
+        r = min<U>(r, n - r);
         int ret = 1;
         while(r){
             int a = n % mod, b = r % mod;
@@ -84,7 +92,7 @@ public:
 
     int comb(ll n, ll r) const{ // O(log_mod(min(r, n - r)))
         if(n < r || n < 0 || r < 0) return 0;
-        return comb_internal(n, r);
+        return comb_internal((u64)n, r);
     }
 
     int perm(ll n, ll r) const{ // O(1)
@@ -98,6 +106,16 @@ public:
         if(n < 0 || r < 0) return 0;
         if(!n) return !r;
         return comb_internal((u64)n + r - 1, r);
+    }
+
+    int multinomial(span<const ll> v) const{ // O(k log_mod(n))
+        i128 n = 0; int ret = 1;
+        for(ll i : v){
+            if(i < 0) return 0;
+            n += i; ret = (ll)ret * comb_internal(n, i) % mod;
+            if(!ret) return 0;
+        }
+        return ret;
     }
 
     int catalan(ll n) const{ // O(log_mod(n))
@@ -120,8 +138,9 @@ private:
 
         int mul(int a, int b) const{ return (ll)a * b % mod; } // O(1)
 
-        pair<int, u64> factorial(u64 n) const{ // O(log_p(n))
-            int ret = 1; u64 power = 0;
+        template <class U>
+        pair<int, U> factorial(U n) const{ // O(log_p(n))
+            int ret = 1; U power = 0;
             while(n){
                 ret = mul(ret, pre[n % mod]);
                 if((n / mod) & 1) ret = mul(ret, pre[mod]);
@@ -130,14 +149,17 @@ private:
             return {ret, power};
         }
 
+        int ratio(int a, int b, i128 power) const{ // O(log mod)
+            if(power >= (int)pw.size()) return 0;
+            int inv = _dynamic_mint(b, mod).inv().get_value();
+            return mul(mul(a, inv), pw[power]);
+        }
+
         int factorial_ratio(u64 n, u64 r, u64 s = 0) const{ // O(log_p(n) + log mod)
             auto [a, va] = factorial(n);
             auto [b, vb] = factorial(r);
             auto [c, vc] = factorial(s);
-            u64 power = va - vb - vc;
-            if(power >= pw.size()) return 0;
-            int inv = _dynamic_mint(mul(b, c), mod).inv().get_value();
-            return mul(mul(a, inv), pw[power]);
+            return ratio(a, mul(b, c), va - vb - vc);
         }
     public:
         prime_power(int p, int e) : pw(e), p(p){ // O(p^e)
@@ -167,6 +189,17 @@ private:
             if(n < 0 || r < 0) return 0;
             if(!n) return !r;
             return factorial_ratio((u64)n + r - 1, r, n - 1);
+        }
+
+        int multinomial(span<const ll> v) const{ // O(k log_p(n) + log mod)
+            i128 n = 0, power = 0; int den = 1;
+            for(ll i : v){
+                if(i < 0) return 0;
+                auto [b, vb] = factorial(i);
+                n += i; den = mul(den, b); power += vb;
+            }
+            auto [a, va] = factorial(n);
+            return ratio(a, den, va - power);
         }
 
         int catalan(ll n) const{ // O(log_p(n) + log mod)
@@ -225,6 +258,10 @@ public:
 
     result multicomb(ll n, ll r) const{ // O(k log(n + r) + log M)
         return query([&](const auto& table){ return table.multicomb(n, r); });
+    }
+
+    result multinomial(span<const ll> v) const{ // O(k * |v| log n + log M)
+        return query([&](const auto& table){ return table.multinomial(v); });
     }
 
     result catalan(ll n) const{ // O(k log n + log M)
