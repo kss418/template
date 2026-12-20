@@ -655,6 +655,11 @@ void check_hld_lazy(bool base){
     CHECK(tree.query(base,base+2).v==15);
     tree.update(base+1,{3});CHECK(tree.query(base,base+2).v==18);
     tree.build();CHECK(tree.query(base+1).v==10);
+    auto twice=[](auto& v){v.v*=2;};
+    tree.update(base+1,twice);CHECK(tree.query(base,base+2).v==28);
+    _hld_path<_seg<>> plain(base,0,base);
+    plain.build();plain.set(base,{3});plain.update(base,twice);
+    CHECK(plain.query(base).v==6);
     using P=bidirectional_action<text_action>;const int count=7,n=base+count-1;auto adj=sample_tree();
     _hld_path<_prop<P>> h(n,0,base);add_edges(h,adj,base);h.build();vector<char> values(count,'x');mt19937 rng(927);
     for(int round=0;round<30;++round){

@@ -105,10 +105,15 @@ public:
         return policy::op(l, r);
     }
 
-    void set(int idx, const node& v){ // O(log n)
+    template <class F> requires invocable<const F&, node&>
+    void update(int idx, const F& f){ // O(log n)
         if(idx < base || idx > n) return;
-        int p = idx + sz; seg[p] = v;
+        int p = idx + sz; invoke(f, seg[p]);
         for(p >>= 1;p;p >>= 1) pull(p);
+    }
+
+    void set(int idx, const node& v){ // O(log n)
+        update(idx, [&](node& a){ a = v; });
     }
 
     template<class F>
@@ -257,10 +262,15 @@ public:
         return policy::op(nl, nr);
     }
 
-    void set(int idx, const node& v){ // O(log n)
+    template <class F> requires invocable<const F&, node&>
+    void update(int idx, const F& f){ // O(log n)
         if(idx < base || idx > n) return;
         idx += sz; propagate(idx);
-        seg[idx] = v; rebuild(idx);
+        invoke(f, seg[idx]); rebuild(idx);
+    }
+
+    void set(int idx, const node& v){ // O(log n)
+        update(idx, [&](node& a){ a = v; });
     }
 
     void update(int idx, const lazy& lz){ update(idx, idx, lz); } // O(log n)
@@ -459,6 +469,9 @@ public:
         requires requires(backend s, int i, const node& nv){ s.set(i, nv); }
     { seg.set(in[x], v); }
 
+    template <class F> requires invocable<const F&, node&> && requires(backend& s, int i, const F& f){ s.update(i, f); }
+    void update(int x, const F& f){ seg.update(in[x], f); }
+
     template <class P = backend>
     void update(int x, const typename P::update_type& v){ seg.update(in[x], v); }
 
@@ -592,12 +605,13 @@ private:
         return (int)seg.size() - 1;
     }
 
-    int set(int idx, ll s, ll e, ll pos, const node& v){
+    template <class F>
+    int modify(int idx, ll s, ll e, ll pos, const F& f){
         int cur = clone(idx);
-        if(s == e){ seg[cur].v = v; return cur; }
+        if(s == e){ invoke(f, seg[cur].v); return cur; }
         ll m = midpoint(s, e);
-        if(pos <= m) seg[cur].l = set(seg[cur].l, s, m, pos, v);
-        else seg[cur].r = set(seg[cur].r, m + 1, e, pos, v);
+        if(pos <= m) seg[cur].l = modify(seg[cur].l, s, m, pos, f);
+        else seg[cur].r = modify(seg[cur].r, m + 1, e, pos, f);
         auto& cur_node = seg[cur];
         cur_node.v = policy::op(seg[cur_node.l].v, seg[cur_node.r].v);
         return cur;
@@ -646,9 +660,14 @@ public:
         return (int)seg.size() - 1;
     }
 
-    int set(int rt, ll idx, const node& v){ // O(log n)
+    template <class F> requires invocable<const F&, node&>
+    int update(int rt, ll idx, const F& f){ // O(log n)
         assert(base <= idx && idx <= n);
-        return set(rt, base, n, idx, v);
+        return modify(rt, base, n, idx, f);
+    }
+
+    int set(int rt, ll idx, const node& v){ // O(log n)
+        return update(rt, idx, [&](node& a){ a = v; });
     }
 
     node get(int rt, ll idx) const{ // O(log n)

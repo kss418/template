@@ -108,6 +108,29 @@ static_assert(is_base_of_v<_pst<group>,_pst_diff<>>);
 static_assert(is_same_v<_pst<>::node,monoid::node>);
 static_assert(!is_default_constructible_v<pst_text::node>);
 
+void check_point_update(bool base){
+    int n=base+7, pos=base+3, calls=0;
+    auto change=[&](auto& a){++calls;a.v=a.v*2+1;};
+    _seg<> seg(n,base);_prop<> prop(n,base);
+    seg.set(pos,{4});prop.update(base,n,{4});
+    seg.update(pos,change);prop.update(pos,change);
+    seg.update(base-1,change);prop.update(n+1,change);
+    CHECK(calls==2 && seg.query().v==9 && prop.query().v==37);
+    prop.update(pos,{2});CHECK(prop.query(pos).v==11 && prop.query().sz==8);
+
+    _pst_diff<> pst(n,base);
+    int a=pst.update(0,pos,change);
+    int b=pst.update(a,pos,change);
+    int c=pst.update(a,pos,[](auto& v){v.v*=7;});
+    CHECK(calls==4 && pst.get(0,pos).v==0 && pst.get(a,pos).v==1);
+    CHECK(pst.get(b,pos).v==3 && pst.get(c,pos).v==7 && pst.diff_get(b,c,pos).v==4);
+    CHECK(pst.node_count()==12);
+    _pst<pst_text> text(1LL<<50,base);
+    int root=text.set(0,1LL<<50,{"b"});
+    int next=text.update(root,1LL<<50,[](auto& v){v.v="a"+v.v;});
+    CHECK(text.get(root,1LL<<50).v=="b" && text.get(next,1LL<<50).v=="ab");
+}
+
 void check_pst_text(bool base){
     int n=base+6;_pst<pst_text> tree(n,base);mt19937 rng(404+base);
     vector<int> roots{0};vector<vector<string>> versions(1,vector<string>(n+1));
@@ -232,6 +255,6 @@ void check_pst_large_coordinates(bool base){
 }
 
 int main(){
-    try{for(bool base:{false,true}){check_sum<_seg<>,monoid::node>(base);check_sum<_prop<>,action::node>(base);check_sum<_fw<>,group::node>(base);check_sorted(base);check_sorted<mt_no_default>(base);check_sorted_nodes(base);check_pst_text(base);check_pst_diff(base);check_pst_xor(base);check_pst_large_coordinates(base);}cout<<"PASS "<<checks<<" make-base/PST checks\n";return 0;}
+    try{for(bool base:{false,true}){check_sum<_seg<>,monoid::node>(base);check_sum<_prop<>,action::node>(base);check_sum<_fw<>,group::node>(base);check_sorted(base);check_sorted<mt_no_default>(base);check_sorted_nodes(base);check_point_update(base);check_pst_text(base);check_pst_diff(base);check_pst_xor(base);check_pst_large_coordinates(base);}cout<<"PASS "<<checks<<" make-base/PST checks\n";return 0;}
     catch(const exception&e){cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }
