@@ -202,13 +202,15 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 | `value(const T& x) const` | 임의의 `x`에서 최적 함숫값을 반환한다. | `O(log H)` |
 | `value_monotone(const T& x)` | 비감소 순서로 `x`를 받아 최적 함숫값을 반환한다. | `O(1)` amortized |
 | `line(ll a, ll b)` | 기울기 `a`와 절편 `b`인 직선을 생성한다. | `O(1)` |
+| `line(pll p)` | `p.first`를 기울기, `p.second`를 절편으로 사용한다. | `O(1)` |
 | `line::f(const T& x)` | `a * x + b`를 계산한다. | `O(1)` |
 
 ### 사용 예시
 
 ```cpp
 _cht cht;
-cht.add({2, 0});
+pll p{2, 0};
+cht.add(p);
 cht.add({1, 3});
 assert(cht.query_monotone(1).f(1) == 2); // 2x 선택
 assert(cht.value_monotone(5) == 8); // x + 3의 함숫값
@@ -219,7 +221,7 @@ assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L352) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L353) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 

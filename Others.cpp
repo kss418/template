@@ -258,6 +258,7 @@ public:
     struct line{
         ll a, b; line(){}
         line(ll a, ll b) : a(a), b(b){}
+        line(pll p) : line(p.first, p.second){}
 
         template <class T>
         auto f(const T& x) const{

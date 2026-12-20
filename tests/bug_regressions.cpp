@@ -2040,6 +2040,9 @@ concept cht_public_internal=requires(T& t){t.v;} || requires(T& t){t.is_min;} ||
 void check_cht(){
     using line=offline::_cht::line;
     static_assert(!cht_public_internal<offline::_cht>);
+    const offline::pll coeff{-3,7};
+    CHECK(line(coeff).f(2)==1);
+    offline::_cht from_pair;from_pair.add(coeff);CHECK(from_pair.value(-2)==13);
     using F=numeric_templates::_frac<>;
     static_assert(same_as<decltype(line{}.f(1)),long long>);
     static_assert(same_as<decltype(line{}.f(1.0)),long double>);
