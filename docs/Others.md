@@ -48,7 +48,7 @@ static_assert(lo == 0.375L && !reaches(lo)); // 0.5에 못 미치는 왼쪽 경�
 
 ## Ternary Search
 
-`_ts`의 정적 함수는 양 끝을 포함한 정수 구간 `[l, r]`에서 단봉 함수의 최댓값이나 최솟값을 구한다. `l <= r`이어야 하고 `f(ll)`은 `ll` 값을 반환한다. [소스](../Others.cpp#L61) · [VS Code 스니펫 `>>ts`](../snippets/ts.code-snippets)
+`_ts`의 정적 함수는 양 끝을 포함한 정수 구간 `[l, r]`에서 단봉 함수의 최댓값이나 최솟값을 구한다. `l <= r`이어야 한다. `min()`과 `max()`는 `f(ll)`의 값 타입을 유지하고, `argmin()`과 `argmax()`는 위치를 `ll`로 반환한다. [소스](../Others.cpp#L61) · [VS Code 스니펫 `>>ts`](../snippets/ts.code-snippets)
 
 ### Ternary Search API
 
@@ -64,8 +64,8 @@ static_assert(lo == 0.375L && !reaches(lo)); // 0.5에 못 미치는 왼쪽 경�
 ### 사용 예시
 
 ```cpp
-auto loss = [](ll v){ return (v - 8) * (v - 8) + 3; };
-assert(_ts::min(-20, 20, loss) == 3); // v = 8에서의 함수값
+auto loss = [](ll v){ return (v - 8) * (v - 8) + 0.5L; };
+assert(_ts::min(-20, 20, loss) == 0.5L); // v = 8에서의 함수값
 assert(_ts::argmin(-20, 20, loss) == 8);
 
 auto score = [](ll v){ return 10 - (v - 2) * (v - 2); };
@@ -182,11 +182,11 @@ assert((mo.get_result() == vector<ll>{12, 6})); // 등록 순서대로 조회
 
 ## Convex Hull Trick
 
-`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L256) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
+`_cht`는 `y = ax + b` 직선을 추가하고 주어진 `x`에서 함숫값이 가장 작거나 큰 직선을 구한다. [소스](../Others.cpp#L247) · [VS Code 스니펫 `>>cht`](../snippets/cht.code-snippets)
 
 ### Convex Hull Trick API
 
-`H`는 현재 보관된 직선 수다. 직선 계수는 `ll`이고, 쿼리마다 `x`의 타입을 선택할 수 있다. `line::f()`, `value()`, `value_monotone()`은 정수 입력에 `ll`, 실수 입력에 `ld`, `_frac<>` 입력에 `_frac<>`를 반환한다.
+`H`는 현재 보관된 직선 수다. 직선 계수는 `ll`이고, 쿼리마다 `x`의 타입을 선택할 수 있다. `line::f()`, `value()`, `value_monotone()`은 정수 입력에 `ll`, 실수 입력에 `ld`, `_frac<T>` 입력에 `_frac<i128>`을 반환한다.
 
 정수·분수의 중간 계산과 직선 추가 시 교차곱은 `i128`, 결과는 반환 타입 범위에 들어야 한다. 분수는 양의 공통 분모를 생략하고 비교한다. 실수는 교점 근처에서 반올림 오차가 생길 수 있다.
 
@@ -215,13 +215,13 @@ cht.add({1, 3});
 assert(cht.query_monotone(1).f(1) == 2); // 2x 선택
 assert(cht.value_monotone(5) == 8); // x + 3의 함숫값
 assert(cht.value(3.5L) == 6.5L);
-assert(cht.value(_frac<>(5, 4)) == _frac<>(5, 2)); // 분수 조회 시 >>frac 추가
+assert(cht.value(_frac<ll>(5, 4)) == _frac<>(5, 2)); // 분수 조회 시 >>frac 추가
 assert(cht.value(-2) == -4); // 임의의 x에서 함숫값 조회
 ```
 
 ## Parallel Binary Search
 
-`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L353) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
+`_pbs`는 여러 쿼리의 경계를 함께 이분 탐색한다. 매 라운드에 상태를 초기화한 뒤 시각을 `lo`부터 증가시키며, 중간값이 같은 쿼리에 그 시각의 상태를 공유한다. [소스](../Others.cpp#L340) · [VS Code 스니펫 `>>pbs`](../snippets/pbs.code-snippets)
 
 ### Parallel Binary Search API
 

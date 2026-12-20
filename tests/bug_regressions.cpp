@@ -2047,6 +2047,11 @@ void check_cht(){
     static_assert(same_as<decltype(line{}.f(1)),long long>);
     static_assert(same_as<decltype(line{}.f(1.0)),long double>);
     static_assert(same_as<decltype(line{}.f(F{})),F>);
+    using Small=numeric_templates::_frac<long long>;
+    static_assert(same_as<decltype(line{}.f(Small{})),F>);
+    offline::_cht wide;wide.add({LLONG_MAX-1,0});
+    CHECK(wide.value(Small(2,3))==F((LLONG_MAX-1)/3*2));
+    CHECK(wide.value_monotone(Small(2))==F(__int128_t(LLONG_MAX-1)*2));
     for(bool is_min:{true,false}){
         offline::_cht cht(is_min);
         CHECK(cht.value(F(1,2))==F(is_min?offline::INF:offline::MINF));
@@ -3224,6 +3229,12 @@ void check_binary_search_large_bounds(){
 }
 
 void check_ternary_search_large_bounds(){
+    using TS=offline::_ts;using F=numeric_templates::_frac<>;
+    constexpr auto loss=[](long long v){return (v-1.25L)*(v-1.25L);};
+    static_assert(TS::min(-5,5,loss)==0.0625L && TS::argmin(-5,5,loss)==1);
+    auto score=[](long long v){return F(1-(v-2)*(v-2),4);};
+    static_assert(same_as<decltype(TS::max(-5,5,score)),F>);
+    CHECK(TS::max(-5,5,score)==F(1,4) && TS::argmax(-5,5,score)==2);
     static_assert(offline::_ts::min(0,0,[](long long){return LLONG_MAX;})==LLONG_MAX);
     static_assert(offline::_ts::max(0,0,[](long long){return LLONG_MIN;})==LLONG_MIN);
     for(int a=-10;a<=10;++a)for(int b=a;b<=10;++b){

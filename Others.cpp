@@ -61,7 +61,7 @@ public:
 class _ts{
 private:
     template <bool MAX, class F>
-    static constexpr pair<ll, ll> ternary(ll l, ll r, const F& f){
+    static constexpr auto ternary(ll l, ll r, const F& f){
         while((i128)r - l > 3){
             ll d = ((i128)r - l) / 3, st = l + d, en = r - d;
             auto a = f(st), b = f(en);
@@ -69,19 +69,19 @@ private:
             else r = en;
         }
 
-        ll pos = l, result = f(l);
+        ll pos = l; auto result = f(l);
         while(l < r){
-            ll val = f(++l);
+            auto val = f(++l);
             if(MAX ? val > result : val < result) pos = l, result = val;
         }
-        return {pos, result};
+        return pair{pos, result};
     }
 public:
     template <class F>
-    static constexpr ll max(ll l, ll r, const F& f){ return ternary<true>(l, r, f).second; }
+    static constexpr auto max(ll l, ll r, const F& f){ return ternary<true>(l, r, f).second; }
 
     template <class F>
-    static constexpr ll min(ll l, ll r, const F& f){ return ternary<false>(l, r, f).second; }
+    static constexpr auto min(ll l, ll r, const F& f){ return ternary<false>(l, r, f).second; }
 
     template <class F>
     static constexpr ll argmax(ll l, ll r, const F& f){ return ternary<true>(l, r, f).first; }
@@ -194,56 +194,47 @@ public:
 // https://github.com/kss418/template/blob/master/docs/Others.md#mos-algorithm
 template <class policy = mos_policy>
 class _mos{
-    bool base;
 public:
     using node = typename policy::node;
     using ret  = typename policy::ret;
 private:
-    int n, b, cl = 0, cr = -1; ret cur = id();
-    static void push_front(int idx, const node& v, ret& cur){ policy::push_front(idx, v, cur); }
-    static void push_back(int idx, const node& v, ret& cur){ policy::push_back(idx, v, cur); }
-    static void pop_front(int idx, const node& v, ret& cur){ policy::pop_front(idx, v, cur); }
-    static void pop_back(int idx, const node& v, ret& cur){ policy::pop_back(idx, v, cur); }
-    static node leaf(){ return policy::leaf(); }
-    static ret id(){ return policy::id(); }
     class query{
     public:
         int l, r, idx;
     };
+    bool base;
+    int n, b, cl, cr;
+    ret cur = policy::id();
+    vector <ret> result;
+    vector <node> arr;
+    vector <query> vq;
 
-    class cmp{
-    public:
-        int b;
-        bool operator()(const query& a, const query& c) const {
-            int ab = a.l / b, cb = c.l / b;
-            if(ab != cb) return ab < cb;
-            if(ab & 1) return a.r > c.r;
-            return a.r < c.r;
-        }
-    };
     void apply(int nl, int nr){
-        while(cl > nl){ --cl; push_front(cl, arr[cl], cur); }
-        while(cr < nr){ ++cr; push_back(cr, arr[cr], cur); }
-        while(cl < nl){ pop_front(cl, arr[cl], cur); ++cl; }
-        while(cr > nr){ pop_back(cr, arr[cr], cur); --cr; }
+        while(cl > nl){ --cl; policy::push_front(cl, arr[cl], cur); }
+        while(cr < nr){ ++cr; policy::push_back(cr, arr[cr], cur); }
+        while(cl < nl){ policy::pop_front(cl, arr[cl], cur); ++cl; }
+        while(cr > nr){ policy::pop_back(cr, arr[cr], cur); --cr; }
     }
 public:
-    vector <ret> result; vector <node> arr; vector <query> vq;
     _mos(int n = 0, int b = 0, bool base = 1){ clear(n, b, base); } // O(n)
     void clear(int n, int b = 0, bool base = 1){ // O(n)
-        this->n = n; this->base = base; this->b = b;
-        if(!b) this->b = sqrt(n + 1); vq.clear();
-        arr.assign(n + 1, leaf()); result.clear();
-        cl = base; cr = base - 1; cur = id();
+        this->n = n; this->base = base; this->b = b ? b : (int)sqrt(n + 1);
+        vq.clear(); result.clear(); arr.assign(n + 1, policy::leaf());
+        cl = base; cr = base - 1; cur = policy::id();
     }
 
     const vector<ret>& get_result() const{ return result; } // O(1)
     void add(int l, int r){ vq.push_back({l, r, (int)vq.size()}); } // O(1)
     void set(int idx, const node& v){ if(idx >= base && idx <= n) arr[idx] = v; } // O(1)
     void build(){ // O(q log q + (n^2 / b + qb) * update)
-        cl = base; cr = base - 1; cur = id();
-        if (vq.empty()) { result.clear(); return; } 
-        sort(all(vq), cmp{b}); result.assign(vq.size(), id());
+        cl = base; cr = base - 1; cur = policy::id();
+        sort(all(vq), [this](const query& a, const query& c){
+            int l = a.l / b, r = c.l / b;
+            if(l != r) return l < r;
+            return l & 1 ? a.r > c.r : a.r < c.r;
+        });
+
+        result.assign(vq.size(), policy::id());
         for(const auto& cq : vq){
             apply(cq.l, cq.r);
             result[cq.idx] = cur;
@@ -255,18 +246,25 @@ public:
 // https://github.com/kss418/template/blob/master/docs/Others.md#convex-hull-trick
 class _cht{
 public:
-    struct line{
+    class line{
+    private:
+        friend class _cht;
+        template <class T>
+        auto eval(const T& x) const{
+            if constexpr(integral<T>) return (i128)a * (i128)x + b;
+            else if constexpr(floating_point<T>) return (ld)a * (ld)x + b;
+            else return (i128)a * x.num() + (i128)b * x.den();
+        }
+    public:
         ll a, b; line(){}
         line(ll a, ll b) : a(a), b(b){}
         line(pll p) : line(p.first, p.second){}
 
-        template <class T>
-        auto f(const T& x) const{
-            auto y = eval(*this, x);
-            if constexpr(integral<T>) return (ll)y;
-            else if constexpr(floating_point<T>) return y;
-            else return T(y, x.den());
-        }
+        ll f(integral auto x) const{ return (ll)eval(x); }
+        ld f(floating_point auto x) const{ return eval(x); }
+
+        template <template<class> class F, class U>
+        F<i128> f(const F<U>& x) const{ return {eval(x), x.den()}; }
     };
 private:
     bool is_min = 1; int idx = 0;
@@ -279,20 +277,9 @@ private:
     }
 
     template <class T>
-    static auto eval(const line& l, const T& x){
-        if constexpr(integral<T>) return (i128)l.a * (i128)x + l.b;
-        else if constexpr(floating_point<T>) return (ld)l.a * (ld)x + l.b;
-        else return (i128)l.a * x.num() + (i128)l.b * x.den();
-    }
-
-    template <class T>
     bool better(const line& a, const line& b, const T& x) const{
-        auto y1 = eval(a, x), y2 = eval(b, x);
+        auto y1 = a.eval(x), y2 = b.eval(x);
         return is_min ? y1 <= y2 : y1 >= y2;
-    }
-
-    bool better_same(const line& a, const line& b) const{
-        return is_min ? a.b <= b.b : a.b >= b.b;
     }
 public:
     _cht(bool is_min = 1){ clear(is_min); }
@@ -301,7 +288,7 @@ public:
     // 기울기 a: 최소 모드에서는 비증가, 최대 모드에서는 비감소 순서
     void add(line cur){ // O(1) amortized
         if(!v.empty() && v.back().a == cur.a){
-            if(!better_same(cur, v.back())) return;
+            if(!better(cur, v.back(), 0)) return;
             v.pop_back();
         }
         while(v.size() >= 2 && chk(v[v.size() - 2], v.back(), cur)) v.pop_back();

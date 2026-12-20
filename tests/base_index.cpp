@@ -103,7 +103,12 @@ static_assert(!is_default_constructible_v<product_mo::ret>);
 void check_mos_factories(bool base){
     int n=base+8;offline::_mos<product_mo> mo(n,2,base);
     vector<long long> values(n+1,2);vector<pair<int,int>> queries;
-    for(int i=base;i<=n;++i)CHECK(mo.arr[i].v==2);
+    auto check_leaf=[&](int first){
+        for(int i=first;i<=n;++i)mo.add(i,i);
+        mo.build();CHECK(mo.get_result().size()==n-first+1);
+        for(const auto& ans:mo.get_result())CHECK(ans.v==2 && ans.size==1);
+    };
+    check_leaf(base);mo.clear(n,2,base);
     mo.build();CHECK(mo.get_result().empty());
     mt19937 rng(714+base);
     for(int i=0;i<100;++i){int l=base+rng()%9,r=base+rng()%9;if(l>r)swap(l,r);mo.add(l,r);queries.push_back({l,r});}
@@ -118,8 +123,8 @@ void check_mos_factories(bool base){
     verify();verify();
     for(int i=base;i<=n;i+=2){values[i]=3+i;mo.set(i,{values[i]});}
     mo.add(base,n);queries.push_back({base,n});verify();verify();
-    mo.clear(n,0,!base);CHECK(mo.get_result().empty());CHECK(mo.vq.empty());
-    for(int i=!base;i<=n;++i)CHECK(mo.arr[i].v==2);
+    mo.clear(n,0,!base);CHECK(mo.get_result().empty());mo.build();CHECK(mo.get_result().empty());
+    check_leaf(!base);mo.clear(n,0,!base);
     mo.add(!base,n);mo.build();long long expected=1;
     for(int i=!base;i<=n;++i)expected=expected*2%101;
     CHECK(mo.get_result()[0].v==expected);CHECK(mo.get_result()[0].size==n-int(!base)+1);
