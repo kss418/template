@@ -44,9 +44,9 @@ assert(table.inv_factorial(4) == 5); // 3 * 5 mod 7 == 1
 | `_lucas(int mod)` | 생성과 함께 `build(mod)`를 호출한다. | `O(mod)` |
 | `build(int mod)` | 소수 `mod >= 2`를 받아 다시 전처리한다. | `O(mod)` |
 | `get_mod()` | 현재 모듈러를 반환한다. 전처리 전에는 `0`이다. | `O(1)` |
-| `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(log_mod(r))` |
+| `comb(ll n, ll r)` | 조합 `nCr`을 반환한다. 음수 인자 또는 `r > n`이면 `0`이다. | `O(log_mod(min(r, n - r)))` |
 | `perm(ll n, ll r)` | 순열 `nPr`을 반환한다. 음수 인자, `r > n` 또는 `r > n % mod`이면 `0`이다. | `O(1)` |
-| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `n + r - 1`이 `LLONG_MAX`를 넘어도 `C(n + r - 1, r)`을 계산한다. | `O(log_mod(r))` |
+| `multicomb(ll n, ll r)` | `n`종에서 `r`개를 중복 선택하는 수를 반환한다. 음수 인자면 `0`이고, `n == 0`이면 `r == 0`일 때만 `1`이다. 그 외에는 `n + r - 1`이 `LLONG_MAX`를 넘어도 `C(n + r - 1, r)`을 계산한다. | `O(log_mod(min(r, n - 1)))` |
 | `catalan(ll n)` | `n`번째 카탈란 수를 반환한다. `n < 0`이면 `0`이다. | `O(log_mod(n))` |
 
 ### 사용 예시
@@ -69,7 +69,7 @@ assert(table.comb(10, 3) == 0);
 
 ## Comb CRT
 
-`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수는 가장 큰 지수만 저장한다. 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L112) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
+`_comb_crt`는 등록한 소수 거듭제곱 `p^e`의 최소공배수 `M`을 모듈러로 사용한다. 같은 소수는 가장 큰 지수만 저장한다. 등록한 인수가 없으면 `M = 1`이다. 스니펫은 `>>dynamic_mint`, `>>crt`, `>>lucas`를 준비한 뒤 `>>comb_crt`를 넣는다. [소스](../Combinatorics.cpp#L113) · [VS Code 스니펫 `>>comb_crt`](../snippets/comb_crt.code-snippets)
 
 ### Comb CRT API
 

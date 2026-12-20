@@ -887,6 +887,7 @@ void check_catalan(){
             CHECK(get(n)==dp[n]);
         }
     };
+    CHECK(_comb<2>(0).catalan(0)==1);
     const _comb<> small(2*limit);
     const _comb<18446744073709551557ull> wide(2*limit);
     verify(998244353,[&](int n){return small.catalan(n);});
@@ -1627,6 +1628,10 @@ void check_comb_crt(){
         verify(read.multicomb(2,LLONG_MAX),(1ULL<<63)%mod,mod);
         verify(read.multicomb(1,LLONG_MAX),1%mod,mod);verify(read.multicomb(LLONG_MAX,1),LLONG_MAX%mod,mod);
         verify(read.perm(LLONG_MAX,LLONG_MAX),0,mod);verify(read.comb(LLONG_MAX,LLONG_MAX),1%mod,mod);
+        for(int n=0;n<=60;n++){
+            long long prev=n?pascal[2*n][n-1]:0;
+            verify(read.catalan(n),(pascal[2*n][n]-prev+mod)%mod,mod);
+        }
         table.build();verify(read.comb(120,60),pascal[120][60],mod);
         auto saved=read.comb(10,4);auto copy=table;table.clear();table.build();
         verify(table.comb(10,4),0,1);verify(copy.comb(10,4),pascal[10][4],mod);verify(saved,pascal[10][4],mod);
